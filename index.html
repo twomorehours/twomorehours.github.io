@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>教育游戏合集 - 在线学习游戏</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="stylesheet" href="css/styles.css?v=2">
 </head>
 <body>
@@ -242,7 +245,7 @@
                 <div class="stroke-grid" id="strokeGrid"></div>
             </div>
 
-            <div class="lib-title">已收录字库（试点 44 字）</div>
+            <div class="lib-title">已收录字库（一年级写字表 258 字）</div>
             <div class="lib-grid" id="libGrid"></div>
 
             <button class="btn" style="margin-top: 24px; background: linear-gradient(135deg, #6c757d 0%, #495057 100%);" onclick="backToGamesCollection()">← 返回游戏合集</button>
@@ -255,13 +258,13 @@
 
     <!-- 引入汉字笔顺学习依赖（Hanzi Writer 库与字库笔画数据） -->
     <script src="js/lib/hanzi-writer.min.js"></script>
-    <script src="js/data/hanzi-stroke-data.js"></script>
+    <script src="js/data/hanzi-stroke-data.js?v=2"></script>
 
     <!-- 引入JavaScript模块 -->
     <script src="js/games-collection.js"></script>
     <script src="js/games/number-decomposition.js"></script>
     <script src="js/games/three-view-game.js"></script>
-    <script src="js/games/hanzi-stroke-order.js"></script>
+    <script src="js/games/hanzi-stroke-order.js?v=2"></script>
 
     <!-- 页面加载时初始化游戏合集 -->
     <script>

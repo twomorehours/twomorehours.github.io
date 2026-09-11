@@ -7,6 +7,9 @@
 ```
 twomorehours.github.io/
 ├── index.html                          # 主页面文件
+├── favicon.svg                         # 网站图标（SVG，现代浏览器）
+├── favicon-32.png                      # 网站图标（PNG 回退）
+├── apple-touch-icon.png                # iOS 主屏图标（180×180）
 ├── css/
 │   └── styles.css                      # 全局样式文件
 ├── js/
@@ -18,7 +21,7 @@ twomorehours.github.io/
 │   ├── lib/
 │   │   └── hanzi-writer.min.js         # Hanzi Writer v3.7.3（本地化依赖）
 │   └── data/
-│       └── hanzi-stroke-data.js        # 汉字笔画数据（试点 44 字）
+│       └── hanzi-stroke-data.js        # 汉字笔画数据（一年级写字表 258 字）
 └── README.md                           # 项目说明文档
 ```
 
@@ -128,7 +131,7 @@ selectGame(gameId) {
 
 - **笔顺动画**: 在米字格中逐笔演示写法，支持重播、暂停和速度调节
 - **笔画拆分**: 累积式展示每一笔（第 1 格 = 第 1 笔，第 2 格 = 前 2 笔……）
-- **字库**: 试点收录 44 个常用汉字，可随时扩展 `js/data/hanzi-stroke-data.js`
+- **字库**: 收录统编版一年级上册写字表 100 字、一年级下册写字表 154 字，另保留试点字 4 字，共 258 字；可用 `hanzi-writer-data` 扩展 `js/data/hanzi-stroke-data.js`
 - **依赖**: 使用本地化的 [Hanzi Writer](https://chanind.github.io/hanzi-writer) v3.7.3（`js/lib/`），无需联网
 
 ## 技术栈
