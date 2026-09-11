@@ -11,8 +11,14 @@ twomorehours.github.io/
 │   └── styles.css                      # 全局样式文件
 ├── js/
 │   ├── games-collection.js             # 游戏合集管理器
-│   └── games/
-│       └── number-decomposition.js     # 数字分解游戏模块
+│   ├── games/
+│   │   ├── number-decomposition.js     # 数字分解游戏模块
+│   │   ├── three-view-game.js          # 三视图游戏模块
+│   │   └── hanzi-stroke-order.js       # 汉字笔顺学习模块
+│   ├── lib/
+│   │   └── hanzi-writer.min.js         # Hanzi Writer v3.7.3（本地化依赖）
+│   └── data/
+│       └── hanzi-stroke-data.js        # 汉字笔画数据（试点 44 字）
 └── README.md                           # 项目说明文档
 ```
 
@@ -115,6 +121,15 @@ selectGame(gameId) {
   - 简单: 全是10以内数字
   - 中等: 10以内和11-20各占一半
   - 困难: 全是11-20数字
+
+### ✍️ 汉字笔顺学习
+
+输入或选择一个汉字，动画演示标准笔顺，配合米字格和笔画拆分练习书写。
+
+- **笔顺动画**: 在米字格中逐笔演示写法，支持重播、暂停和速度调节
+- **笔画拆分**: 累积式展示每一笔（第 1 格 = 第 1 笔，第 2 格 = 前 2 笔……）
+- **字库**: 试点收录 44 个常用汉字，可随时扩展 `js/data/hanzi-stroke-data.js`
+- **依赖**: 使用本地化的 [Hanzi Writer](https://chanind.github.io/hanzi-writer) v3.7.3（`js/lib/`），无需联网
 
 ## 技术栈
 
