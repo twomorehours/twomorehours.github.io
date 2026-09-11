@@ -1,0 +1,5 @@
+# 本地测试截图(测试证据,不入库,测试结束后删除)
+gui-test-screenshots/
+
+# macOS
+.DS_Store
