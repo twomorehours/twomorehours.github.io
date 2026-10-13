@@ -13,12 +13,6 @@ const GamesCollection = {
             title: '三视图游戏',
             icon: '🧊',
             description: '根据3D立方体画出三视图，训练空间思维能力'
-        },
-        {
-            id: 'hanzi-stroke-order',
-            title: '汉字笔顺学习',
-            icon: '✍️',
-            description: '动画演示汉字的标准笔顺，配合笔画拆分练书写'
         }
         // 未来可以在这里添加更多游戏
         // {
@@ -71,8 +65,6 @@ const GamesCollection = {
             NumberDecompositionGame.showStartScreen();
         } else if (gameId === 'three-view') {
             ThreeViewGame.showStartScreen();
-        } else if (gameId === 'hanzi-stroke-order') {
-            HanziStrokeOrderGame.showStartScreen();
         }
         // 未来可以在这里添加其他游戏的处理
     },
@@ -84,8 +76,6 @@ const GamesCollection = {
             NumberDecompositionGame.cleanup();
         } else if (this.currentGameId === 'three-view') {
             ThreeViewGame.cleanup();
-        } else if (this.currentGameId === 'hanzi-stroke-order') {
-            HanziStrokeOrderGame.cleanup();
         }
 
         this.currentGameId = null;
@@ -99,7 +89,6 @@ const GamesCollection = {
         document.getElementById('threeViewStartScreen').style.display = 'none';
         document.getElementById('threeViewGameScreen').style.display = 'none';
         document.getElementById('threeViewResultScreen').style.display = 'none';
-        document.getElementById('hanziStrokeScreen').style.display = 'none';
 
         // 显示游戏合集页面
         document.getElementById('gamesCollectionScreen').style.display = 'flex';
