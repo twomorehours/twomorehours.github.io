@@ -3,3 +3,9 @@ gui-test-screenshots/
 
 # macOS
 .DS_Store
+
+# 单词表原始 PDF/页面图/OCR 中间文件（体积较大，本地保留不入库）
+word-lists-src/
+
+# 浏览器测试截图（测试证据，不入库）
+tools/screenshots/

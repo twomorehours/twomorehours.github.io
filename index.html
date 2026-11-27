@@ -7,7 +7,7 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <link rel="stylesheet" href="css/styles.css?v=2">
+    <link rel="stylesheet" href="css/styles.css?v=3">
 </head>
 <body>
     <div class="game-container">
@@ -212,6 +212,105 @@
             </div>
         </div>
 
+    <!-- 背单词游戏设置界面 -->
+        <div class="start-screen word-start-screen" id="wordGameStartScreen" style="display: none;">
+            <h1>📚 背单词</h1>
+            <p class="word-subtitle">选择年级、课本和玩法，开始记忆挑战！</p>
+            <div class="word-setup">
+                <div class="word-setup-row">
+                    <div class="word-setup-label">年级</div>
+                    <div class="word-chip-row" id="wordGradeOptions"></div>
+                </div>
+                <div class="word-setup-row">
+                    <div class="word-setup-label">课本</div>
+                    <div class="word-chip-row" id="wordSemesterOptions"></div>
+                </div>
+                <div class="word-setup-row">
+                    <div class="word-setup-label">范围</div>
+                    <div class="word-chip-row word-chip-row-scroll" id="wordUnitOptions"></div>
+                </div>
+                <div class="word-setup-row">
+                    <div class="word-setup-label">玩法</div>
+                    <div class="word-mode-row" id="wordModeOptions"></div>
+                </div>
+                <div class="word-setup-row" id="wordDifficultyBlock">
+                    <div class="word-setup-label">挖空难度</div>
+                    <div class="word-chip-row" id="wordDifficultyOptions"></div>
+                </div>
+            </div>
+            <p class="word-setup-summary" id="wordSetupSummary"></p>
+            <div class="word-setup-actions">
+                <button class="btn" id="wordStartGameBtn" onclick="startWordGame()">🚀 开始挑战</button>
+                <button class="btn word-btn-secondary" onclick="backToGamesCollection()">← 返回游戏合集</button>
+            </div>
+        </div>
+
+        <!-- 背单词游戏答题界面 -->
+        <div class="game-screen word-game-screen" id="wordGameScreen" style="display: none;">
+            <div class="game-header word-game-header">
+                <div class="progress">第 <span id="wordQIndex">1</span>/<span id="wordQTotal">10</span> 题</div>
+                <div class="word-header-meta" id="wordGameScope"></div>
+                <div class="word-header-right">
+                    <span class="word-timer">⏱️ <span id="wordTimer">00:00</span></span>
+                    <span class="word-score-chip">✅ <span id="wordScore">0</span></span>
+                    <button class="word-quit-btn" onclick="quitWordGame()">结束</button>
+                </div>
+            </div>
+
+            <div class="word-question-card" id="wordQuestionCard">
+                <div class="word-question-type" id="wordQuestionType">看英文，选中文释义</div>
+                <div class="word-prompt-row">
+                    <div class="word-prompt" id="wordPrompt">happy</div>
+                    <button class="word-speak-btn" id="wordSpeakBtn" title="听发音" aria-label="朗读英文">🔊</button>
+                </div>
+
+                <div class="word-options" id="wordOptions"></div>
+
+                <div class="word-spell-area" id="wordSpellArea" style="display: none;">
+                    <div class="word-blank-hint" id="wordBlankHint">b_g</div>
+                    <div class="word-blank-meta" id="wordBlankMeta"></div>
+                    <div class="word-spell-row">
+                        <input id="wordSpellInput" class="word-spell-input" type="text" autocomplete="off"
+                               autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="60"
+                               aria-label="输入完整英文单词" placeholder="输入完整单词">
+                        <button class="btn word-spell-submit" id="wordSpellSubmitBtn" onclick="submitWordSpelling()">确认</button>
+                    </div>
+                    <p class="word-spell-tip">提示：按自然拼读挖空，sh / ch / ee 等字母组合不会被拆开；打错也没关系，看看正确答案再继续。</p>
+                </div>
+
+                <div class="word-feedback" id="wordFeedback" aria-live="polite"></div>
+
+                <div class="word-answer-actions" id="wordAnswerActions" style="display: none;">
+                    <button class="btn word-next-btn" id="wordNextBtn" onclick="nextWordQuestion()">下一题 →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 背单词游戏结果界面 -->
+        <div class="result-screen word-result-screen" id="wordGameResultScreen" style="display: none;">
+            <h1 id="wordResultTitle">👏 挑战完成！</h1>
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value" id="wordResultRate">0%</div>
+                    <div class="stat-label">正确率</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value"><span id="wordResultCorrect">0</span>/<span id="wordResultTotal">10</span></div>
+                    <div class="stat-label">答对</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="wordResultTime">00:00</div>
+                    <div class="stat-label">用时</div>
+                </div>
+            </div>
+            <div class="result-details word-result-details" id="wordResultDetails"></div>
+            <div class="word-result-actions">
+                <button class="btn" onclick="restartWordGame()">🔄 再来一局</button>
+                <button class="btn word-btn-secondary" onclick="backToWordSetup()">⚙️ 换个范围</button>
+                <button class="btn word-btn-secondary" onclick="backToGamesCollection()">🎮 返回游戏合集</button>
+            </div>
+        </div>
+
     </div>
 
     <!-- 引入Three.js库 -->
@@ -222,6 +321,8 @@
     <script src="js/games-collection.js"></script>
     <script src="js/games/number-decomposition.js"></script>
     <script src="js/games/three-view-game.js"></script>
+    <script src="js/games/word-data.js"></script>
+    <script src="js/games/word-game.js"></script>
 
     <!-- 页面加载时初始化游戏合集 -->
     <script>

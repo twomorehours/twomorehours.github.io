@@ -1,0 +1,253 @@
+// Word game logic unit tests (Node, no browser needed).
+// Run: /opt/homebrew/bin/node tools/test_word_logic.js
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const root = path.resolve(__dirname, '..');
+const dataSrc = fs.readFileSync(path.join(root, 'js/games/word-data.js'), 'utf8');
+const gameSrc = fs.readFileSync(path.join(root, 'js/games/word-game.js'), 'utf8');
+
+const sandbox = { console };
+vm.createContext(sandbox);
+vm.runInContext(dataSrc + '\n;this.WORD_BOOKS = WORD_BOOKS;', sandbox);
+vm.runInContext(gameSrc + '\n;this.WordGame = WordGame;', sandbox);
+const WordGame = sandbox.WordGame;
+const WORD_BOOKS = sandbox.WORD_BOOKS;
+
+let failures = 0;
+function assert(cond, msg) {
+    if (!cond) {
+        failures++;
+        console.error('FAIL:', msg);
+    }
+}
+function test(name, fn) {
+    try {
+        fn();
+        console.log('ok  -', name);
+    } catch (e) {
+        failures++;
+        console.error('FAIL:', name, '->', e && e.message);
+    }
+}
+
+// ---------- data shape ----------
+test('word data loads and has 8 books', () => {
+    assert(Array.isArray(WORD_BOOKS), 'WORD_BOOKS should be array');
+    assert(WORD_BOOKS.length === 8, 'expected 8 books, got ' + WORD_BOOKS.length);
+    const ids = WORD_BOOKS.map(b => b.id).join(',');
+    assert(ids === '3a,3b,4a,4b,5a,5b,6a,6b', 'book ids order: ' + ids);
+});
+
+test('every book has grade/semester/title and non-empty units', () => {
+    WORD_BOOKS.forEach(b => {
+        assert(typeof b.grade === 'number', b.id + ' grade');
+        assert(b.semester === '上' || b.semester === '下', b.id + ' semester');
+        assert(b.title && b.title.length >= 4, b.id + ' title');
+        assert(Array.isArray(b.units) && b.units.length > 0, b.id + ' units');
+        b.units.forEach(u => {
+            assert(u.id && u.label, b.id + ' unit id/label');
+            assert(Array.isArray(u.words) && u.words.length > 0, b.id + '/' + u.label + ' words');
+            u.words.forEach(w => {
+                assert(Array.isArray(w) && w.length === 2, 'word pair');
+                assert(typeof w[0] === 'string' && w[0].trim().length > 0, 'en non-empty');
+                assert(typeof w[1] === 'string' && w[1].trim().length > 0, 'zh non-empty');
+                assert(!/[\u0000-\u001f]/.test(w[0] + w[1]), 'no control chars: ' + JSON.stringify(w));
+            });
+        });
+    });
+});
+
+test('total entry count is plausible (> 1000)', () => {
+    let n = 0;
+    WORD_BOOKS.forEach(b => b.units.forEach(u => { n += u.words.length; }));
+    console.log('    total entries:', n);
+    assert(n > 1000, 'expected >1000 entries, got ' + n);
+});
+
+// ---------- spelling mask algorithm ----------
+test('big @30% -> b_g', () => {
+    const mask = WordGame.buildSpellMask('big', 0.3).mask;
+    assert(mask === 'b_g', 'got ' + mask);
+});
+
+test('big @60% -> b__', () => {
+    const mask = WordGame.buildSpellMask('big', 0.6).mask;
+    assert(mask === 'b__', 'got ' + mask);
+});
+
+test('100% hides the whole word', () => {
+    ['big', 'beautiful', 'sheep', 'I'].forEach(w => {
+        const mask = WordGame.buildSpellMask(w, 1).mask;
+        assert(mask === '_'.repeat(w.length), w + ' -> ' + mask);
+    });
+});
+
+test('mask length always equals word length and keeps first letter visible (<100%)', () => {
+    let checked = 0;
+    WordGame.ensureIndex();
+    WordGame.getAllEntries().forEach(entry => {
+        if (!entry.spellable) return;
+        [0.3, 0.6].forEach(ratio => {
+            const info = WordGame.buildSpellMask(entry.en, ratio);
+            assert(info.mask.length === entry.en.length,
+                entry.en + ' mask length ' + info.mask.length + ' != ' + entry.en.length + ' (' + info.mask + ')');
+            const letters = info.mask.replace(/_/g, '');
+            if (entry.en.length > 1) {
+                assert(letters.length > 0, entry.en + ' fully blank at ratio ' + ratio);
+                assert(letters[0].toLowerCase() === entry.en[0].toLowerCase(),
+                    entry.en + ' first letter hidden at ' + ratio + ': ' + info.mask);
+                assert(info.mask.indexOf('_') !== -1, entry.en + ' leaks full word at ratio ' + ratio + ': ' + info.mask);
+            }
+            const hidden = info.mask.split('').filter(c => c === '_').length;
+            assert(hidden === info.hiddenLetters, entry.en + ' hidden count mismatch');
+            checked++;
+        });
+    });
+    console.log('    checked masks:', checked);
+});
+
+test('mask never splits a multi-letter grapheme', () => {
+    let checked = 0;
+    WordGame.ensureIndex();
+    WordGame.getAllEntries().forEach(entry => {
+        if (!entry.spellable) return;
+        const segments = WordGame.segmentWord(entry.en);
+        [0.3, 0.6, 1].forEach(ratio => {
+            const mask = WordGame.buildSpellMask(entry.en, ratio).mask;
+            if (entry.en.length === 1) {
+                assert(mask === '_', entry.en + ' single letter mask: ' + mask);
+                return;
+            }
+            if (segments.length === 1 && ratio < 1) {
+                // 整个单词是一个拼读块时，为防泄露答案只保留首字母
+                assert(mask === entry.en[0] + '_'.repeat(entry.en.length - 1),
+                    entry.en + ' single-grapheme fallback: ' + mask);
+                return;
+            }
+            let pos = 0;
+            segments.forEach(seg => {
+                const chunk = mask.slice(pos, pos + seg.text.length);
+                const allVisible = chunk.toLowerCase() === seg.text.toLowerCase();
+                const allHidden = /^_+$/.test(chunk);
+                assert(allVisible || allHidden,
+                    entry.en + ' split grapheme "' + seg.text + '" in mask ' + mask);
+                pos += seg.text.length;
+            });
+            checked++;
+        });
+    });
+    console.log('    checked segment masks:', checked);
+});
+
+test('30% hides roughly 1/3 of letters for long words, and prefers a vowel', () => {
+    const checks = ['happy', 'beautiful', 'birthday', 'sheep', 'orange', 'picnic'];
+    checks.forEach(w => {
+        const info = WordGame.buildSpellMask(w, 0.3);
+        const hidden = info.hiddenLetters;
+        assert(hidden >= 1, w + ' hides nothing');
+        assert(hidden <= Math.round(w.length * 0.3) + 1, w + ' hides too many: ' + info.mask);
+    });
+});
+
+test('60% hides more than 30% for multi-grapheme words', () => {
+    ['beautiful', 'birthday', 'elephant', 'dictionary'].forEach(w => {
+        const a = WordGame.buildSpellMask(w, 0.3).hiddenLetters;
+        const b = WordGame.buildSpellMask(w, 0.6).hiddenLetters;
+        assert(b > a, w + ' 60% should hide more: ' + a + ' vs ' + b);
+    });
+});
+
+test('single phonics block words are never leaked', () => {
+    ['ear', 'air', 'our', 'art', 'arm', 'eat', 'out', 'or'].forEach(w => {
+        [0.3, 0.6].forEach(r => {
+            const info = WordGame.buildSpellMask(w, r);
+            assert(info.mask !== w, w + ' leaked at ' + r + ': ' + info.mask);
+            assert(info.mask.indexOf('_') !== -1, w + ' has no blank at ' + r + ': ' + info.mask);
+            assert(info.mask.length === w.length, w + ' mask length ' + info.mask);
+        });
+    });
+});
+
+// ---------- questions / options ----------
+test('choice questions have 4 unique options including the answer', () => {
+    WordGame.ensureIndex();
+    const book = WordGame.getBook(3, '上');
+    const pool = WordGame.getScopeWords(book, 'all');
+    for (let i = 0; i < 50; i++) {
+        const qs = WordGame.buildQuestions(pool, WordGame.MODE_CHOICE, 'mid');
+        assert(qs.length === 10, 'expected 10 questions, got ' + qs.length);
+        qs.forEach(q => {
+            assert(q.options.length === 4, 'expected 4 options, got ' + q.options.length + ' for ' + q.entry.en);
+            assert(new Set(q.options).size === 4, 'duplicate options for ' + q.entry.en + ': ' + q.options.join('|'));
+            assert(q.options.indexOf(q.entry.zh) !== -1, 'correct answer missing for ' + q.entry.en);
+        });
+    }
+});
+
+test('choice questions do not repeat the same word in a round', () => {
+    WordGame.ensureIndex();
+    const book = WordGame.getBook(5, '下');
+    const pool = WordGame.getScopeWords(book, 'all');
+    for (let i = 0; i < 20; i++) {
+        const qs = WordGame.buildQuestions(pool, WordGame.MODE_CHOICE, 'mid');
+        const ens = qs.map(q => q.entry.en.toLowerCase());
+        assert(new Set(ens).size === ens.length, 'duplicate words in round: ' + ens.join(','));
+    }
+});
+
+test('no duplicate prompts inside a round (same spelling word twice)', () => {
+    WordGame.ensureIndex();
+    [['4a', 'all'], ['4b', 'all']].forEach(([bid]) => {
+        const book = WordGame.books.find(b => b.id === bid);
+        const pool = WordGame.getScopeWords(book, 'all');
+        for (let i = 0; i < 200; i++) {
+            const qs = WordGame.buildQuestions(pool, WordGame.MODE_CHOICE, 'mid');
+            const ens = qs.map(q => q.entry.en.toLowerCase());
+            assert(new Set(ens).size === ens.length, bid + ' duplicate prompts: ' + ens.join(','));
+        }
+    });
+});
+
+test('spell questions only contain alphabetic single words', () => {
+    WordGame.ensureIndex();
+    const book = WordGame.getBook(3, '上');
+    const pool = WordGame.getScopeWords(book, 'all');
+    for (let i = 0; i < 20; i++) {
+        const qs = WordGame.buildQuestions(pool, WordGame.MODE_SPELL, 'low');
+        qs.forEach(q => {
+            assert(/^[A-Za-z]+$/.test(q.entry.en), 'non-spellable word in spell mode: ' + q.entry.en);
+            assert(q.maskInfo && q.maskInfo.mask.length === q.entry.en.length, 'bad mask for ' + q.entry.en);
+        });
+    }
+});
+
+test('spell pool of every unit is non-empty', () => {
+    WordGame.ensureIndex();
+    WordGame.books.forEach(b => b.units.forEach(u => {
+        const pool = u.words.filter(w => w.spellable);
+        assert(pool.length > 0, b.id + ' / ' + u.label + ' has no spellable words');
+    }));
+});
+
+test('grade/semester book lookup', () => {
+    [3, 4, 5, 6].forEach(g => ['上', '下'].forEach(s => {
+        const b = WordGame.getBook(g, s);
+        assert(b && b.grade === g && b.semester === s, 'missing book ' + g + s);
+    }));
+});
+
+test('normalizeAnswer is case/space tolerant', () => {
+    assert(WordGame.normalizeAnswer('  Big ') === 'big');
+    assert(WordGame.normalizeAnswer('HAPPY') === 'happy');
+    assert(WordGame.normalizeAnswer('Let’s') === "let's");
+});
+
+console.log('');
+if (failures) {
+    console.error(failures + ' test(s) failed');
+    process.exit(1);
+} else {
+    console.log('All word-game logic tests passed.');
+}

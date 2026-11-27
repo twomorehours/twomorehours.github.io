@@ -13,6 +13,12 @@ const GamesCollection = {
             title: '三视图游戏',
             icon: '🧊',
             description: '根据3D立方体画出三视图，训练空间思维能力'
+        },
+        {
+            id: 'word-game',
+            title: '背单词游戏',
+            icon: '📚',
+            description: '三至六年级教材单词，看英文选中文，看中文拼单词'
         }
         // 未来可以在这里添加更多游戏
         // {
@@ -65,6 +71,8 @@ const GamesCollection = {
             NumberDecompositionGame.showStartScreen();
         } else if (gameId === 'three-view') {
             ThreeViewGame.showStartScreen();
+        } else if (gameId === 'word-game') {
+            WordGame.showStartScreen();
         }
         // 未来可以在这里添加其他游戏的处理
     },
@@ -76,6 +84,8 @@ const GamesCollection = {
             NumberDecompositionGame.cleanup();
         } else if (this.currentGameId === 'three-view') {
             ThreeViewGame.cleanup();
+        } else if (this.currentGameId === 'word-game') {
+            WordGame.cleanup();
         }
 
         this.currentGameId = null;
@@ -89,6 +99,9 @@ const GamesCollection = {
         document.getElementById('threeViewStartScreen').style.display = 'none';
         document.getElementById('threeViewGameScreen').style.display = 'none';
         document.getElementById('threeViewResultScreen').style.display = 'none';
+        document.getElementById('wordGameStartScreen').style.display = 'none';
+        document.getElementById('wordGameScreen').style.display = 'none';
+        document.getElementById('wordGameResultScreen').style.display = 'none';
 
         // 显示游戏合集页面
         document.getElementById('gamesCollectionScreen').style.display = 'flex';

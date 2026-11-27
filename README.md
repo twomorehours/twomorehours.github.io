@@ -14,14 +14,11 @@ twomorehours.github.io/
 │   └── styles.css                      # 全局样式文件
 ├── js/
 │   ├── games-collection.js             # 游戏合集管理器
-│   ├── games/
-│   │   ├── number-decomposition.js     # 数字分解游戏模块
-│   │   ├── three-view-game.js          # 三视图游戏模块
-│   │   └── hanzi-stroke-order.js       # 汉字笔顺学习模块
-│   ├── lib/
-│   │   └── hanzi-writer.min.js         # Hanzi Writer v3.7.3（本地化依赖）
-│   └── data/
-│       └── hanzi-stroke-data.js        # 汉字笔画数据（一年级写字表 258 字）
+│   └── games/
+│       ├── number-decomposition.js     # 数字分解游戏模块
+│       ├── three-view-game.js          # 三视图游戏模块
+│       ├── word-game.js                # 背单词游戏模块
+│       └── word-data.js                # 沪教版三至六年级单词数据
 └── README.md                           # 项目说明文档
 ```
 
@@ -125,14 +122,27 @@ selectGame(gameId) {
   - 中等: 10以内和11-20各占一半
   - 困难: 全是11-20数字
 
-### ✍️ 汉字笔顺学习
+### 🧊 三视图游戏
 
-输入或选择一个汉字，动画演示标准笔顺，配合米字格和笔画拆分练习书写。
+观察随机生成的3×3×3立体图形，在网格中画出正视图、右视图和俯视图，训练空间思维能力。
 
-- **笔顺动画**: 在米字格中逐笔演示写法，支持重播、暂停和速度调节
-- **笔画拆分**: 累积式展示每一笔（第 1 格 = 第 1 笔，第 2 格 = 前 2 笔……）
-- **字库**: 收录统编版一年级上册写字表 100 字、一年级下册写字表 154 字，另保留试点字 4 字，共 258 字；可用 `hanzi-writer-data` 扩展 `js/data/hanzi-stroke-data.js`
-- **依赖**: 使用本地化的 [Hanzi Writer](https://chanind.github.io/hanzi-writer) v3.7.3（`js/lib/`），无需联网
+- 随机生成立方体（10-20个小方块），可切换观察视角
+- 在三个视图网格中点击填充作答，提交后逐格对比正确答案
+- 统计正确率与错误标记
+
+### 📚 背单词游戏
+
+按沪教版小学英语教材单词表（三年级至六年级，上下册）练习单词，选择年级、课本、单元后开始挑战，每局随机 10 题。
+
+- **两种玩法**
+  - **看英文选中文**：给出英文单词或短语，从四个中文释义中选择正确的一项（短语只在此模式出题）
+  - **看中文拼单词**：给出中文释义和挖空提示，输入完整英文单词，例如 `big` 显示为 `b_g`
+- **挖空难度三档**：30% / 60% / 100%（100% 即完全默写）
+- **按自然拼读挖空**：`sh`、`ch`、`th`、`ee`、`igh`、`ar` 等字母组合整块挖空，不会被拆开；低难度尽量先挖元音/元音组合
+- **拼写模式范围**：只出纯字母单词（`T-shirt`、`o'clock`、`X-ray` 等带符号词与短语只在“看英文选中文”中出现）
+- **范围可选**：每册的 Unit 1–N，或书末附录（专有名词、月份、星期、基数词、序数词）
+- **词表规模**：三至六年级上下册共 8 册、79 个单元、1280 条词条（含书末附录）
+- **辅助功能**：英文朗读（浏览器语音合成）、键鼠操作（1–4 选答案、Enter 提交/下一题）、错题回顾、正确率与用时统计、移动端适配
 
 ## 技术栈
 
@@ -153,3 +163,18 @@ selectGame(gameId) {
 所有CSS样式集中在 `css/styles.css` 文件中，便于维护和修改。
 
 JavaScript采用模块化设计，每个游戏都是独立的模块，通过游戏合集管理器统一调度。
+
+### 背单词数据维护
+
+单词数据位于 `js/games/word-data.js`，由 `tools/build_word_data.py` 从校对后的词表 JSON 生成：
+
+```bash
+# 1) 校对数据放在 word-lists-src/review/out-<册别>.json
+# 2) 生成 js/games/word-data.js
+/opt/homebrew/bin/python3 tools/build_word_data.py
+
+# 逻辑单元测试（挖空算法、出题、判分）
+node tools/test_word_logic.js
+```
+
+数据来源为教材 word-list PDF（`word-lists-src/`），经视觉校对后整理；复习或重新生成时可保留 `tools/` 下的 OCR 与校对脚本。
