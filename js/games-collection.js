@@ -18,7 +18,7 @@ const GamesCollection = {
             id: 'word-game',
             title: '背单词游戏',
             icon: '📚',
-            description: '三至六年级教材单词，看英文选中文，看中文拼单词'
+            description: '三至六年级教材单词：看英文选中文、单词补全、默写三种玩法'
         }
         // 未来可以在这里添加更多游戏
         // {

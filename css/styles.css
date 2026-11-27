@@ -1391,7 +1391,7 @@ body {
 .word-mode-row {
     flex: 1;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, 1fr);
     gap: 10px;
 }
 
@@ -1689,18 +1689,80 @@ body {
     text-align: center;
 }
 
-.word-blank-hint {
+.word-completion,
+.word-dictation {
+    text-align: center;
+}
+
+.word-letter-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    min-height: 66px;
+    margin: 4px 0 2px;
+}
+
+.word-letter-visible {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 1.35em;
     font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
-    font-size: 42px;
-    letter-spacing: 0.14em;
+    font-size: 36px;
+    line-height: 1;
+    font-weight: bold;
     color: #3d425f;
+    padding: 0 2px;
+}
+
+.word-letter-input {
+    width: 1.1em;
+    height: 1.35em;
+    padding: 0;
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    font-size: 36px;
+    line-height: 1.2;
+    font-weight: bold;
+    text-align: center;
+    color: #667eea;
     background: #f2f4ff;
-    border-radius: 16px;
-    padding: 12px 20px;
-    display: inline-block;
-    min-width: 180px;
-    max-width: 100%;
-    overflow-wrap: anywhere;
+    border: none;
+    border-bottom: 4px solid #667eea;
+    border-radius: 8px 8px 0 0;
+    outline: none;
+    caret-color: #667eea;
+    transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.word-letter-input:focus {
+    background: #eef0ff;
+    box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.15);
+}
+
+.word-letter-input.is-correct {
+    color: #11998e;
+    border-color: #11998e;
+    background: rgba(56, 239, 125, 0.16);
+}
+
+.word-letter-input.is-wrong {
+    color: #d9534f;
+    border-color: #eb3349;
+    background: rgba(244, 92, 67, 0.14);
+}
+
+.word-letter-input:disabled {
+    opacity: 1;
+}
+
+.word-auto-hint {
+    display: block;
+    font-size: 12px;
+    font-weight: normal;
+    color: #8a90b8;
+    margin-top: 4px;
 }
 
 .word-blank-meta {
@@ -1750,6 +1812,13 @@ body {
     font-size: 18px;
     margin: 0;
     border-radius: 16px;
+}
+
+.word-spell-submit:disabled {
+    opacity: 0.5;
+    cursor: default;
+    transform: none;
+    box-shadow: none;
 }
 
 .word-spell-tip {
@@ -1866,6 +1935,14 @@ body {
     font-size: 13px;
 }
 
+.word-review-mode {
+    font-size: 12px;
+    color: #667eea;
+    background: #f2f4ff;
+    border-radius: 6px;
+    padding: 1px 7px;
+}
+
 .word-review-side {
     display: flex;
     align-items: center;
@@ -1951,8 +2028,20 @@ body {
         padding: 12px 13px;
     }
 
-    .word-blank-hint {
-        font-size: 32px;
+    .word-letter-row {
+        gap: 4px;
+        min-height: 52px;
+    }
+
+    .word-letter-visible,
+    .word-letter-input {
+        font-size: 26px;
+    }
+
+    .word-letter-input {
+        width: 1.05em;
+        height: 1.3em;
+        border-bottom-width: 3px;
     }
 
     .word-spell-input {

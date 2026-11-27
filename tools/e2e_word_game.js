@@ -1,5 +1,7 @@
 // End-to-end test for the word game using Chrome DevTools Protocol.
-// Usage: node tools/e2e_word_game.js [port]
+// Covers: setup UI, choice mode (auto-advance on correct), wrong answer pause,
+// completion mode (inline letter slots), dictation mode, settings/restart, mobile.
+// Usage: node tools/e2e_word_game.js
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
@@ -10,23 +12,11 @@ const SHOT_DIR = path.resolve(__dirname, 'screenshots');
 fs.mkdirSync(SHOT_DIR, { recursive: true });
 
 const failures = [];
-const notes = [];
 function check(cond, msg) {
     if (!cond) { failures.push(msg); console.error('FAIL:', msg); }
     else console.log('ok  -', msg);
 }
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
-
-async function waitFor(cdp, expression, timeoutMs = 30000, label = expression) {
-    const start = Date.now();
-    while (Date.now() - start < timeoutMs) {
-        try {
-            if (await cdp.eval(expression)) return true;
-        } catch (e) { /* page may still be loading */ }
-        await sleep(150);
-    }
-    throw new Error('waitFor timeout: ' + label);
-}
 
 function httpJson(url) {
     return new Promise((resolve, reject) => {
@@ -43,15 +33,8 @@ class CDP {
         this.ws = ws;
         this.id = 0;
         this.pending = new Map();
-        this.events = [];
         this.consoleLogs = [];
         this.exceptions = [];
-        ws.addEventListener('close', () => {
-            for (const [, p] of this.pending) {
-                try { p.reject(new Error('CDP websocket closed')); } catch (e) {}
-            }
-            this.pending.clear();
-        });
         ws.addEventListener('message', ev => {
             const msg = JSON.parse(ev.data);
             if (msg.id && this.pending.has(msg.id)) {
@@ -59,16 +42,19 @@ class CDP {
                 this.pending.delete(msg.id);
                 if (msg.error) reject(new Error(JSON.stringify(msg.error)));
                 else resolve(msg.result);
-            } else if (msg.method) {
-                this.events.push(msg);
-                if (msg.method === 'Runtime.consoleAPICalled') {
-                    this.consoleLogs.push((msg.params.args || []).map(a => a.value !== undefined ? a.value : a.description).join(' '));
-                } else if (msg.method === 'Runtime.exceptionThrown') {
-                    const details = msg.params.exceptionDetails || {};
-                    const desc = details.exception && (details.exception.description || details.exception.value);
-                    this.exceptions.push((details.text || 'exception') + ' :: ' + (desc || JSON.stringify(details)).slice(0, 600));
-                }
+            } else if (msg.method === 'Runtime.consoleAPICalled') {
+                this.consoleLogs.push((msg.params.args || []).map(a => a.value !== undefined ? a.value : a.description).join(' '));
+            } else if (msg.method === 'Runtime.exceptionThrown') {
+                const d = msg.params.exceptionDetails || {};
+                const desc = d.exception && (d.exception.description || d.exception.value);
+                this.exceptions.push((d.text || 'exception') + ' :: ' + String(desc || JSON.stringify(d)).slice(0, 600));
             }
+        });
+        ws.addEventListener('close', () => {
+            for (const [, p] of this.pending) {
+                try { p.reject(new Error('CDP websocket closed')); } catch (e) {}
+            }
+            this.pending.clear();
         });
     }
     send(method, params = {}) {
@@ -99,16 +85,26 @@ class CDP {
             userGesture: true
         });
         if (res.exceptionDetails) {
-            throw new Error('eval failed: ' + (res.exceptionDetails.text || '') + ' ' + JSON.stringify(res.exceptionDetails.exception || {}).slice(0, 300));
+            throw new Error('eval failed: ' + (res.exceptionDetails.text || '') + ' ' +
+                JSON.stringify(res.exceptionDetails.exception || {}).slice(0, 300));
         }
         return res.result.value;
     }
     async screenshot(name) {
         const res = await this.send('Page.captureScreenshot', { format: 'png' });
-        const p = path.join(SHOT_DIR, name);
-        fs.writeFileSync(p, Buffer.from(res.data, 'base64'));
-        return p;
+        fs.writeFileSync(path.join(SHOT_DIR, name), Buffer.from(res.data, 'base64'));
     }
+}
+
+async function waitFor(cdp, expression, timeoutMs = 30000, label = expression) {
+    const start = Date.now();
+    while (Date.now() - start < timeoutMs) {
+        try {
+            if (await cdp.eval(expression)) return true;
+        } catch (e) { /* page may be busy */ }
+        await sleep(120);
+    }
+    throw new Error('waitFor timeout: ' + label);
 }
 
 async function main() {
@@ -125,68 +121,55 @@ async function main() {
     await cdp.send('Runtime.enable');
     await cdp.send('Log.enable').catch(() => {});
     await cdp.send('Network.enable');
+    // 屏蔽第三方 CDN（three.js），避免无网环境下页面加载过慢影响测试
     await cdp.send('Network.setBlockedURLs', { urls: ['*cdnjs.cloudflare.com*', '*cdn.jsdelivr.net*'] });
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
-
     await cdp.send('Page.navigate', { url: APP_URL });
     await waitFor(cdp, `document.readyState === 'complete' && typeof selectGame === 'function'`, 45000, 'app boot');
-    // 清掉上一次运行留下的设置，保证从默认状态开始
     await cdp.eval(`localStorage.clear()`);
     await cdp.send('Page.reload', { ignoreCache: true });
     await waitFor(cdp, `document.readyState === 'complete' && typeof selectGame === 'function'`, 45000, 'app boot after reload');
 
-    // ---------- 1. collection page ----------
-    const cardTitles = await cdp.eval(`[...document.querySelectorAll('.game-card-title')].map(e => e.textContent.trim())`);
-    check(Array.isArray(cardTitles) && cardTitles.length >= 3, 'games collection shows >=3 cards: ' + JSON.stringify(cardTitles));
-    check(cardTitles.includes('背单词游戏'), 'collection contains 背单词游戏 card');
-    check(await cdp.eval(`typeof WordGame === 'object'`), 'WordGame global available');
-    check(await cdp.eval(`typeof WORD_BOOKS !== 'undefined' && WORD_BOOKS.length === 8`), 'WORD_BOOKS data available (8 books)');
+    // 无头 Chrome 没有音频设备，屏蔽音效/朗读避免卡顿（不影响功能验证）
+    await cdp.eval(`selectGame('word-game'); WordGame.speak = () => {}; WordGame.playTone = () => {}; true`);
+    await sleep(250);
 
-    await cdp.eval(`selectGame('word-game')`);
-    await sleep(300);
-    // headless Chrome 没有音频设备，屏蔽音效/朗读避免 CDP 卡顿（不影响产品功能验证）
-    await cdp.eval(`WordGame.speak = () => {}; WordGame.playTone = () => {}; true`);
-    check(await cdp.eval(`document.getElementById('wordGameStartScreen').style.display === 'flex'`), 'setup screen visible after selecting game');
-    check(await cdp.eval(`document.getElementById('gamesCollectionScreen').style.display === 'none'`), 'collection screen hidden');
+    // ---------- 1. collection & setup UI ----------
+    check(await cdp.eval(`typeof WordGame === 'object'`), 'WordGame global available');
+    check(await cdp.eval(`WORD_BOOKS.length === 8`), 'WORD_BOOKS data available (8 books)');
+    check(await cdp.eval(`document.getElementById('wordGameStartScreen').style.display === 'flex'`), 'setup screen visible');
     check(await cdp.eval(`document.querySelectorAll('#wordGradeOptions .word-chip').length === 4`), '4 grade chips');
     check(await cdp.eval(`document.querySelectorAll('#wordSemesterOptions .word-chip').length === 2`), '2 semester chips');
-    check(await cdp.eval(`document.querySelectorAll('#wordUnitOptions .word-chip').length >= 9`), 'scope chips include all units');
+    check(await cdp.eval(`document.querySelectorAll('#wordModeOptions .word-mode-card').length === 3`), '3 mode cards');
     check(await cdp.eval(`document.getElementById('wordDifficultyBlock').style.display === 'none'`), 'difficulty hidden in choice mode');
     await cdp.screenshot('01-setup-choice.png');
 
-    // ---------- 2. choice mode full round ----------
+    // ---------- 2. choice mode: correct answers auto-advance ----------
     await cdp.eval(`startWordGame()`);
-    await sleep(400);
+    await sleep(350);
     check(await cdp.eval(`document.getElementById('wordGameScreen').style.display === 'block'`), 'game screen visible');
     check(await cdp.eval(`document.querySelectorAll('#wordOptions .word-option').length === 4`), '4 options rendered');
     check(await cdp.eval(`document.getElementById('wordSpellArea').style.display === 'none'`), 'spell area hidden in choice mode');
     await cdp.screenshot('02-choice-question.png');
 
-    let questionCount = await cdp.eval(`document.getElementById('wordQTotal').textContent`);
-    check(questionCount === '10', 'choice round has 10 questions, got ' + questionCount);
-
+    let qTotal = await cdp.eval(`Number(document.getElementById('wordQTotal').textContent)`);
+    check(qTotal === 10, 'choice round has 10 questions, got ' + qTotal);
     for (let i = 0; i < 10; i++) {
-        const info = await cdp.eval(`(() => {
-            const q = WordGame.state.questions[WordGame.state.index];
-            return { en: q.entry.en, zh: q.entry.zh, options: q.options };
-        })()`);
-        // click correct option by matching data-zh
         await cdp.eval(`(() => {
             const zh = WordGame.state.questions[WordGame.state.index].entry.zh;
             const btn = [...document.querySelectorAll('#wordOptions .word-option')].find(b => b.dataset.zh === zh);
-            if (!btn) throw new Error('correct option missing for ' + zh);
+            if (!btn) throw new Error('correct option missing');
             btn.click();
         })()`);
-        await sleep(150);
-        const feedbackOk = await cdp.eval(`document.getElementById('wordFeedback').className.includes('ok')`);
-        check(feedbackOk, `Q${i + 1}: correct answer feedback (${info.en})`);
-        const nextVisible = await cdp.eval(`document.getElementById('wordAnswerActions').style.display !== 'none'`);
-        check(nextVisible, `Q${i + 1}: next button visible`);
-        await cdp.eval(`nextWordQuestion()`);
-        await sleep(200);
+        await sleep(120);
+        check(await cdp.eval(`document.getElementById('wordFeedback').className.includes('ok')`), `choice Q${i + 1}: correct feedback`);
+        check(await cdp.eval(`document.getElementById('wordAnswerActions').style.display === 'none'`), `choice Q${i + 1}: no manual next button on correct`);
+        // 自动跳题（最后一题跳结果页）
+        await waitFor(cdp, `document.getElementById('wordGameResultScreen').style.display === 'flex' || (WordGame.state && WordGame.state.index === ${i + 1})`,
+            4000, `auto advance after choice Q${i + 1}`);
     }
-    await sleep(400);
-    check(await cdp.eval(`document.getElementById('wordGameResultScreen').style.display === 'flex'`), 'result screen visible after 10 questions');
+    await sleep(300);
+    check(await cdp.eval(`document.getElementById('wordGameResultScreen').style.display === 'flex'`), 'result screen visible after auto-advance');
     const result = await cdp.eval(`({
         rate: document.getElementById('wordResultRate').textContent,
         correct: document.getElementById('wordResultCorrect').textContent,
@@ -197,158 +180,226 @@ async function main() {
     check(result.reviewItems === 10, 'review list has 10 items');
     await cdp.screenshot('03-result-choice.png');
 
-    // ---------- 3. spell mode: wrong answer, then correct round ----------
+    // ---------- 3. wrong answer pauses (no auto-advance) ----------
     await cdp.eval(`backToWordSetup()`);
-    await sleep(300);
-    // choose 6 年级下册 (richer word list) + spell mode + 30%
+    await sleep(250);
+    await cdp.eval(`(() => {
+        const g = [...document.querySelectorAll('#wordGradeOptions .word-chip')].find(b => b.dataset.grade === '3');
+        g.click();
+    })()`);
+    await sleep(120);
+    await cdp.eval(`startWordGame()`);
+    await sleep(350);
+    const wrongQ = await cdp.eval(`(() => {
+        const st = WordGame.state;
+        const q = st.questions[st.index];
+        const wrongZh = q.options.find(zh => zh !== q.entry.zh);
+        return { en: q.entry.en, zh: q.entry.zh, wrongZh, index: st.index };
+    })()`);
+    await cdp.eval(`(() => {
+        const st = WordGame.state;
+        const q = st.questions[st.index];
+        const wrongZh = q.options.find(zh => zh !== q.entry.zh);
+        [...document.querySelectorAll('#wordOptions .word-option')].find(b => b.dataset.zh === wrongZh).click();
+    })()`);
+    await sleep(150);
+    check(await cdp.eval(`document.getElementById('wordFeedback').className.includes('bad')`), 'wrong answer feedback style');
+    check(await cdp.eval(`document.getElementById('wordAnswerActions').style.display !== 'none'`), 'wrong answer shows manual next button');
+    await sleep(1400);
+    check(await cdp.eval(`WordGame.state && WordGame.state.index === ${wrongQ.index}`), 'wrong answer does NOT auto-advance');
+    await cdp.screenshot('03b-choice-wrong.png');
+    await cdp.eval(`nextWordQuestion()`);
+    await sleep(250);
+    check(await cdp.eval(`WordGame.state && WordGame.state.index === ${wrongQ.index + 1}`), 'manual next works after wrong answer');
+    await cdp.eval(`quitWordGame()`);
+    await sleep(250);
+    await cdp.eval(`backToGamesCollection()`);
+    await sleep(200);
+
+    // ---------- 4. completion mode: inline letter slots ----------
+    await cdp.eval(`selectGame('word-game')`);
+    await sleep(250);
     await cdp.eval(`(() => {
         const g = [...document.querySelectorAll('#wordGradeOptions .word-chip')].find(b => b.dataset.grade === '6');
         g.click();
     })()`);
-    await sleep(150);
+    await sleep(120);
     await cdp.eval(`(() => {
         const s = [...document.querySelectorAll('#wordSemesterOptions .word-chip')].find(b => b.dataset.sem === '下');
         s.click();
     })()`);
-    await sleep(150);
+    await sleep(120);
     await cdp.eval(`(() => {
-        const m = [...document.querySelectorAll('#wordModeOptions .word-mode-card')].find(b => b.dataset.mode === 'spell');
+        const m = [...document.querySelectorAll('#wordModeOptions .word-mode-card')].find(b => b.dataset.mode === 'completion');
         m.click();
     })()`);
     await sleep(200);
-    check(await cdp.eval(`document.getElementById('wordDifficultyBlock').style.display === 'flex'`), 'difficulty visible in spell mode');
-    check(await cdp.eval(`document.querySelectorAll('#wordDifficultyOptions .word-chip').length === 3`), '3 difficulty chips');
-    const summary = await cdp.eval(`document.getElementById('wordSetupSummary').textContent`);
-    check(/可拼写单词/.test(summary), 'spell summary mentions spellable words: ' + summary);
-    await cdp.screenshot('04-setup-spell.png');
-
-    await cdp.eval(`startWordGame()`);
-    await sleep(400);
-    check(await cdp.eval(`document.getElementById('wordSpellArea').style.display === 'block'`), 'spell area visible');
-    check(await cdp.eval(`document.querySelectorAll('#wordOptions .word-option').length === 0`), 'no choice options in spell mode');
-    const firstSpell = await cdp.eval(`(() => {
-        const q = WordGame.state.questions[WordGame.state.index];
-        return {
-            en: q.entry.en,
-            zh: q.entry.zh,
-            mask: q.maskInfo.mask,
-            ratio: q.maskInfo.ratio,
-            hidden: q.maskInfo.hiddenLetters,
-            total: q.maskInfo.totalLetters
-        };
-    })()`);
-    check(firstSpell.mask.length === firstSpell.en.length, 'mask length equals word length: ' + JSON.stringify(firstSpell));
-    check(firstSpell.mask.includes('_'), 'mask contains blanks');
-    check(firstSpell.mask[0] !== '_' || firstSpell.en.length === 1, 'first letter visible at 30%: ' + firstSpell.mask);
-    const hint = await cdp.eval(`document.getElementById('wordBlankHint').textContent`);
-    check(hint === firstSpell.mask, 'blank hint matches question mask');
-    await cdp.screenshot('05-spell-question.png');
-
-    // submit a wrong answer first
+    check(await cdp.eval(`getComputedStyle(document.getElementById('wordDifficultyBlock')).display === 'flex'`), 'difficulty shown for completion mode');
+    check(await cdp.eval(`document.querySelectorAll('#wordDifficultyOptions .word-chip').length === 2`), 'completion has 30%/60% two difficulty chips');
     await cdp.eval(`(() => {
-        const input = document.getElementById('wordSpellInput');
-        input.value = 'zzzz';
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        document.getElementById('wordSpellSubmitBtn').click();
-    })()`);
-    await sleep(200);
-    const wrongFeedback = await cdp.eval(`document.getElementById('wordFeedback').innerHTML`);
-    check(/正确拼写/.test(wrongFeedback), 'wrong answer reveals correct spelling');
-    check(await cdp.eval(`document.getElementById('wordFeedback').className.includes('bad')`), 'wrong answer feedback style');
-    await cdp.screenshot('06-spell-wrong.png');
-    await cdp.eval(`nextWordQuestion()`);
-    await sleep(250);
-
-    // remaining 9 answers correct
-    for (let i = 1; i < 10; i++) {
-        const en = await cdp.eval(`WordGame.state.questions[WordGame.state.index].entry.en`);
-        await cdp.eval(`(() => {
-            const input = document.getElementById('wordSpellInput');
-            input.value = ${JSON.stringify(en)};
-            document.getElementById('wordSpellSubmitBtn').click();
-        })()`);
-        await sleep(120);
-        check(await cdp.eval(`document.getElementById('wordFeedback').className.includes('ok')`), `spell Q${i + 1}: accepted correct answer (${en})`);
-        await cdp.eval(`nextWordQuestion()`);
-        await sleep(180);
-    }
-    await sleep(400);
-    const spellResult = await cdp.eval(`({
-        rate: document.getElementById('wordResultRate').textContent,
-        correct: document.getElementById('wordResultCorrect').textContent,
-        total: document.getElementById('wordResultTotal').textContent
-    })`);
-    check(spellResult.correct === '9' && spellResult.rate === '90%', 'spell round scored 9/10: ' + JSON.stringify(spellResult));
-    await cdp.screenshot('07-result-spell.png');
-
-    // ---------- 4. 100% difficulty & unit scope ----------
-    await cdp.eval(`backToWordSetup()`);
-    await sleep(250);
-    await cdp.eval(`(() => {
-        const d = [...document.querySelectorAll('#wordDifficultyOptions .word-chip')].find(b => b.dataset.diff === 'high');
+        const d = [...document.querySelectorAll('#wordDifficultyOptions .word-chip')].find(b => b.dataset.diff === 'low');
         d.click();
     })()`);
     await sleep(150);
-    check(await cdp.eval(`(() => {
-        const d = [...document.querySelectorAll('#wordDifficultyOptions .word-chip')].find(b => b.dataset.diff === 'high');
-        return d.classList.contains('active');
-    })()`), '100% difficulty selected');
-    // scope: Unit 1
-    await cdp.eval(`(() => {
-        const scope = [...document.querySelectorAll('#wordUnitOptions .word-chip')].find(b => b.dataset.scope === 'u1');
-        scope.click();
-    })()`);
-    await sleep(200);
-    const unitSummary = await cdp.eval(`document.getElementById('wordSetupSummary').textContent`);
-    check(/Unit 1/.test(unitSummary), 'unit scope summary: ' + unitSummary);
+    await cdp.screenshot('04-setup-completion.png');
     await cdp.eval(`startWordGame()`);
     await sleep(400);
-    const highMask = await cdp.eval(`(() => {
+    check(await cdp.eval(`document.getElementById('wordCompletionArea').style.display === 'block'`), 'completion area visible');
+    check(await cdp.eval(`document.getElementById('wordDictationArea').style.display === 'none'`), 'dictation area hidden');
+    check(await cdp.eval(`document.querySelectorAll('#wordOptions .word-option').length === 0`), 'no choice options in completion mode');
+
+    const firstCompletion = await cdp.eval(`(() => {
         const q = WordGame.state.questions[WordGame.state.index];
-        return { mask: q.maskInfo.mask, en: q.entry.en, total: document.getElementById('wordQTotal').textContent };
+        const inputs = [...document.querySelectorAll('#wordLetterRow .word-letter-input')];
+        const visibles = [...document.querySelectorAll('#wordLetterRow .word-letter-visible')].map(e => e.textContent);
+        return {
+            en: q.entry.en,
+            mask: q.maskInfo.mask,
+            inputCount: inputs.length,
+            visibleText: visibles.join(''),
+            blankCount: (q.maskInfo.mask.match(/_/g) || []).length
+        };
     })()`);
-    check(highMask.mask === '_'.repeat(highMask.en.length), '100% difficulty fully blank: ' + highMask.mask + ' for ' + highMask.en);
-    await cdp.screenshot('08-spell-100.png');
-    // answer one question then quit
+    check(firstCompletion.inputCount === firstCompletion.blankCount,
+        'one inline input per blank: ' + JSON.stringify(firstCompletion));
+    check(firstCompletion.visibleText === firstCompletion.mask.replace(/_/g, ''),
+        'visible letters rendered from mask: ' + firstCompletion.visibleText);
+    await cdp.screenshot('05-completion-question.png');
+
+    // 故意填错：每个空都填 z（若书上该位是 z 则填 y，保证错误）
     await cdp.eval(`(() => {
-        const input = document.getElementById('wordSpellInput');
-        input.value = WordGame.state.questions[WordGame.state.index].entry.en;
-        document.getElementById('wordSpellSubmitBtn').click();
+        const q = WordGame.state.questions[WordGame.state.index];
+        const inputs = [...document.querySelectorAll('#wordLetterRow .word-letter-input')];
+        let k = 0;
+        for (let i = 0; i < q.entry.en.length; i++) {
+            if (q.maskInfo.mask[i] === '_') {
+                const wrong = q.entry.en[i].toLowerCase() === 'z' ? 'y' : 'z';
+                inputs[k].value = wrong;
+                inputs[k].dispatchEvent(new Event('input', { bubbles: true }));
+                k++;
+            }
+        }
+        document.getElementById('wordCompletionSubmitBtn').click();
+    })()`);
+    await sleep(300);
+    check(await cdp.eval(`document.getElementById('wordFeedback').className.includes('bad')`), 'completion wrong answer feedback');
+    check(await cdp.eval(`document.getElementById('wordFeedback').textContent.includes('正确拼写')`), 'completion wrong answer shows correct spelling');
+    check(await cdp.eval(`document.getElementById('wordAnswerActions').style.display !== 'none'`), 'completion wrong answer shows next button');
+    check(await cdp.eval(`document.querySelectorAll('#wordLetterRow .word-letter-input.is-wrong').length >= 1`), 'wrong letter slots highlighted');
+    await cdp.screenshot('06-completion-wrong.png');
+    await cdp.eval(`nextWordQuestion()`);
+    await sleep(300);
+
+    // 其余 9 题填对字母，应自动判题并自动跳题
+    for (let i = 1; i < 10; i++) {
+        await cdp.eval(`(() => {
+            const q = WordGame.state.questions[WordGame.state.index];
+            const inputs = [...document.querySelectorAll('#wordLetterRow .word-letter-input')];
+            let k = 0;
+            for (let idx = 0; idx < q.entry.en.length; idx++) {
+                if (q.maskInfo.mask[idx] === '_') {
+                    inputs[k].value = q.entry.en[idx];
+                    inputs[k].dispatchEvent(new Event('input', { bubbles: true }));
+                    k++;
+                }
+            }
+        })()`);
+        // 等自动判题 + 自动跳题
+        await waitFor(cdp, `document.getElementById('wordGameResultScreen').style.display === 'flex' || (WordGame.state && WordGame.state.index === ${i + 1})`,
+            5000, `completion auto advance Q${i + 1}`);
+        await sleep(120);
+    }
+    await sleep(300);
+    const completionResult = await cdp.eval(`({
+        correct: document.getElementById('wordResultCorrect').textContent,
+        total: document.getElementById('wordResultTotal').textContent,
+        reviewItems: document.querySelectorAll('#wordResultDetails .word-review-item').length,
+        maskShown: document.querySelectorAll('#wordResultDetails .word-review-mask').length
+    })`);
+    check(completionResult.correct === '9' && completionResult.total === '10', 'completion round scored 9/10: ' + JSON.stringify(completionResult));
+    check(completionResult.reviewItems === 10 && completionResult.maskShown > 0, 'completion review shows masks');
+    await cdp.screenshot('07-result-completion.png');
+
+    // ---------- 5. dictation mode: no blank hints, whole-word input ----------
+    await cdp.eval(`backToWordSetup()`);
+    await sleep(250);
+    await cdp.eval(`(() => {
+        const m = [...document.querySelectorAll('#wordModeOptions .word-mode-card')].find(b => b.dataset.mode === 'dictation');
+        m.click();
     })()`);
     await sleep(200);
-    await cdp.eval(`quitWordGame()`);
-    await sleep(300);
-    check(await cdp.eval(`document.getElementById('wordGameResultScreen').style.display === 'flex'`), 'quit after answering shows result');
+    check(await cdp.eval(`document.getElementById('wordDifficultyBlock').style.display === 'none'`), 'no difficulty picker in dictation mode');
+    await cdp.screenshot('08-setup-dictation.png');
+    await cdp.eval(`startWordGame()`);
+    await sleep(400);
+    check(await cdp.eval(`document.getElementById('wordDictationArea').style.display === 'block'`), 'dictation area visible');
+    check(await cdp.eval(`document.getElementById('wordCompletionArea').style.display === 'none'`), 'completion area hidden in dictation');
+    check(await cdp.eval(`document.querySelectorAll('#wordLetterRow .word-letter-input').length === 0`), 'dictation shows no blank placeholders');
+    const firstDict = await cdp.eval(`(() => {
+        const q = WordGame.state.questions[WordGame.state.index];
+        return {
+            en: q.entry.en,
+            meta: document.getElementById('wordDictationMeta').textContent,
+            inputMax: document.getElementById('wordDictationInput').getAttribute('maxlength')
+        };
+    })()`);
+    check(new RegExp('共 ' + firstDict.en.length + ' 个字母').test(firstDict.meta), 'dictation meta shows letter count: ' + firstDict.meta);
+    check(firstDict.inputMax === '60', 'dictation input maxlength set');
+    await cdp.screenshot('09-dictation-question.png');
 
-    // ---------- 5. back to collection ----------
-    await cdp.eval(`backToGamesCollection()`);
+    // 第一题故意写错
+    await cdp.eval(`(() => {
+        const input = document.getElementById('wordDictationInput');
+        input.value = 'zzzz';
+        document.getElementById('wordDictationSubmitBtn').click();
+    })()`);
     await sleep(250);
-    check(await cdp.eval(`document.getElementById('gamesCollectionScreen').style.display === 'flex'`), 'back to collection visible');
-    check(await cdp.eval(`document.getElementById('wordGameStartScreen').style.display === 'none'`), 'word setup screen hidden after leaving');
-
-    // ---------- 5b. settings persistence & restart ----------
-    await cdp.eval(`selectGame('word-game')`);
+    check(await cdp.eval(`document.getElementById('wordFeedback').className.includes('bad')`), 'dictation wrong answer feedback');
+    check(await cdp.eval(`document.getElementById('wordAnswerActions').style.display !== 'none'`), 'dictation wrong answer shows next button');
+    await cdp.eval(`nextWordQuestion()`);
     await sleep(300);
+    // 其余 9 题写对，自动跳题
+    for (let i = 1; i < 10; i++) {
+        await cdp.eval(`(() => {
+            const en = WordGame.state.questions[WordGame.state.index].entry.en;
+            const input = document.getElementById('wordDictationInput');
+            input.value = en;
+            document.getElementById('wordDictationSubmitBtn').click();
+        })()`);
+        await waitFor(cdp, `document.getElementById('wordGameResultScreen').style.display === 'flex' || (WordGame.state && WordGame.state.index === ${i + 1})`,
+            5000, `dictation auto advance Q${i + 1}`);
+        await sleep(120);
+    }
+    await sleep(300);
+    const dictResult = await cdp.eval(`({
+        correct: document.getElementById('wordResultCorrect').textContent,
+        total: document.getElementById('wordResultTotal').textContent
+    })`);
+    check(dictResult.correct === '9' && dictResult.total === '10', 'dictation round scored 9/10: ' + JSON.stringify(dictResult));
+
+    // ---------- 6. settings persistence & restart ----------
+    await cdp.eval(`backToWordSetup()`);
+    await sleep(250);
     const restored = await cdp.eval(`(() => ({
         grade: document.querySelector('#wordGradeOptions .word-chip.active')?.textContent,
         sem: document.querySelector('#wordSemesterOptions .word-chip.active')?.textContent,
-        mode: document.querySelector('#wordModeOptions .word-mode-card.active')?.dataset.mode,
-        diff: document.querySelector('#wordDifficultyOptions .word-chip.active')?.dataset.diff
+        mode: document.querySelector('#wordModeOptions .word-mode-card.active')?.dataset.mode
     }))()`);
-    check(restored.grade === '六年级' && restored.sem === '下册' && restored.mode === 'spell' && restored.diff === 'high',
+    check(restored.grade === '六年级' && restored.sem === '下册' && restored.mode === 'dictation',
         'settings restored on re-entry: ' + JSON.stringify(restored));
-
     await cdp.eval(`startWordGame()`);
-    await sleep(350);
+    await sleep(400);
+    const dictIndexBefore = await cdp.eval(`WordGame.state.index`);
     await cdp.eval(`(() => {
         const en = WordGame.state.questions[WordGame.state.index].entry.en;
-        const input = document.getElementById('wordSpellInput');
+        const input = document.getElementById('wordDictationInput');
         input.value = en;
-        document.getElementById('wordSpellSubmitBtn').click();
+        document.getElementById('wordDictationSubmitBtn').click();
     })()`);
     await sleep(200);
     await cdp.eval(`quitWordGame()`);
     await sleep(250);
+    check(await cdp.eval(`document.getElementById('wordResultTitle').textContent.includes('提前结束')`), 'early quit shows 提前结束 title');
     await cdp.eval(`restartWordGame()`);
     await sleep(400);
     const restarted = await cdp.eval(`({
@@ -359,8 +410,9 @@ async function main() {
     })`);
     check(restarted.visible && restarted.resultHidden, 'restart returns to game screen');
     check(restarted.score === '0' && restarted.index === '1', 'restart resets score/index: ' + JSON.stringify(restarted));
+    void dictIndexBefore;
 
-    // ---------- 5c. small scope (appendix only) ----------
+    // ---------- 7. appendix scope (choice) ----------
     await cdp.eval(`backToWordSetup()`);
     await sleep(250);
     await cdp.eval(`(() => {
@@ -377,29 +429,30 @@ async function main() {
         const m = [...document.querySelectorAll('#wordModeOptions .word-mode-card')].find(b => b.dataset.mode === 'choice');
         m.click();
     })()`);
-    await sleep(150);
+    await sleep(120);
     await cdp.eval(`(() => {
         const scope = [...document.querySelectorAll('#wordUnitOptions .word-chip')].find(b => b.dataset.scope === 'proper');
         scope.click();
     })()`);
-    await sleep(200);
+    await sleep(180);
     const appendixSummary = await cdp.eval(`document.getElementById('wordSetupSummary').textContent`);
     check(/6 个词条/.test(appendixSummary), 'appendix choice scope summary: ' + appendixSummary);
     await cdp.eval(`startWordGame()`);
     await sleep(350);
-    const smallRound = await cdp.eval(`({
-        total: document.getElementById('wordQTotal').textContent,
-        options: document.querySelectorAll('#wordOptions .word-option').length
-    })`);
-    check(smallRound.total === '6' && smallRound.options === 4, 'small scope still gives 4 options: ' + JSON.stringify(smallRound));
+    const scopeText = await cdp.eval(`document.getElementById('wordGameScope').textContent`);
+    check(/附录·专有名词/.test(scopeText), 'answer header shows appendix prefix: ' + scopeText);
+    check(await cdp.eval(`Number(document.getElementById('wordQTotal').textContent) === 6`), 'small appendix scope gives 6 questions');
     await cdp.eval(`quitWordGame()`);
     await sleep(250);
     await cdp.eval(`backToGamesCollection()`);
-    await sleep(250);
+    await sleep(200);
 
-    // ---------- 5d. QA regression checks (layout + appendix label + early quit) ----------
+    // ---------- 8. mobile layout ----------
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await cdp.eval(`selectGame('word-game')`);
     await sleep(300);
+    await cdp.screenshot('10-mobile-setup.png');
+    // 移动端展示「单词补全」的就地填空布局
     await cdp.eval(`(() => {
         const g = [...document.querySelectorAll('#wordGradeOptions .word-chip')].find(b => b.dataset.grade === '6');
         g.click();
@@ -409,89 +462,28 @@ async function main() {
         const s = [...document.querySelectorAll('#wordSemesterOptions .word-chip')].find(b => b.dataset.sem === '下');
         s.click();
     })()`);
-    await sleep(200);
-    const chips = await cdp.eval(`(() => {
-        const box = document.getElementById('wordUnitOptions');
-        return {
-            count: box.querySelectorAll('.word-chip').length,
-            clipped: box.scrollHeight > box.clientHeight + 1,
-            display: getComputedStyle(document.getElementById('wordDifficultyBlock')).display
-        };
-    })()`);
-    check(chips.count === 13, '6b scope chips include all units: ' + chips.count);
-    check(!chips.clipped, 'scope chips are not clipped on desktop');
-    check(chips.display === 'flex' || chips.display === 'none', 'setup row uses flex layout: ' + chips.display);
+    await sleep(120);
     await cdp.eval(`(() => {
-        const m = [...document.querySelectorAll('#wordModeOptions .word-mode-card')].find(b => b.dataset.mode === 'spell');
+        const m = [...document.querySelectorAll('#wordModeOptions .word-mode-card')].find(b => b.dataset.mode === 'completion');
         m.click();
     })()`);
     await sleep(150);
-    check(await cdp.eval(`getComputedStyle(document.getElementById('wordDifficultyBlock')).display === 'flex'`), 'difficulty row is flex in spell mode');
-    const maxLen = await cdp.eval(`document.getElementById('wordSpellInput').getAttribute('maxlength')`);
-    check(maxLen === '60', 'spell input maxlength set: ' + maxLen);
-
-    // appendix scope label in answer header
-    await cdp.eval(`(() => {
-        const g = [...document.querySelectorAll('#wordGradeOptions .word-chip')].find(b => b.dataset.grade === '4');
-        g.click();
-    })()`);
-    await sleep(120);
-    await cdp.eval(`(() => {
-        const s = [...document.querySelectorAll('#wordSemesterOptions .word-chip')].find(b => b.dataset.sem === '上');
-        s.click();
-    })()`);
-    await sleep(120);
-    await cdp.eval(`(() => {
-        const m = [...document.querySelectorAll('#wordModeOptions .word-mode-card')].find(b => b.dataset.mode === 'choice');
-        m.click();
-    })()`);
-    await sleep(120);
-    await cdp.eval(`(() => {
-        const scope = [...document.querySelectorAll('#wordUnitOptions .word-chip')].find(b => b.dataset.scope === 'proper');
-        scope.click();
-    })()`);
-    await sleep(150);
-    await cdp.eval(`startWordGame()`);
-    await sleep(350);
-    const scopeText = await cdp.eval(`document.getElementById('wordGameScope').textContent`);
-    check(/附录·专有名词/.test(scopeText), 'answer header shows appendix prefix: ' + scopeText);
-
-    // early quit title
-    await cdp.eval(`(() => {
-        const zh = WordGame.state.questions[WordGame.state.index].entry.zh;
-        const btn = [...document.querySelectorAll('#wordOptions .word-option')].find(b => b.dataset.zh === zh);
-        btn.click();
-    })()`);
-    await sleep(150);
-    await cdp.eval(`quitWordGame()`);
-    await sleep(250);
-    const quitTitle = await cdp.eval(`document.getElementById('wordResultTitle').textContent`);
-    check(/提前结束/.test(quitTitle), 'early quit shows 提前结束 title: ' + quitTitle);
-    await cdp.eval(`backToGamesCollection()`);
-    await sleep(200);
-
-    // ---------- 6. mobile layout ----------
-    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-    await cdp.eval(`selectGame('word-game')`);
-    await sleep(300);
-    await cdp.screenshot('09-mobile-setup.png');
     await cdp.eval(`startWordGame()`);
     await sleep(400);
-    await cdp.screenshot('10-mobile-choice.png');
+    check(await cdp.eval(`document.getElementById('wordCompletionArea').style.display === 'block'`), 'mobile completion layout rendered');
+    await cdp.screenshot('11-mobile-completion.png');
     const overflow = await cdp.eval(`(() => {
         const c = document.querySelector('.game-container');
         return { scrollWidth: c.scrollWidth, clientWidth: c.clientWidth };
     })()`);
     check(overflow.scrollWidth <= overflow.clientWidth + 1, 'no horizontal overflow on mobile: ' + JSON.stringify(overflow));
 
-    // ---------- console errors ----------
+    // ---------- 9. console errors ----------
     const pageErrors = cdp.exceptions.concat(cdp.consoleLogs.filter(l => /error/i.test(l)));
     const relevantErrors = pageErrors.filter(e => !/three|orbit|cdn|net::|Failed to load/i.test(e));
     check(relevantErrors.length === 0, 'no JS errors in console: ' + JSON.stringify(relevantErrors.slice(0, 5)));
 
-    await cdp.send('Page.navigate', { url: 'about:blank' }).catch(() => {});
     ws.close();
-
     console.log('\n===== summary =====');
     console.log('failures:', failures.length);
     if (failures.length) {

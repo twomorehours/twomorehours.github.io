@@ -77,14 +77,14 @@ test('big @60% -> b__', () => {
     assert(mask === 'b__', 'got ' + mask);
 });
 
-test('100% hides the whole word', () => {
+test('ratio=1 hides the whole word (algorithm fallback)', () => {
     ['big', 'beautiful', 'sheep', 'I'].forEach(w => {
         const mask = WordGame.buildSpellMask(w, 1).mask;
         assert(mask === '_'.repeat(w.length), w + ' -> ' + mask);
     });
 });
 
-test('mask length always equals word length and keeps first letter visible (<100%)', () => {
+test('mask length always equals word length and keeps first letter visible', () => {
     let checked = 0;
     WordGame.ensureIndex();
     WordGame.getAllEntries().forEach(entry => {
@@ -94,12 +94,10 @@ test('mask length always equals word length and keeps first letter visible (<100
             assert(info.mask.length === entry.en.length,
                 entry.en + ' mask length ' + info.mask.length + ' != ' + entry.en.length + ' (' + info.mask + ')');
             const letters = info.mask.replace(/_/g, '');
-            if (entry.en.length > 1) {
-                assert(letters.length > 0, entry.en + ' fully blank at ratio ' + ratio);
-                assert(letters[0].toLowerCase() === entry.en[0].toLowerCase(),
-                    entry.en + ' first letter hidden at ' + ratio + ': ' + info.mask);
-                assert(info.mask.indexOf('_') !== -1, entry.en + ' leaks full word at ratio ' + ratio + ': ' + info.mask);
-            }
+            assert(letters.length > 0, entry.en + ' fully blank at ratio ' + ratio);
+            assert(letters[0].toLowerCase() === entry.en[0].toLowerCase(),
+                entry.en + ' first letter hidden at ' + ratio + ': ' + info.mask);
+            assert(info.mask.indexOf('_') !== -1, entry.en + ' leaks full word at ratio ' + ratio + ': ' + info.mask);
             const hidden = info.mask.split('').filter(c => c === '_').length;
             assert(hidden === info.hiddenLetters, entry.en + ' hidden count mismatch');
             checked++;
@@ -114,13 +112,10 @@ test('mask never splits a multi-letter grapheme', () => {
     WordGame.getAllEntries().forEach(entry => {
         if (!entry.spellable) return;
         const segments = WordGame.segmentWord(entry.en);
-        [0.3, 0.6, 1].forEach(ratio => {
+        [0.3, 0.6].forEach(ratio => {
             const mask = WordGame.buildSpellMask(entry.en, ratio).mask;
-            if (entry.en.length === 1) {
-                assert(mask === '_', entry.en + ' single letter mask: ' + mask);
-                return;
-            }
-            if (segments.length === 1 && ratio < 1) {
+            if (entry.en.length === 1) return;
+            if (segments.length === 1) {
                 // 整个单词是一个拼读块时，为防泄露答案只保留首字母
                 assert(mask === entry.en[0] + '_'.repeat(entry.en.length - 1),
                     entry.en + ' single-grapheme fallback: ' + mask);
@@ -141,24 +136,6 @@ test('mask never splits a multi-letter grapheme', () => {
     console.log('    checked segment masks:', checked);
 });
 
-test('30% hides roughly 1/3 of letters for long words, and prefers a vowel', () => {
-    const checks = ['happy', 'beautiful', 'birthday', 'sheep', 'orange', 'picnic'];
-    checks.forEach(w => {
-        const info = WordGame.buildSpellMask(w, 0.3);
-        const hidden = info.hiddenLetters;
-        assert(hidden >= 1, w + ' hides nothing');
-        assert(hidden <= Math.round(w.length * 0.3) + 1, w + ' hides too many: ' + info.mask);
-    });
-});
-
-test('60% hides more than 30% for multi-grapheme words', () => {
-    ['beautiful', 'birthday', 'elephant', 'dictionary'].forEach(w => {
-        const a = WordGame.buildSpellMask(w, 0.3).hiddenLetters;
-        const b = WordGame.buildSpellMask(w, 0.6).hiddenLetters;
-        assert(b > a, w + ' 60% should hide more: ' + a + ' vs ' + b);
-    });
-});
-
 test('single phonics block words are never leaked', () => {
     ['ear', 'air', 'our', 'art', 'arm', 'eat', 'out', 'or'].forEach(w => {
         [0.3, 0.6].forEach(r => {
@@ -167,6 +144,22 @@ test('single phonics block words are never leaked', () => {
             assert(info.mask.indexOf('_') !== -1, w + ' has no blank at ' + r + ': ' + info.mask);
             assert(info.mask.length === w.length, w + ' mask length ' + info.mask);
         });
+    });
+});
+
+test('30% hides roughly 1/3 of letters for long words', () => {
+    ['happy', 'beautiful', 'birthday', 'sheep', 'orange', 'picnic'].forEach(w => {
+        const info = WordGame.buildSpellMask(w, 0.3);
+        assert(info.hiddenLetters >= 1, w + ' hides nothing');
+        assert(info.hiddenLetters <= Math.round(w.length * 0.3) + 1, w + ' hides too many: ' + info.mask);
+    });
+});
+
+test('60% hides more than 30% for multi-grapheme words', () => {
+    ['beautiful', 'birthday', 'elephant', 'dictionary'].forEach(w => {
+        const a = WordGame.buildSpellMask(w, 0.3).hiddenLetters;
+        const b = WordGame.buildSpellMask(w, 0.6).hiddenLetters;
+        assert(b > a, w + ' 60% should hide more: ' + a + ' vs ' + b);
     });
 });
 
@@ -210,20 +203,52 @@ test('no duplicate prompts inside a round (same spelling word twice)', () => {
     });
 });
 
-test('spell questions only contain alphabetic single words', () => {
+test('completion questions: spellable words with a valid mask', () => {
     WordGame.ensureIndex();
-    const book = WordGame.getBook(3, '上');
+    const book = WordGame.getBook(6, '下');
     const pool = WordGame.getScopeWords(book, 'all');
-    for (let i = 0; i < 20; i++) {
-        const qs = WordGame.buildQuestions(pool, WordGame.MODE_SPELL, 'low');
+    [['low', 0.3], ['mid', 0.6]].forEach(([diff, ratio]) => {
+        for (let i = 0; i < 30; i++) {
+            const qs = WordGame.buildQuestions(pool, WordGame.MODE_COMPLETION, diff);
+            assert(qs.length === 10, diff + ': expected 10 questions');
+            qs.forEach(q => {
+                assert(/^[A-Za-z]+$/.test(q.entry.en), 'non-spellable word in completion: ' + q.entry.en);
+                assert(q.maskInfo && q.maskInfo.mask.length === q.entry.en.length,
+                    'bad mask for ' + q.entry.en);
+                assert(q.maskInfo.mask.indexOf('_') !== -1, 'completion mask has no blank: ' + q.maskInfo.mask);
+                assert(q.maskInfo.ratio === ratio, 'wrong ratio for ' + diff);
+                assert(q.options === undefined, 'completion question must not have options');
+            });
+        }
+    });
+});
+
+test('dictation questions: spellable words without mask hints', () => {
+    WordGame.ensureIndex();
+    const book = WordGame.getBook(4, '上');
+    const pool = WordGame.getScopeWords(book, 'all');
+    for (let i = 0; i < 30; i++) {
+        const qs = WordGame.buildQuestions(pool, WordGame.MODE_DICTATION, 'mid');
+        assert(qs.length === 10, 'expected 10 questions');
         qs.forEach(q => {
-            assert(/^[A-Za-z]+$/.test(q.entry.en), 'non-spellable word in spell mode: ' + q.entry.en);
-            assert(q.maskInfo && q.maskInfo.mask.length === q.entry.en.length, 'bad mask for ' + q.entry.en);
+            assert(/^[A-Za-z]+$/.test(q.entry.en), 'non-spellable word in dictation: ' + q.entry.en);
+            assert(q.letterCount === q.entry.en.length, 'letterCount mismatch for ' + q.entry.en);
+            assert(q.maskInfo === undefined, 'dictation question must not carry a mask');
         });
     }
 });
 
-test('spell pool of every unit is non-empty', () => {
+test('all three modes exclude phrases from spelling modes', () => {
+    WordGame.ensureIndex();
+    const book = WordGame.getBook(3, '上');
+    const pool = WordGame.getScopeWords(book, 'all');
+    [WordGame.MODE_COMPLETION, WordGame.MODE_DICTATION].forEach(mode => {
+        const qs = WordGame.buildQuestions(pool, mode, 'mid');
+        qs.forEach(q => assert(!q.entry.phrase, 'phrase in spelling mode: ' + q.entry.en));
+    });
+});
+
+test('spellable pool of every unit is non-empty', () => {
     WordGame.ensureIndex();
     WordGame.books.forEach(b => b.units.forEach(u => {
         const pool = u.words.filter(w => w.spellable);

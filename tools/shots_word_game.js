@@ -1,4 +1,4 @@
-// Capture a few extra screenshots of the word game for visual review.
+// Capture extra screenshots of the word game for visual review.
 // Usage: node tools/shots_word_game.js
 const fs = require('fs');
 const path = require('path');
@@ -57,62 +57,65 @@ async function main() {
     const cdp = new CDP(ws);
     await cdp.send('Page.enable');
     await cdp.send('Runtime.enable');
+    await cdp.send('Network.enable');
+    await cdp.send('Network.setBlockedURLs', { urls: ['*cdnjs.cloudflare.com*', '*cdn.jsdelivr.net*'] });
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
     await cdp.send('Page.navigate', { url: APP_URL });
-    await sleep(1800);
+    await sleep(2000);
     await cdp.eval(`localStorage.clear()`);
     await cdp.eval(`selectGame('word-game')`);
     await cdp.eval(`WordGame.speak = () => {}; WordGame.playTone = () => {}; true`);
 
-    // 1) long phrase question from 6a appendix (choice)
-    await cdp.eval(`(() => {
-        const g = [...document.querySelectorAll('#wordGradeOptions .word-chip')].find(b => b.dataset.grade === '6');
-        g.click();
-    })()`);
-    await sleep(120);
-    await cdp.eval(`(() => {
-        const s = [...document.querySelectorAll('#wordSemesterOptions .word-chip')].find(b => b.dataset.sem === '上');
-        s.click();
-    })()`);
-    await sleep(120);
-    await cdp.eval(`(() => {
-        const m = [...document.querySelectorAll('#wordModeOptions .word-mode-card')].find(b => b.dataset.mode === 'choice');
-        m.click();
-    })()`);
-    await sleep(120);
-    await cdp.eval(`(() => {
-        const scope = [...document.querySelectorAll('#wordUnitOptions .word-chip')].find(b => b.dataset.scope === 'proper');
-        scope.click();
-    })()`);
-    await sleep(150);
+    const clickGrade = async g => {
+        await cdp.eval(`(() => {
+            const b = [...document.querySelectorAll('#wordGradeOptions .word-chip')].find(x => x.dataset.grade === '${g}');
+            b.click();
+        })()`);
+        await sleep(120);
+    };
+    const clickSem = async s => {
+        await cdp.eval(`(() => {
+            const b = [...document.querySelectorAll('#wordSemesterOptions .word-chip')].find(x => x.dataset.sem === '${s}');
+            b.click();
+        })()`);
+        await sleep(120);
+    };
+    const clickMode = async m => {
+        await cdp.eval(`(() => {
+            const b = [...document.querySelectorAll('#wordModeOptions .word-mode-card')].find(x => x.dataset.mode === '${m}');
+            b.click();
+        })()`);
+        await sleep(120);
+    };
+    const clickScope = async s => {
+        await cdp.eval(`(() => {
+            const b = [...document.querySelectorAll('#wordUnitOptions .word-chip')].find(x => x.dataset.scope === '${s}');
+            b.click();
+        })()`);
+        await sleep(150);
+    };
+
+    // 1) 长短语选择
+    await clickGrade(6);
+    await clickSem('上');
+    await clickMode('choice');
+    await clickScope('proper');
     await cdp.eval(`startWordGame()`);
     await sleep(350);
-    // force a long phrase question
     await cdp.eval(`(() => {
         const idx = WordGame.state.questions.findIndex(q => q.entry.en.length > 18);
         if (idx > 0) { WordGame.state.index = idx; WordGame.renderQuestion(); }
     })()`);
     await sleep(200);
-    await cdp.shot('11-long-phrase-choice.png');
+    await cdp.shot('12-long-phrase-choice.png');
 
-    // 2) long options (5a Unit 7 "aunt") in choice mode
+    // 2) 长选项
     await cdp.eval(`backToWordSetup()`);
     await sleep(250);
-    await cdp.eval(`(() => {
-        const g = [...document.querySelectorAll('#wordGradeOptions .word-chip')].find(b => b.dataset.grade === '5');
-        g.click();
-    })()`);
-    await sleep(120);
-    await cdp.eval(`(() => {
-        const s = [...document.querySelectorAll('#wordSemesterOptions .word-chip')].find(b => b.dataset.sem === '上');
-        s.click();
-    })()`);
-    await sleep(120);
-    await cdp.eval(`(() => {
-        const scope = [...document.querySelectorAll('#wordUnitOptions .word-chip')].find(b => b.dataset.scope === 'u7');
-        scope.click();
-    })()`);
-    await sleep(150);
+    await clickGrade(5);
+    await clickSem('上');
+    await clickMode('choice');
+    await clickScope('u7');
     await cdp.eval(`startWordGame()`);
     await sleep(350);
     await cdp.eval(`(() => {
@@ -120,39 +123,41 @@ async function main() {
         if (idx >= 0) { WordGame.state.index = idx; WordGame.renderQuestion(); }
     })()`);
     await sleep(200);
-    await cdp.shot('12-long-options.png');
+    await cdp.shot('13-long-options.png');
 
-    // 3) spell 30% with a long word (6b)
+    // 3) 单词补全 60%
     await cdp.eval(`backToWordSetup()`);
     await sleep(250);
+    await clickGrade(6);
+    await clickSem('下');
+    await clickMode('completion');
     await cdp.eval(`(() => {
-        const g = [...document.querySelectorAll('#wordGradeOptions .word-chip')].find(b => b.dataset.grade === '6');
-        g.click();
-    })()`);
-    await sleep(120);
-    await cdp.eval(`(() => {
-        const s = [...document.querySelectorAll('#wordSemesterOptions .word-chip')].find(b => b.dataset.sem === '下');
-        s.click();
-    })()`);
-    await sleep(120);
-    await cdp.eval(`(() => {
-        const m = [...document.querySelectorAll('#wordModeOptions .word-mode-card')].find(b => b.dataset.mode === 'spell');
-        m.click();
-    })()`);
-    await sleep(120);
-    await cdp.eval(`(() => {
-        const d = [...document.querySelectorAll('#wordDifficultyOptions .word-chip')].find(b => b.dataset.diff === 'low');
+        const d = [...document.querySelectorAll('#wordDifficultyOptions .word-chip')].find(x => x.dataset.diff === 'mid');
         d.click();
     })()`);
     await sleep(150);
     await cdp.eval(`startWordGame()`);
-    await sleep(350);
+    await sleep(400);
     await cdp.eval(`(() => {
         const idx = WordGame.state.questions.findIndex(q => q.entry.en.length >= 8);
         if (idx >= 0) { WordGame.state.index = idx; WordGame.renderQuestion(); }
     })()`);
     await sleep(200);
-    await cdp.shot('13-spell-30-long.png');
+    await cdp.shot('14-completion-60.png');
+
+    // 4) 默写模式
+    await cdp.eval(`backToWordSetup()`);
+    await sleep(250);
+    await clickMode('dictation');
+    await cdp.eval(`startWordGame()`);
+    await sleep(400);
+    await cdp.eval(`(() => {
+        const idx = WordGame.state.questions.findIndex(q => q.entry.en.length >= 8);
+        if (idx >= 0) { WordGame.state.index = idx; WordGame.renderQuestion(); }
+    })()`);
+    await sleep(200);
+    await cdp.shot('15-dictation.png');
+
     ws.close();
 }
 main().catch(e => { console.error(e); process.exit(1); });

@@ -3,12 +3,16 @@ const WordGame = {
     // ==================== 常量 ====================
     QUESTIONS_PER_ROUND: 10,
     MODE_CHOICE: 'choice',
-    MODE_SPELL: 'spell',
-    DIFFICULTY_RATIOS: { low: 0.3, mid: 0.6, high: 1 },
+    MODE_COMPLETION: 'completion',
+    MODE_DICTATION: 'dictation',
+    // 答对后自动进入下一题的停顿（毫秒）；答错则停在原题等用户看讲解
+    AUTO_ADVANCE_MS: 1000,
+    // 单词补全填满所有空后，稍等片刻自动判题
+    AUTO_SUBMIT_MS: 180,
+    DIFFICULTY_RATIOS: { low: 0.3, mid: 0.6 },
     DIFFICULTY_LABELS: {
         low: { name: '30% 挖空', desc: '挖掉少量字母，重点练字母组合' },
-        mid: { name: '60% 挖空', desc: '挖掉大部分字母，挑战完整拼写' },
-        high: { name: '100% 挖空', desc: '全部空白，凭中文默写单词' }
+        mid: { name: '60% 挖空', desc: '挖掉大部分字母，挑战完整拼写' }
     },
 
     // 自然拼读中不可拆开的常见字母组合（按长度从长到短匹配）
@@ -31,6 +35,9 @@ const WordGame = {
     setup: null,
     state: null,
     keyboardBound: false,
+    _advanceTimer: null,
+    _autoSubmitTimer: null,
+    _slotInputs: [],
 
     // ==================== 数据准备 ====================
     ensureIndex() {
@@ -144,8 +151,8 @@ const WordGame = {
     },
 
     /**
-     * 生成挖空提示。
-     * ratio: 0.3 / 0.6 / 1
+     * 生成挖空提示（单词补全模式用）。
+     * ratio: 0.3 / 0.6
      * 返回 { mask, hiddenLetters, totalLetters, segments, ratio }
      */
     buildSpellMask(word, ratio) {
@@ -235,9 +242,13 @@ const WordGame = {
         return this.shuffle([correct.zh, ...options.slice(0, 3)]);
     },
 
+    isSpellMode(mode) {
+        return mode === this.MODE_COMPLETION || mode === this.MODE_DICTATION;
+    },
+
     buildQuestions(pool, mode, difficulty) {
         const ratio = this.DIFFICULTY_RATIOS[difficulty] || 0.6;
-        let eligible = mode === this.MODE_SPELL ? pool.filter(w => w.spellable) : pool.slice();
+        let eligible = this.isSpellMode(mode) ? pool.filter(w => w.spellable) : pool.slice();
         eligible = this.shuffle(eligible);
         const count = Math.min(this.QUESTIONS_PER_ROUND, eligible.length);
         const picked = [];
@@ -253,7 +264,10 @@ const WordGame = {
             if (mode === this.MODE_CHOICE) {
                 return { entry, options: this.buildOptions(entry, pool) };
             }
-            return { entry, maskInfo: this.buildSpellMask(entry.en, ratio) };
+            if (mode === this.MODE_COMPLETION) {
+                return { entry, maskInfo: this.buildSpellMask(entry.en, ratio) };
+            }
+            return { entry, letterCount: entry.en.length };
         });
     },
 
@@ -267,6 +281,7 @@ const WordGame = {
 
     showStartScreen() {
         this.ensureIndex();
+        this.stopGameTimers();
         if (this.state && this.state.timerId) {
             clearInterval(this.state.timerId);
             this.state.timerId = null;
@@ -276,7 +291,6 @@ const WordGame = {
         const el = document.getElementById('wordGameStartScreen');
         if (el) el.style.display = 'flex';
         if (!this.setup) {
-            const book = this.getBook(3, '上');
             this.setup = { grade: 3, semester: '上', scopeId: 'all', mode: this.MODE_CHOICE, difficulty: 'mid' };
         }
         this.restoreSettings();
@@ -290,11 +304,12 @@ const WordGame = {
             if (!raw) return;
             const saved = JSON.parse(raw);
             if (saved && this.getGrades().includes(saved.grade)) {
+                const modes = [this.MODE_CHOICE, this.MODE_COMPLETION, this.MODE_DICTATION];
                 this.setup = Object.assign(this.setup, {
                     grade: saved.grade,
                     semester: saved.semester === '下' ? '下' : '上',
                     scopeId: saved.scopeId || 'all',
-                    mode: saved.mode === this.MODE_SPELL ? this.MODE_SPELL : this.MODE_CHOICE,
+                    mode: modes.includes(saved.mode) ? saved.mode : this.MODE_CHOICE,
                     difficulty: this.DIFFICULTY_RATIOS[saved.difficulty] ? saved.difficulty : 'mid'
                 });
             }
@@ -323,10 +338,15 @@ const WordGame = {
         return this.getScopeWords(this.currentBook(), this.setup.scopeId);
     },
 
+    modeLabel(mode) {
+        if (mode === this.MODE_COMPLETION) return '单词补全';
+        if (mode === this.MODE_DICTATION) return '默写模式';
+        return '看英文选中文';
+    },
+
     renderSetup() {
         const book = this.currentBook();
         if (!book) return;
-        // 确保当前范围存在
         if (this.setup.scopeId !== 'all' && !book.units.some(u => u.id === this.setup.scopeId)) {
             this.setup.scopeId = 'all';
         }
@@ -383,19 +403,24 @@ const WordGame = {
             });
         }
 
-        // 玩法
+        // 玩法（三种模式）
         const modeBox = document.getElementById('wordModeOptions');
         if (modeBox) {
             modeBox.innerHTML = `
                 <button class="word-mode-card ${setup.mode === this.MODE_CHOICE ? 'active' : ''}" data-mode="choice">
                     <span class="word-mode-icon">🅰️</span>
                     <span class="word-mode-name">看英文选中文</span>
-                    <span class="word-mode-desc">四选一，短语也可以出题</span>
+                    <span class="word-mode-desc">四选一，短语也能出题</span>
                 </button>
-                <button class="word-mode-card ${setup.mode === this.MODE_SPELL ? 'active' : ''}" data-mode="spell">
+                <button class="word-mode-card ${setup.mode === this.MODE_COMPLETION ? 'active' : ''}" data-mode="completion">
                     <span class="word-mode-icon">✍️</span>
-                    <span class="word-mode-name">看中文拼单词</span>
-                    <span class="word-mode-desc">按提示挖空，把单词写完整</span>
+                    <span class="word-mode-name">单词补全</span>
+                    <span class="word-mode-desc">在空格里填字母，30%/60% 两档</span>
+                </button>
+                <button class="word-mode-card ${setup.mode === this.MODE_DICTATION ? 'active' : ''}" data-mode="dictation">
+                    <span class="word-mode-icon">📝</span>
+                    <span class="word-mode-name">默写模式</span>
+                    <span class="word-mode-desc">看中文默写整个单词，无空格提示</span>
                 </button>`;
             modeBox.querySelectorAll('[data-mode]').forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -405,9 +430,9 @@ const WordGame = {
             });
         }
 
-        // 难度（仅拼写模式显示）
+        // 难度（仅单词补全模式显示）
         const diffBlock = document.getElementById('wordDifficultyBlock');
-        if (diffBlock) diffBlock.style.display = setup.mode === this.MODE_SPELL ? 'flex' : 'none';
+        if (diffBlock) diffBlock.style.display = setup.mode === this.MODE_COMPLETION ? 'flex' : 'none';
         const diffBox = document.getElementById('wordDifficultyOptions');
         if (diffBox) {
             const meta = this.DIFFICULTY_LABELS;
@@ -427,7 +452,7 @@ const WordGame = {
         // 概要 + 开始按钮
         const pool = this.currentPool();
         const spellable = pool.filter(w => w.spellable);
-        const scopeLabel = this.scopeLabel(book, setup.scopeId);
+        const scopeText = this.scopeLabel(book, setup.scopeId);
         const summary = document.getElementById('wordSetupSummary');
         const startBtn = document.getElementById('wordStartGameBtn');
         let ok = true;
@@ -435,23 +460,56 @@ const WordGame = {
         if (!pool.length) {
             ok = false;
             text = '这个范围没有词条，请换一个范围。';
-        } else if (setup.mode === this.MODE_SPELL && !spellable.length) {
+        } else if (this.isSpellMode(setup.mode) && !spellable.length) {
             ok = false;
-            text = `${book.title} · ${scopeLabel} 里只有短语，拼写模式没有可出的单词，请换一个范围。`;
-        } else if (setup.mode === this.MODE_SPELL) {
-            text = `${book.title} · ${scopeLabel} · 可拼写单词 ${spellable.length} 个（短语和带符号的词只出现在“看英文选中文”） · 随机 ${Math.min(this.QUESTIONS_PER_ROUND, spellable.length)} 题`;
+            text = `${book.title} · ${scopeText} 里没有可拼写的单词，请换一个范围。`;
+        } else if (setup.mode === this.MODE_COMPLETION) {
+            text = `${book.title} · ${scopeText} · 单词补全 · 可拼写单词 ${spellable.length} 个 · 随机 ${Math.min(this.QUESTIONS_PER_ROUND, spellable.length)} 题`;
+        } else if (setup.mode === this.MODE_DICTATION) {
+            text = `${book.title} · ${scopeText} · 默写模式 · 可默写单词 ${spellable.length} 个 · 随机 ${Math.min(this.QUESTIONS_PER_ROUND, spellable.length)} 题`;
         } else {
-            text = `${book.title} · ${scopeLabel} · 共 ${pool.length} 个词条 · 随机 ${Math.min(this.QUESTIONS_PER_ROUND, pool.length)} 题`;
+            text = `${book.title} · ${scopeText} · 共 ${pool.length} 个词条 · 随机 ${Math.min(this.QUESTIONS_PER_ROUND, pool.length)} 题`;
         }
         if (summary) summary.textContent = text;
         if (startBtn) startBtn.disabled = !ok;
     },
 
+    // ==================== 计时/自动跳题 ====================
+    stopGameTimers() {
+        if (this._advanceTimer) {
+            clearTimeout(this._advanceTimer);
+            this._advanceTimer = null;
+        }
+        if (this._autoSubmitTimer) {
+            clearTimeout(this._autoSubmitTimer);
+            this._autoSubmitTimer = null;
+        }
+    },
+
+    scheduleAutoAdvance() {
+        if (this._advanceTimer) clearTimeout(this._advanceTimer);
+        this._advanceTimer = setTimeout(() => {
+            this._advanceTimer = null;
+            if (!this.state || !this.state.answered) return;
+            this.nextQuestion();
+        }, this.AUTO_ADVANCE_MS);
+    },
+
+    updateTimerText() {
+        const el = document.getElementById('wordTimer');
+        if (el && this.state) el.textContent = this.formatTime(this.state.timerSeconds);
+    },
+
+    formatTime(seconds) {
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    },
+
     // ==================== 开始 / 答题 ====================
     startGame() {
-        if (this.state && this.state.timerId) {
-            clearInterval(this.state.timerId);
-        }
+        this.stopGameTimers();
+        if (this.state && this.state.timerId) clearInterval(this.state.timerId);
         const pool = this.currentPool();
         if (!pool.length) return;
         const questions = this.buildQuestions(pool, this.setup.mode, this.setup.difficulty);
@@ -477,7 +535,7 @@ const WordGame = {
         const bookEl = document.getElementById('wordGameScope');
         if (bookEl) {
             const book = this.currentBook();
-            bookEl.textContent = `${book.title} · ${this.scopeLabel(book, this.setup.scopeId)}`;
+            bookEl.textContent = `${book.title} · ${this.scopeLabel(book, this.setup.scopeId)} · ${this.modeLabel(this.setup.mode)}`;
         }
         this.updateTimerText();
         this.state.timerId = setInterval(() => {
@@ -488,20 +546,10 @@ const WordGame = {
         this.renderQuestion();
     },
 
-    updateTimerText() {
-        const el = document.getElementById('wordTimer');
-        if (el && this.state) el.textContent = this.formatTime(this.state.timerSeconds);
-    },
-
-    formatTime(seconds) {
-        const m = Math.floor(seconds / 60);
-        const s = seconds % 60;
-        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-    },
-
     renderQuestion() {
         const st = this.state;
         if (!st) return;
+        this.stopGameTimers();
         const q = st.questions[st.index];
         st.answered = false;
 
@@ -515,12 +563,24 @@ const WordGame = {
         const speakBtn = document.getElementById('wordSpeakBtn');
         const optionsBox = document.getElementById('wordOptions');
         const spellArea = document.getElementById('wordSpellArea');
+        const completionArea = document.getElementById('wordCompletionArea');
+        const dictationArea = document.getElementById('wordDictationArea');
         const feedback = document.getElementById('wordFeedback');
         const actions = document.getElementById('wordAnswerActions');
         const card = document.getElementById('wordQuestionCard');
         if (card) card.classList.remove('is-correct', 'is-wrong');
         if (feedback) { feedback.textContent = ''; feedback.className = 'word-feedback'; }
         if (actions) actions.style.display = 'none';
+        if (spellArea) spellArea.style.display = 'none';
+        if (completionArea) completionArea.style.display = 'none';
+        if (dictationArea) dictationArea.style.display = 'none';
+
+        if (q.entry) {
+            if (speakBtn) {
+                speakBtn.style.display = 'inline-flex';
+                speakBtn.onclick = () => this.speak(q.entry.en);
+            }
+        }
 
         if (this.setup.mode === this.MODE_CHOICE) {
             if (typeEl) typeEl.textContent = '看英文，选中文释义';
@@ -528,13 +588,6 @@ const WordGame = {
                 promptEl.textContent = q.entry.en;
                 promptEl.className = 'word-prompt' + (q.entry.en.length > 24 ? ' long' : '') + (q.entry.en.length > 40 ? ' xlong' : '');
             }
-            if (speakBtn) {
-                speakBtn.style.display = 'inline-flex';
-                speakBtn.onclick = () => this.speak(q.entry.en);
-            }
-            if (spellArea) spellArea.style.display = 'none';
-            const spellInputReset = document.getElementById('wordSpellInput');
-            if (spellInputReset) spellInputReset.value = '';
             if (optionsBox) {
                 optionsBox.style.display = 'grid';
                 optionsBox.innerHTML = q.options.map((zh, i) =>
@@ -549,39 +602,253 @@ const WordGame = {
                     btn.addEventListener('click', () => this.answerChoice(btn.dataset.zh));
                 });
             }
+            return;
+        }
+
+        // 拼写类模式：题目显示中文释义
+        if (promptEl) {
+            promptEl.textContent = q.entry.zh;
+            promptEl.className = 'word-prompt zh' + (q.entry.zh.length > 18 ? ' long' : '');
+        }
+        if (optionsBox) {
+            optionsBox.style.display = 'none';
+            optionsBox.innerHTML = '';
+        }
+        if (spellArea) spellArea.style.display = 'block';
+
+        if (this.setup.mode === this.MODE_COMPLETION) {
+            if (typeEl) typeEl.textContent = '看中文，在空格里填入字母';
+            if (completionArea) completionArea.style.display = 'block';
+            this.renderCompletionSlots(q);
         } else {
-            if (typeEl) typeEl.textContent = '看中文，把英文单词拼完整';
-            if (promptEl) {
-                promptEl.textContent = q.entry.zh;
-                promptEl.className = 'word-prompt zh' + (q.entry.zh.length > 18 ? ' long' : '');
-            }
-            if (speakBtn) {
-                speakBtn.style.display = 'inline-flex';
-                speakBtn.title = '听一听这个单词的读音';
-                speakBtn.onclick = () => this.speak(q.entry.en);
-            }
-            if (optionsBox) {
-                optionsBox.style.display = 'none';
-                optionsBox.innerHTML = '';
-            }
-            if (spellArea) spellArea.style.display = 'block';
-            const hintEl = document.getElementById('wordBlankHint');
-            if (hintEl) hintEl.textContent = q.maskInfo.mask;
-            const metaEl = document.getElementById('wordBlankMeta');
-            if (metaEl) {
-                metaEl.textContent = `共 ${q.maskInfo.totalLetters} 个字母 · 已挖空 ${q.maskInfo.hiddenLetters} 个 · ${this.DIFFICULTY_LABELS[this.setup.difficulty].name}`;
-            }
-            const input = document.getElementById('wordSpellInput');
+            if (typeEl) typeEl.textContent = '看中文，默写整个单词';
+            const oldRow = document.getElementById('wordLetterRow');
+            if (oldRow) oldRow.innerHTML = '';
+            this._slotInputs = [];
+            if (dictationArea) dictationArea.style.display = 'block';
+            const metaEl = document.getElementById('wordDictationMeta');
+            if (metaEl) metaEl.textContent = `共 ${q.letterCount} 个字母 · 默写模式`;
+            const input = document.getElementById('wordDictationInput');
             if (input) {
                 input.value = '';
                 input.disabled = false;
                 setTimeout(() => input.focus(), 60);
             }
-            const submitBtn = document.getElementById('wordSpellSubmitBtn');
+            const submitBtn = document.getElementById('wordDictationSubmitBtn');
             if (submitBtn) submitBtn.disabled = false;
         }
     },
 
+    // ==================== 单词补全：在空格里直接填字母 ====================
+    renderCompletionSlots(q) {
+        const row = document.getElementById('wordLetterRow');
+        if (!row) return;
+        const word = q.entry.en;
+        const mask = q.maskInfo.mask;
+        row.innerHTML = '';
+        this._slotInputs = [];
+        let visibleRun = '';
+        const flushVisible = () => {
+            if (!visibleRun) return;
+            const span = document.createElement('span');
+            span.className = 'word-letter-visible';
+            span.textContent = visibleRun;
+            row.appendChild(span);
+            visibleRun = '';
+        };
+        for (let i = 0; i < word.length; i++) {
+            if (mask[i] === '_') {
+                flushVisible();
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'word-letter-input';
+                input.inputMode = 'text';
+                input.autocomplete = 'off';
+                input.autocapitalize = 'off';
+                input.spellcheck = false;
+                input.setAttribute('aria-label', `第 ${i + 1} 个字母`);
+                input.dataset.index = String(i);
+                input.addEventListener('input', e => this.onLetterInput(e));
+                input.addEventListener('keydown', e => this.onLetterKeydown(e));
+                input.addEventListener('focus', () => input.select());
+                row.appendChild(input);
+                this._slotInputs.push(input);
+            } else {
+                visibleRun += word[i];
+            }
+        }
+        flushVisible();
+        const metaEl = document.getElementById('wordBlankMeta');
+        if (metaEl) {
+            metaEl.textContent = `共 ${q.maskInfo.totalLetters} 个字母 · 已挖空 ${q.maskInfo.hiddenLetters} 个 · ${this.DIFFICULTY_LABELS[this.setup.difficulty].name}`;
+        }
+        const submitBtn = document.getElementById('wordCompletionSubmitBtn');
+        if (submitBtn) submitBtn.disabled = false;
+        if (this._slotInputs.length) {
+            setTimeout(() => this._slotInputs[0].focus(), 60);
+        }
+    },
+
+    onLetterInput(e) {
+        if (!this.state || this.state.answered) return;
+        const input = e.target;
+        const inputs = this._slotInputs;
+        const raw = input.value.replace(/[^A-Za-z]/g, '');
+        if (raw.length > 1) {
+            // 粘贴多个字母：依次填到后面的空里
+            const start = inputs.indexOf(input);
+            for (let i = 0; i < raw.length && start + i < inputs.length; i++) {
+                inputs[start + i].value = raw[i];
+            }
+            input.value = raw[0];
+        } else {
+            input.value = raw;
+        }
+        if (input.value.length === 1) {
+            const next = inputs[inputs.indexOf(input) + 1];
+            if (next && !next.value) next.focus();
+        }
+        this.scheduleCompletionSubmit();
+    },
+
+    onLetterKeydown(e) {
+        const input = e.target;
+        const inputs = this._slotInputs;
+        const idx = inputs.indexOf(input);
+        if (e.key === 'Backspace' && !input.value) {
+            const prev = inputs[idx - 1];
+            if (prev) {
+                e.preventDefault();
+                prev.focus();
+                prev.value = '';
+            }
+            return;
+        }
+        if (e.key === 'ArrowLeft' && idx > 0) {
+            e.preventDefault();
+            inputs[idx - 1].focus();
+            return;
+        }
+        if (e.key === 'ArrowRight' && idx < inputs.length - 1) {
+            e.preventDefault();
+            inputs[idx + 1].focus();
+            return;
+        }
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            e.stopPropagation();
+            this.submitCompletion();
+            return;
+        }
+        if (e.key === ' ') {
+            e.preventDefault();
+        }
+    },
+
+    scheduleCompletionSubmit() {
+        if (!this.state || this.state.answered) return;
+        if (this._slotInputs.some(inp => !inp.value)) return;
+        if (this._autoSubmitTimer) clearTimeout(this._autoSubmitTimer);
+        this._autoSubmitTimer = setTimeout(() => {
+            this._autoSubmitTimer = null;
+            if (!this.state || this.state.answered) return;
+            if (this._slotInputs.some(inp => !inp.value)) return;
+            this.submitCompletion();
+        }, this.AUTO_SUBMIT_MS);
+    },
+
+    completionAnswer() {
+        const q = this.state.questions[this.state.index];
+        const word = q.entry.en;
+        let out = '';
+        let slot = 0;
+        for (let i = 0; i < word.length; i++) {
+            if (q.maskInfo.mask[i] === '_') {
+                out += (this._slotInputs[slot] && this._slotInputs[slot].value) || ' ';
+                slot += 1;
+            } else {
+                out += word[i];
+            }
+        }
+        return out;
+    },
+
+    submitCompletion() {
+        if (!this.state || this.state.answered) return;
+        const st = this.state;
+        if (this.setup.mode !== this.MODE_COMPLETION) return;
+        const q = st.questions[st.index];
+        const empty = this._slotInputs.find(inp => !inp.value);
+        if (empty) {
+            empty.focus();
+            this.setFeedback(false, '还有空没填完，把字母补上吧～', false);
+            return;
+        }
+        const answer = this.completionAnswer();
+        const isCorrect = this.normalizeAnswer(answer) === this.normalizeAnswer(q.entry.en);
+        st.answered = true;
+        this.setFeedbackProbeStop();
+        this._slotInputs.forEach((inp, i) => {
+            inp.disabled = true;
+            const wordIdx = Number(inp.dataset.index);
+            const expected = q.entry.en[wordIdx];
+            const good = inp.value.toLowerCase() === expected.toLowerCase();
+            inp.classList.add(good ? 'is-correct' : 'is-wrong');
+        });
+        const submitBtn = document.getElementById('wordCompletionSubmitBtn');
+        if (submitBtn) submitBtn.disabled = true;
+        this.recordResult(isCorrect, answer);
+        this.playTone(isCorrect);
+        if (isCorrect) {
+            this.setFeedback(true, `✅ 拼对了！<strong>${this.escapeHtml(q.entry.en)}</strong> = ${this.escapeHtml(q.entry.zh)}<span class="word-auto-hint">即将进入下一题…</span>`);
+            this.speak(q.entry.en);
+            this.scheduleAutoAdvance();
+        } else {
+            this.setFeedback(false, `❌ 正确拼写：<strong>${this.escapeHtml(q.entry.en)}</strong><br><small>你填的是：${this.escapeHtml(answer)}</small>`);
+            this.speak(q.entry.en);
+            this.showNextButton();
+        }
+    },
+
+    setFeedbackProbeStop() {
+        if (this._autoSubmitTimer) {
+            clearTimeout(this._autoSubmitTimer);
+            this._autoSubmitTimer = null;
+        }
+    },
+
+    // ==================== 默写模式 ====================
+    submitDictation() {
+        if (!this.state || this.state.answered) return;
+        if (this.setup.mode !== this.MODE_DICTATION) return;
+        const input = document.getElementById('wordDictationInput');
+        if (!input) return;
+        const raw = input.value.trim();
+        if (!raw) {
+            input.focus();
+            return;
+        }
+        const st = this.state;
+        const q = st.questions[st.index];
+        const isCorrect = this.normalizeAnswer(raw) === this.normalizeAnswer(q.entry.en);
+        st.answered = true;
+        input.disabled = true;
+        const submitBtn = document.getElementById('wordDictationSubmitBtn');
+        if (submitBtn) submitBtn.disabled = true;
+        this.recordResult(isCorrect, raw);
+        this.playTone(isCorrect);
+        if (isCorrect) {
+            this.setFeedback(true, `✅ 默写正确！<strong>${this.escapeHtml(q.entry.en)}</strong> = ${this.escapeHtml(q.entry.zh)}<span class="word-auto-hint">即将进入下一题…</span>`);
+            this.speak(q.entry.en);
+            this.scheduleAutoAdvance();
+        } else {
+            this.setFeedback(false, `❌ 正确拼写：<strong>${this.escapeHtml(q.entry.en)}</strong><br><small>你写的是：${this.escapeHtml(raw)}</small>`);
+            this.speak(q.entry.en);
+            this.showNextButton();
+        }
+    },
+
+    // ==================== 看英文选中文 ====================
     answerChoice(zh) {
         if (!this.state || this.state.answered) return;
         const st = this.state;
@@ -602,44 +869,13 @@ const WordGame = {
         this.recordResult(isCorrect, zh);
         this.playTone(isCorrect);
         if (isCorrect) {
-            this.setFeedback(true, `✅ 答对了！<strong>${this.escapeHtml(q.entry.en)}</strong> = ${this.escapeHtml(q.entry.zh)}`);
+            this.setFeedback(true, `✅ 答对了！<strong>${this.escapeHtml(q.entry.en)}</strong> = ${this.escapeHtml(q.entry.zh)}<span class="word-auto-hint">即将进入下一题…</span>`);
             this.speak(q.entry.en);
+            this.scheduleAutoAdvance();
         } else {
             this.setFeedback(false, `❌ 正确答案：<strong>${this.escapeHtml(q.entry.zh)}</strong><br><small>${this.escapeHtml(q.entry.en)}</small>`);
+            this.showNextButton();
         }
-        this.showNextButton();
-    },
-
-    submitSpelling() {
-        if (!this.state || this.state.answered) return;
-        const st = this.state;
-        if (this.setup.mode !== this.MODE_SPELL) return;
-        const input = document.getElementById('wordSpellInput');
-        if (!input) return;
-        const raw = input.value.trim();
-        if (!raw) {
-            input.focus();
-            return;
-        }
-        const q = st.questions[st.index];
-        const isCorrect = this.normalizeAnswer(raw) === this.normalizeAnswer(q.entry.en);
-        st.answered = true;
-        input.disabled = true;
-        const submitBtn = document.getElementById('wordSpellSubmitBtn');
-        if (submitBtn) submitBtn.disabled = true;
-
-        const card = document.getElementById('wordQuestionCard');
-        if (card) card.classList.add(isCorrect ? 'is-correct' : 'is-wrong');
-        this.recordResult(isCorrect, raw);
-        this.playTone(isCorrect);
-        if (isCorrect) {
-            this.setFeedback(true, `✅ 拼对了！<strong>${this.escapeHtml(q.entry.en)}</strong> = ${this.escapeHtml(q.entry.zh)}`);
-            this.speak(q.entry.en);
-        } else {
-            this.setFeedback(false, `❌ 正确拼写：<strong>${this.escapeHtml(q.entry.en)}</strong><br><small>你写的是：${this.escapeHtml(raw)}</small>`);
-            this.speak(q.entry.en);
-        }
-        this.showNextButton();
     },
 
     normalizeAnswer(s) {
@@ -662,15 +898,18 @@ const WordGame = {
         if (scoreEl) scoreEl.textContent = st.correct;
     },
 
-    setFeedback(ok, html) {
+    setFeedback(ok, html, markCard = true) {
         const el = document.getElementById('wordFeedback');
         if (!el) return;
         el.innerHTML = html;
         el.className = 'word-feedback ' + (ok ? 'ok' : 'bad');
-        const card = document.getElementById('wordQuestionCard');
-        if (card) card.classList.add(ok ? 'is-correct' : 'is-wrong');
+        if (markCard) {
+            const card = document.getElementById('wordQuestionCard');
+            if (card) card.classList.add(ok ? 'is-correct' : 'is-wrong');
+        }
     },
 
+    // 只有答错时才显示「下一题」按钮；答对自动跳题
     showNextButton() {
         const actions = document.getElementById('wordAnswerActions');
         const btn = document.getElementById('wordNextBtn');
@@ -684,6 +923,7 @@ const WordGame = {
     nextQuestion() {
         const st = this.state;
         if (!st || !st.answered) return;
+        this.stopGameTimers();
         if (st.index >= st.questions.length - 1) {
             this.finishGame();
             return;
@@ -695,6 +935,7 @@ const WordGame = {
     finishGame() {
         const st = this.state;
         if (!st) return;
+        this.stopGameTimers();
         if (st.timerId) clearInterval(st.timerId);
         st.timerId = null;
         const total = st.results.length;
@@ -705,8 +946,8 @@ const WordGame = {
         const el = document.getElementById('wordGameResultScreen');
         if (el) el.style.display = 'flex';
         const setText = (id, text) => {
-            const el = document.getElementById(id);
-            if (el) el.textContent = text;
+            const target = document.getElementById(id);
+            if (target) target.textContent = text;
         };
         setText('wordResultTime', this.formatTime(st.timerSeconds));
         setText('wordResultCorrect', correct);
@@ -727,17 +968,20 @@ const WordGame = {
             st.results.forEach((r, i) => {
                 const item = document.createElement('div');
                 item.className = 'word-review-item ' + (r.isCorrect ? 'ok' : 'bad');
-                const ours = r.mode === this.MODE_SPELL
+                const maskHtml = r.mode === this.MODE_COMPLETION && r.mask
                     ? `<span class="word-review-mask">${this.escapeHtml(r.mask)}</span>`
                     : '';
-                const userPart = r.mode === this.MODE_SPELL
-                    ? `<span class="word-review-user">你写：${this.escapeHtml(r.userAnswer || '（空）')}</span>`
-                    : `<span class="word-review-user">你选：${this.escapeHtml(r.userAnswer)}</span>`;
+                const modeHtml = r.mode === this.MODE_DICTATION
+                    ? '<span class="word-review-mode">默写</span>'
+                    : '';
+                const userPart = r.mode === this.MODE_CHOICE
+                    ? `<span class="word-review-user">你选：${this.escapeHtml(r.userAnswer)}</span>`
+                    : `<span class="word-review-user">你写：${this.escapeHtml(r.userAnswer || '（空）')}</span>`;
                 item.innerHTML = `
                     <div class="word-review-main">
                         <span class="word-review-no">${i + 1}</span>
                         <span class="word-review-word">${this.escapeHtml(r.en)}</span>
-                        ${r.mode === this.MODE_SPELL ? ours : ''}
+                        ${maskHtml}${modeHtml}
                         <span class="word-review-zh">${this.escapeHtml(r.zh)}</span>
                     </div>
                     <div class="word-review-side">
@@ -755,6 +999,7 @@ const WordGame = {
             return;
         }
         if (this.state.results.length === 0) {
+            this.stopGameTimers();
             if (this.state.timerId) clearInterval(this.state.timerId);
             this.state = null;
             this.showStartScreen();
@@ -772,6 +1017,7 @@ const WordGame = {
     },
 
     cleanup() {
+        this.stopGameTimers();
         if (this.state && this.state.timerId) {
             clearInterval(this.state.timerId);
             this.state = null;
@@ -836,9 +1082,17 @@ const WordGame = {
                 if (this.state.answered) {
                     e.preventDefault();
                     this.nextQuestion();
-                } else if (this.setup.mode === this.MODE_SPELL) {
+                    return;
+                }
+                if (this.setup.mode === this.MODE_DICTATION) {
                     e.preventDefault();
-                    this.submitSpelling();
+                    this.submitDictation();
+                    return;
+                }
+                if (this.setup.mode === this.MODE_COMPLETION && !(e.target && e.target.classList.contains('word-letter-input'))) {
+                    e.preventDefault();
+                    this.submitCompletion();
+                    return;
                 }
             } else if (this.setup.mode === this.MODE_CHOICE && /^[1-4]$/.test(e.key) && !this.state.answered) {
                 const options = document.querySelectorAll('#wordOptions .word-option');
@@ -854,8 +1108,12 @@ function startWordGame() {
     WordGame.startGame();
 }
 
-function submitWordSpelling() {
-    WordGame.submitSpelling();
+function submitWordCompletion() {
+    WordGame.submitCompletion();
+}
+
+function submitWordDictation() {
+    WordGame.submitDictation();
 }
 
 function nextWordQuestion() {
