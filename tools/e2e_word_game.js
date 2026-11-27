@@ -279,9 +279,10 @@ async function main() {
                 k++;
             }
         }
-        document.getElementById('wordCompletionSubmitBtn').click();
     })()`);
-    await sleep(300);
+    // 填满后应自动判题（无需点确认按钮）
+    await waitFor(cdp, `document.getElementById('wordFeedback').classList.contains('bad')`, 3000, 'completion auto submit after filling all blanks');
+    check(true, 'completion auto-judges after all blanks filled (no confirm button)');
     check(await cdp.eval(`document.getElementById('wordFeedback').className.includes('bad')`), 'completion wrong answer feedback');
     check(await cdp.eval(`document.getElementById('wordFeedback').textContent.includes('正确拼写')`), 'completion wrong answer shows correct spelling');
     check(await cdp.eval(`document.getElementById('wordAnswerActions').style.display !== 'none'`), 'completion wrong answer shows next button');

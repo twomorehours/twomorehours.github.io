@@ -682,8 +682,6 @@ const WordGame = {
         if (metaEl) {
             metaEl.textContent = `共 ${q.maskInfo.totalLetters} 个字母 · 已挖空 ${q.maskInfo.hiddenLetters} 个 · ${this.DIFFICULTY_LABELS[this.setup.difficulty].name}`;
         }
-        const submitBtn = document.getElementById('wordCompletionSubmitBtn');
-        if (submitBtn) submitBtn.disabled = false;
         if (this._slotInputs.length) {
             setTimeout(() => this._slotInputs[0].focus(), 60);
         }
@@ -795,8 +793,6 @@ const WordGame = {
             const good = inp.value.toLowerCase() === expected.toLowerCase();
             inp.classList.add(good ? 'is-correct' : 'is-wrong');
         });
-        const submitBtn = document.getElementById('wordCompletionSubmitBtn');
-        if (submitBtn) submitBtn.disabled = true;
         this.recordResult(isCorrect, answer);
         this.playTone(isCorrect);
         if (isCorrect) {
@@ -1106,10 +1102,6 @@ const WordGame = {
 // ==================== 暴露给 HTML 内联事件 ====================
 function startWordGame() {
     WordGame.startGame();
-}
-
-function submitWordCompletion() {
-    WordGame.submitCompletion();
 }
 
 function submitWordDictation() {
