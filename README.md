@@ -10,6 +10,8 @@ twomorehours.github.io/
 ├── favicon.svg                         # 网站图标（SVG，现代浏览器）
 ├── favicon-32.png                      # 网站图标（PNG 回退）
 ├── apple-touch-icon.png                # iOS 主屏图标（180×180）
+├── audio/
+│   └── words/                          # 预生成的单词/短语发音（mp3，约 1100 条）
 ├── css/
 │   └── styles.css                      # 全局样式文件
 ├── js/
@@ -143,7 +145,8 @@ selectGame(gameId) {
 - **拼写模式范围**：只出纯字母单词（`T-shirt`、`o'clock`、`X-ray` 等带符号词与短语只在“看英文选中文”中出现）
 - **范围可选**：每册的 Unit 1–N，或书末附录（专有名词、月份、星期、基数词、序数词）
 - **词表规模**：三至六年级上下册共 8 册、79 个单元、1280 条词条（含书末附录）
-- **辅助功能**：英文朗读（浏览器语音合成）、键鼠操作（1–4 选答案、空格逐格输入、Enter 提交）、错题回顾、正确率与用时统计、移动端适配
+- **发音**：预生成的英式神经语音（`en-GB-SoniaNeural`），每局音频会提前预加载；点 🔊 正常朗读、点 🐢 慢速 0.75 倍朗读；音频缺失时自动回退浏览器语音合成
+- **辅助功能**：键鼠操作（1–4 选答案、空格逐格输入、Enter 提交）、错题回顾、正确率与用时统计、移动端适配
 
 ## 技术栈
 
@@ -171,11 +174,21 @@ JavaScript采用模块化设计，每个游戏都是独立的模块，通过游�
 
 ```bash
 # 1) 校对数据放在 word-lists-src/review/out-<册别>.json
-# 2) 生成 js/games/word-data.js
+# 2) 生成发音音频（Edge 神经语音，需要 pip install edge-tts；会跳过已存在的文件）
+/tmp/edgevenv/bin/python tools/audio/generate_audio.py
+#    → audio/words/*.mp3 + tools/audio/manifest.json
+
+# 3) 把校对数据 + 音频路径合并为 js/games/word-data.js
 /opt/homebrew/bin/python3 tools/build_word_data.py
 
-# 逻辑单元测试（挖空算法、出题、判分）
+# 逻辑单元测试（挖空算法、出题、判分、音频完整性）
 node tools/test_word_logic.js
 ```
+
+音频生成说明：
+- 每个不同的单词/短语只生成一条 mp3（约 1100 条，总计约 10MB），文件名为文本 sha1 前 16 位，映射表在 `tools/audio/manifest.json`；
+- 默认音色 `en-GB-SoniaNeural`（沪教版为英式英语），可用 `--voice en-US-AvaNeural` 重新生成美式发音；
+- 括号、省略号、同形异音词（read/live/use/wind/present/project）在生成脚本里有专门处理；
+- 英语语音由 Microsoft Edge 神经语音服务生成，仅作教学用途，使用时请遵守相应服务条款。
 
 数据来源为教材 word-list PDF（`word-lists-src/`），经视觉校对后整理；复习或重新生成时可保留 `tools/` 下的 OCR 与校对脚本。

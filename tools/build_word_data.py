@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'word-lists-src'
 REVIEW = SRC / 'review'
 OUT = ROOT / 'js' / 'games' / 'word-data.js'
+AUDIO_MANIFEST = ROOT / 'tools' / 'audio' / 'manifest.json'
 
 BOOK_ORDER = ['3a', '3b', '4a', '4b', '5a', '5b', '6a', '6b']
 APPENDIX_LABELS = {
@@ -40,6 +41,21 @@ def pick_book(bid):
     return raw[bid], False
 
 
+AUDIO = {}
+
+
+def load_audio_manifest():
+    if AUDIO_MANIFEST.exists():
+        try:
+            data = json.load(open(AUDIO_MANIFEST, encoding='utf-8'))
+            print(f'audio manifest: {len(data)} clips')
+            return data
+        except Exception as e:  # noqa: BLE001
+            print('!! audio manifest unreadable:', e)
+    print('!! audio manifest missing (run tools/audio/generate_audio.py)')
+    return {}
+
+
 def clean_words(words):
     out = []
     seen = set()
@@ -54,11 +70,14 @@ def clean_words(words):
         if key in seen:
             continue
         seen.add(key)
-        out.append([en, zh])
+        audio = AUDIO.get(en, '')
+        out.append([en, zh, audio])
     return out
 
 
 def main():
+    global AUDIO
+    AUDIO = load_audio_manifest()
     books = []
     stats = []
     for bid in BOOK_ORDER:
@@ -104,7 +123,7 @@ def main():
     js = (
         '// 沪教版小学英语单词表（三至六年级上下册）\n'
         '// 依据教材 word-list PDF 整理，经视觉校对。\n'
-        '// 数据结构：books[].units[] -> {id,label,words:[[english, chinese], ...]}\n'
+        '// 数据结构：books[].units[] -> {id,label,words:[[english, chinese, audioPath], ...]}\n'
         '// appendix=true 的单元为书末附录（专有名词/月份/星期/数字/序数词）。\n'
         f'const WORD_BOOKS = {payload};\n'
     )
@@ -112,10 +131,16 @@ def main():
     OUT.write_text(js, encoding='utf-8')
     print('wrote', OUT, f'({OUT.stat().st_size / 1024:.1f} KB)')
     total = 0
+    audio_count = 0
     for bid, n, n_units, verified in stats:
         total += n
         print(f"  {bid}: {n} entries, {n_units} units, {'reviewed' if verified else 'OCR-raw'}")
-    print('total entries:', total)
+    for b in books:
+        for u in b['units']:
+            for w in u['words']:
+                if len(w) > 2 and w[2]:
+                    audio_count += 1
+    print('total entries:', total, '| with audio:', audio_count)
 
 
 if __name__ == '__main__':

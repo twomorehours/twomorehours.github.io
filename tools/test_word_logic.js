@@ -50,9 +50,10 @@ test('every book has grade/semester/title and non-empty units', () => {
             assert(u.id && u.label, b.id + ' unit id/label');
             assert(Array.isArray(u.words) && u.words.length > 0, b.id + '/' + u.label + ' words');
             u.words.forEach(w => {
-                assert(Array.isArray(w) && w.length === 2, 'word pair');
+                assert(Array.isArray(w) && (w.length === 2 || w.length === 3), 'word pair');
                 assert(typeof w[0] === 'string' && w[0].trim().length > 0, 'en non-empty');
                 assert(typeof w[1] === 'string' && w[1].trim().length > 0, 'zh non-empty');
+                if (w.length === 3) assert(typeof w[2] === 'string', 'audio path string');
                 assert(!/[\u0000-\u001f]/.test(w[0] + w[1]), 'no control chars: ' + JSON.stringify(w));
             });
         });
@@ -64,6 +65,25 @@ test('total entry count is plausible (> 1000)', () => {
     WORD_BOOKS.forEach(b => b.units.forEach(u => { n += u.words.length; }));
     console.log('    total entries:', n);
     assert(n > 1000, 'expected >1000 entries, got ' + n);
+});
+
+test('every entry has a pre-generated audio clip on disk', () => {
+    const missingAudio = [];
+    const missingFile = [];
+    const clips = new Set();
+    WordGame.ensureIndex();
+    WordGame.getAllEntries().forEach(w => {
+        if (!w.audio) {
+            missingAudio.push(w.en);
+            return;
+        }
+        clips.add(w.audio);
+        const p = path.join(root, w.audio);
+        if (!fs.existsSync(p) || fs.statSync(p).size < 500) missingFile.push(w.audio);
+    });
+    assert(missingAudio.length === 0, 'entries without audio: ' + missingAudio.slice(0, 5).join(', '));
+    assert(missingFile.length === 0, 'missing/too small audio files: ' + missingFile.slice(0, 5).join(', '));
+    console.log('    audio clips:', clips.size);
 });
 
 // ---------- spelling mask algorithm ----------

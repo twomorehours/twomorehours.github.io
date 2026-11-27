@@ -1602,6 +1602,10 @@ body {
     transform: scale(1.06);
 }
 
+.word-slow-btn {
+    font-size: 18px;
+}
+
 .word-options {
     display: grid;
     grid-template-columns: 1fr 1fr;

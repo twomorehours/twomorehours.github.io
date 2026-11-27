@@ -56,11 +56,12 @@ const WordGame = {
                 label: u.label,
                 appendix: !!u.appendix,
                 title: u.title || u.label,
-                words: (u.words || []).map(([en, zh]) => {
+                words: (u.words || []).map(([en, zh, audio]) => {
                     const spellable = /^[A-Za-z]{2,}$/.test(en);
                     return {
                         en,
                         zh,
+                        audio: audio || '',
                         bookId: raw.id,
                         unitId: u.id,
                         unitLabel: u.label,
@@ -543,7 +544,25 @@ const WordGame = {
             this.state.timerSeconds += 1;
             this.updateTimerText();
         }, 1000);
+        this.preloadQuestionAudio(questions);
         this.renderQuestion();
+    },
+
+    // 预加载本局 10 道题的发音，点击时几乎无延迟
+    preloadQuestionAudio(questions) {
+        this._preloadedAudio = [];
+        const seen = new Set();
+        questions.forEach(q => {
+            const audio = q.entry && q.entry.audio;
+            if (!audio || seen.has(audio)) return;
+            seen.add(audio);
+            try {
+                const el = new Audio();
+                el.preload = 'auto';
+                el.src = audio;
+                this._preloadedAudio.push(el);
+            } catch (e) { /* ignore */ }
+        });
     },
 
     renderQuestion() {
@@ -561,6 +580,7 @@ const WordGame = {
         const typeEl = document.getElementById('wordQuestionType');
         const promptEl = document.getElementById('wordPrompt');
         const speakBtn = document.getElementById('wordSpeakBtn');
+        const slowBtn = document.getElementById('wordSpeakSlowBtn');
         const optionsBox = document.getElementById('wordOptions');
         const spellArea = document.getElementById('wordSpellArea');
         const completionArea = document.getElementById('wordCompletionArea');
@@ -578,7 +598,11 @@ const WordGame = {
         if (q.entry) {
             if (speakBtn) {
                 speakBtn.style.display = 'inline-flex';
-                speakBtn.onclick = () => this.speak(q.entry.en);
+                speakBtn.onclick = () => this.playEntry(q.entry, false);
+            }
+            if (slowBtn) {
+                slowBtn.style.display = 'inline-flex';
+                slowBtn.onclick = () => this.playEntry(q.entry, true);
             }
         }
 
@@ -797,11 +821,11 @@ const WordGame = {
         this.playTone(isCorrect);
         if (isCorrect) {
             this.setFeedback(true, `✅ 拼对了！<strong>${this.escapeHtml(q.entry.en)}</strong> = ${this.escapeHtml(q.entry.zh)}<span class="word-auto-hint">即将进入下一题…</span>`);
-            this.speak(q.entry.en);
+            this.playEntry(q.entry);
             this.scheduleAutoAdvance();
         } else {
             this.setFeedback(false, `❌ 正确拼写：<strong>${this.escapeHtml(q.entry.en)}</strong><br><small>你填的是：${this.escapeHtml(answer)}</small>`);
-            this.speak(q.entry.en);
+            this.playEntry(q.entry);
             this.showNextButton();
         }
     },
@@ -835,11 +859,11 @@ const WordGame = {
         this.playTone(isCorrect);
         if (isCorrect) {
             this.setFeedback(true, `✅ 默写正确！<strong>${this.escapeHtml(q.entry.en)}</strong> = ${this.escapeHtml(q.entry.zh)}<span class="word-auto-hint">即将进入下一题…</span>`);
-            this.speak(q.entry.en);
+            this.playEntry(q.entry);
             this.scheduleAutoAdvance();
         } else {
             this.setFeedback(false, `❌ 正确拼写：<strong>${this.escapeHtml(q.entry.en)}</strong><br><small>你写的是：${this.escapeHtml(raw)}</small>`);
-            this.speak(q.entry.en);
+            this.playEntry(q.entry);
             this.showNextButton();
         }
     },
@@ -866,7 +890,7 @@ const WordGame = {
         this.playTone(isCorrect);
         if (isCorrect) {
             this.setFeedback(true, `✅ 答对了！<strong>${this.escapeHtml(q.entry.en)}</strong> = ${this.escapeHtml(q.entry.zh)}<span class="word-auto-hint">即将进入下一题…</span>`);
-            this.speak(q.entry.en);
+            this.playEntry(q.entry);
             this.scheduleAutoAdvance();
         } else {
             this.setFeedback(false, `❌ 正确答案：<strong>${this.escapeHtml(q.entry.zh)}</strong><br><small>${this.escapeHtml(q.entry.en)}</small>`);
@@ -1014,6 +1038,8 @@ const WordGame = {
 
     cleanup() {
         this.stopGameTimers();
+        this.stopAudio();
+        this._preloadedAudio = [];
         if (this.state && this.state.timerId) {
             clearInterval(this.state.timerId);
             this.state = null;
@@ -1034,12 +1060,48 @@ const WordGame = {
         return this.escapeHtml(s);
     },
 
+    // 播放预生成的神经语音；缺失/失败时回退到浏览器语音合成
+    playEntry(entry, slow = false) {
+        if (!entry) return;
+        const audioSrc = entry.audio;
+        if (audioSrc) {
+            try {
+                if (!this._audioEl) {
+                    this._audioEl = new Audio();
+                }
+                const el = this._audioEl;
+                el.onerror = () => this.speak(entry.en);
+                el.pause();
+                el.currentTime = 0;
+                el.src = audioSrc;
+                el.playbackRate = slow ? 0.75 : 1;
+                const p = el.play();
+                if (p && typeof p.catch === 'function') {
+                    p.catch(() => this.speak(entry.en));
+                }
+                return;
+            } catch (e) {
+                /* fall through to speech synthesis */
+            }
+        }
+        this.speak(entry.en);
+    },
+
+    stopAudio() {
+        if (this._audioEl) {
+            try {
+                this._audioEl.pause();
+                this._audioEl.currentTime = 0;
+            } catch (e) { /* ignore */ }
+        }
+    },
+
     speak(text) {
         try {
             if (!window.speechSynthesis || !text) return;
             window.speechSynthesis.cancel();
             const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = 'en-US';
+            utterance.lang = 'en-GB';
             utterance.rate = 0.85;
             window.speechSynthesis.speak(utterance);
         } catch (e) { /* ignore */ }

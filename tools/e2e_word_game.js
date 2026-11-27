@@ -152,6 +152,32 @@ async function main() {
     check(await cdp.eval(`document.getElementById('wordSpellArea').style.display === 'none'`), 'spell area hidden in choice mode');
     await cdp.screenshot('02-choice-question.png');
 
+    // 发音：预生成神经语音 + 慢速按钮 + 数据覆盖
+    const audioInfo = await cdp.eval(`(() => {
+        const q = WordGame.state.questions[WordGame.state.index];
+        return {
+            entryAudio: q.entry.audio,
+            speakVisible: document.getElementById('wordSpeakBtn').style.display !== 'none',
+            slowVisible: document.getElementById('wordSpeakSlowBtn').style.display !== 'none',
+            preloaded: (WordGame._preloadedAudio || []).length,
+            dataCoverage: WORD_BOOKS.every(b => b.units.every(u => u.words.every(w => typeof w[2] === 'string' && w[2].length > 0)))
+        };
+    })()`);
+    check(/^audio\/words\/.+\.mp3$/.test(audioInfo.entryAudio || ''), 'question entry has pre-generated audio: ' + audioInfo.entryAudio);
+    check(audioInfo.speakVisible && audioInfo.slowVisible, 'normal + slow pronunciation buttons visible');
+    check(audioInfo.preloaded > 0, 'round audio preloaded: ' + audioInfo.preloaded);
+    check(audioInfo.dataCoverage, 'all vocabulary entries carry audio paths');
+    await cdp.eval(`document.getElementById('wordSpeakBtn').click()`);
+    await sleep(120);
+    const normalPlay = await cdp.eval(`WordGame._audioEl ? { src: WordGame._audioEl.src, rate: WordGame._audioEl.playbackRate } : null`);
+    check(normalPlay && /audio\/words\/.+\.mp3$/.test(normalPlay.src), 'normal button plays recorded mp3');
+    check(normalPlay && normalPlay.rate === 1, 'normal playback rate is 1x');
+    await cdp.eval(`document.getElementById('wordSpeakSlowBtn').click()`);
+    await sleep(120);
+    check(await cdp.eval(`WordGame._audioEl.playbackRate === 0.75`), 'slow button plays at 0.75x');
+    const audioStatus = await cdp.eval(`fetch(WordGame.state.questions[WordGame.state.index].entry.audio).then(r => r.status).catch(() => 0)`);
+    check(audioStatus === 200, 'audio asset is served (HTTP ' + audioStatus + ')');
+
     let qTotal = await cdp.eval(`Number(document.getElementById('wordQTotal').textContent)`);
     check(qTotal === 10, 'choice round has 10 questions, got ' + qTotal);
     for (let i = 0; i < 10; i++) {
