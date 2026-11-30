@@ -3,18 +3,6 @@ const GamesCollection = {
     // 游戏列表数据
     games: [
         {
-            id: 'number-decomposition',
-            title: '数字分解游戏',
-            icon: '🔢',
-            description: '学习20以内数字的分解'
-        },
-        {
-            id: 'three-view',
-            title: '三视图游戏',
-            icon: '🧊',
-            description: '根据3D立方体画出三视图，训练空间思维能力'
-        },
-        {
             id: 'word-game',
             title: '背单词游戏',
             icon: '📚',
@@ -66,12 +54,7 @@ const GamesCollection = {
         // 隐藏游戏合集页面
         document.getElementById('gamesCollectionScreen').style.display = 'none';
 
-        // 根据游戏ID显示对应的游戏界面
-        if (gameId === 'number-decomposition') {
-            NumberDecompositionGame.showStartScreen();
-        } else if (gameId === 'three-view') {
-            ThreeViewGame.showStartScreen();
-        } else if (gameId === 'word-game') {
+        if (gameId === 'word-game') {
             WordGame.showStartScreen();
         }
         // 未来可以在这里添加其他游戏的处理
@@ -80,29 +63,17 @@ const GamesCollection = {
     // 返回游戏合集
     backToCollection() {
         // 清理当前游戏状态
-        if (this.currentGameId === 'number-decomposition') {
-            NumberDecompositionGame.cleanup();
-        } else if (this.currentGameId === 'three-view') {
-            ThreeViewGame.cleanup();
-        } else if (this.currentGameId === 'word-game') {
+        if (this.currentGameId === 'word-game') {
             WordGame.cleanup();
         }
 
         this.currentGameId = null;
 
-        // 隐藏所有游戏界面
-        document.getElementById('startScreen').style.display = 'none';
-        document.getElementById('numberInputScreen').style.display = 'none';
-        document.getElementById('difficultyScreen').style.display = 'none';
-        document.getElementById('gameScreen').style.display = 'none';
-        document.getElementById('resultScreen').style.display = 'none';
-        document.getElementById('threeViewStartScreen').style.display = 'none';
-        document.getElementById('threeViewGameScreen').style.display = 'none';
-        document.getElementById('threeViewResultScreen').style.display = 'none';
-        document.getElementById('wordGameStartScreen').style.display = 'none';
-        document.getElementById('wordListViewScreen').style.display = 'none';
-        document.getElementById('wordGameScreen').style.display = 'none';
-        document.getElementById('wordGameResultScreen').style.display = 'none';
+        // 隐藏背单词游戏的各个界面
+        ['wordGameStartScreen', 'wordListViewScreen', 'wordGameScreen', 'wordGameResultScreen'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.style.display = 'none';
+        });
 
         // 显示游戏合集页面
         document.getElementById('gamesCollectionScreen').style.display = 'flex';

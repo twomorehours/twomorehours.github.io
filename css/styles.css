@@ -155,179 +155,6 @@ body {
     transform: translateY(0);
 }
 
-.view-buttons {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-}
-
-.view-btn {
-    padding: 6px 12px;
-    font-size: 14px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    border: none;
-    border-radius: 15px;
-    cursor: pointer;
-    transition: all 0.3s;
-    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
-    white-space: nowrap;
-}
-
-.view-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.5);
-}
-
-.view-btn.active {
-    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-    box-shadow: 0 4px 12px rgba(245, 87, 108, 0.5);
-}
-
-.refresh-btn {
-    padding: 8px 16px;
-    font-size: 16px;
-    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
-    color: white;
-    border: none;
-    border-radius: 20px;
-    cursor: pointer;
-    transition: transform 0.2s, box-shadow 0.2s;
-    box-shadow: 0 3px 10px rgba(17, 153, 142, 0.3);
-    white-space: nowrap;
-}
-
-.refresh-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 5px 15px rgba(17, 153, 142, 0.5);
-}
-
-.refresh-btn:active {
-    transform: translateY(0);
-}
-
-.mode-buttons {
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-    margin-top: 20px;
-}
-
-.mode-btn {
-    padding: 20px 60px;
-    font-size: 22px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    border: none;
-    border-radius: 50px;
-    cursor: pointer;
-    transition: transform 0.2s, box-shadow 0.2s;
-    box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
-    min-width: 300px;
-}
-
-.mode-btn.practice {
-    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
-    box-shadow: 0 5px 15px rgba(17, 153, 142, 0.4);
-}
-
-.mode-btn.competition {
-    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-    box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
-}
-
-.mode-btn.easy {
-    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
-    box-shadow: 0 5px 15px rgba(17, 153, 142, 0.4);
-}
-
-.mode-btn.medium {
-    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-    box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
-}
-
-.mode-btn.hard {
-    background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-    box-shadow: 0 5px 15px rgba(250, 112, 154, 0.4);
-}
-
-.mode-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.6);
-}
-
-.mode-btn.practice:hover {
-    box-shadow: 0 8px 20px rgba(17, 153, 142, 0.6);
-}
-
-.mode-btn.competition:hover {
-    box-shadow: 0 8px 20px rgba(245, 87, 108, 0.6);
-}
-
-.mode-btn.easy:hover {
-    box-shadow: 0 8px 20px rgba(17, 153, 142, 0.6);
-}
-
-.mode-btn.medium:hover {
-    box-shadow: 0 8px 20px rgba(245, 87, 108, 0.6);
-}
-
-.mode-btn.hard:hover {
-    box-shadow: 0 8px 20px rgba(250, 112, 154, 0.6);
-}
-
-.mode-description {
-    font-size: 14px;
-    margin-top: 8px;
-    opacity: 0.9;
-}
-
-.number-input-screen {
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 100%;
-    text-align: center;
-}
-
-.number-input-screen h2 {
-    font-size: 36px;
-    color: #667eea;
-    margin-bottom: 20px;
-}
-
-.number-input-screen input {
-    width: 150px;
-    height: 60px;
-    font-size: 32px;
-    text-align: center;
-    border: 3px solid #667eea;
-    border-radius: 15px;
-    margin-bottom: 20px;
-    outline: none;
-}
-
-.number-input-screen input:focus {
-    border-color: #764ba2;
-    box-shadow: 0 0 20px rgba(118, 75, 162, 0.3);
-}
-
-.difficulty-screen {
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 100%;
-    text-align: center;
-}
-
-.difficulty-screen h2 {
-    font-size: 36px;
-    color: #667eea;
-    margin-bottom: 30px;
-}
-
 .game-screen {
     display: none;
     height: 100%;
@@ -342,184 +169,9 @@ body {
     border-bottom: 3px solid #667eea;
 }
 
-.timer, .progress {
+.progress {
     font-size: 24px;
     color: #667eea;
-    font-weight: bold;
-}
-
-.cards-container {
-    position: relative;
-    height: 400px;
-    margin: 20px 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.card {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    background: white;
-    border-radius: 20px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    transition: all 0.5s ease;
-    opacity: 0;
-    transform: translateX(100%);
-}
-
-.card.active {
-    opacity: 1;
-    transform: translateX(0);
-}
-
-.card.removed {
-    opacity: 0;
-    transform: translateX(-100%);
-}
-
-.card.correct {
-    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
-    color: white;
-}
-
-.card.wrong {
-    background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
-    color: white;
-}
-
-.card-number {
-    font-size: 36px;
-    color: #ccc;
-    position: absolute;
-    top: 20px;
-    right: 30px;
-}
-
-.card-question {
-    font-size: 48px;
-    color: #667eea;
-    margin: 20px 0;
-    font-weight: bold;
-}
-
-.card.correct .card-question,
-.card.wrong .card-question {
-    color: white;
-}
-
-.decomposition-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 25px;
-    margin: 30px 0;
-}
-
-.total-number {
-    font-size: 72px;
-    font-weight: bold;
-    color: #667eea;
-    margin-bottom: 20px;
-}
-
-.card.correct .total-number,
-.card.wrong .total-number {
-    color: white;
-}
-
-.boxes-container {
-    display: flex;
-    align-items: center;
-    gap: 30px;
-}
-
-.number-box {
-    width: 130px;
-    height: 130px;
-    border: 5px solid #667eea;
-    border-radius: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 64px;
-    font-weight: bold;
-    background: white;
-    color: #667eea;
-}
-
-.card.correct .number-box,
-.card.wrong .number-box {
-    border-color: white;
-    color: white;
-    background: rgba(255, 255, 255, 0.2);
-}
-
-.operator {
-    font-size: 48px;
-    color: #667eea;
-    font-weight: bold;
-}
-
-.card.correct .operator,
-.card.wrong .operator {
-    color: white;
-}
-
-.input-box {
-    width: 130px;
-    height: 130px;
-    border: 5px solid #667eea;
-    border-radius: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.card.correct .input-box,
-.card.wrong .input-box {
-    border-color: white;
-    background: rgba(255, 255, 255, 0.2);
-}
-
-.card-input {
-    width: 120px;
-    height: 120px;
-    font-size: 64px;
-    font-weight: bold;
-    text-align: center;
-    border: none;
-    background: transparent;
-    color: #667eea;
-    outline: none;
-}
-
-.card-input:focus {
-    outline: none;
-}
-
-.card.correct .card-input,
-.card.wrong .card-input {
-    color: white;
-}
-
-.card-input::placeholder {
-    color: #ccc;
-}
-
-.card.correct .card-input::placeholder,
-.card.wrong .card-input::placeholder {
-    color: rgba(255, 255, 255, 0.7);
-}
-
-.card-feedback {
-    font-size: 28px;
-    margin-top: 15px;
     font-weight: bold;
 }
 
@@ -584,13 +236,6 @@ body {
     color: #777;
 }
 
-.hint {
-    font-size: 14px;
-    color: #999;
-    margin-top: 10px;
-}
-
-/* 响应式设计 */
 @media (max-width: 768px) {
     .game-container {
         width: 95%;
@@ -641,71 +286,13 @@ body {
         font-size: 18px;
     }
 
-    .mode-btn {
-        padding: 15px 40px;
-        font-size: 18px;
-        min-width: 250px;
-    }
-
-    .mode-description {
-        font-size: 12px;
-    }
-
-    .number-input-screen h2,
-    .difficulty-screen h2 {
-        font-size: 28px;
-    }
-
-    .number-input-screen input {
-        width: 120px;
-        height: 50px;
-        font-size: 28px;
-    }
-
     .game-header {
         flex-direction: column;
         gap: 10px;
     }
 
-    .timer, .progress {
+    .progress {
         font-size: 18px;
-    }
-
-    .cards-container {
-        height: 350px;
-    }
-
-    .card-question {
-        font-size: 36px;
-    }
-
-    .total-number {
-        font-size: 56px;
-    }
-
-    .number-box {
-        width: 100px;
-        height: 100px;
-        font-size: 48px;
-    }
-
-    .input-box {
-        width: 100px;
-        height: 100px;
-    }
-
-    .card-input {
-        width: 90px;
-        height: 90px;
-        font-size: 48px;
-    }
-
-    .operator {
-        font-size: 36px;
-    }
-
-    .card-feedback {
-        font-size: 20px;
     }
 
     .stat-value {
@@ -749,78 +336,6 @@ body {
         font-size: 16px;
     }
 
-    .mode-btn {
-        padding: 12px 30px;
-        font-size: 16px;
-        min-width: 200px;
-    }
-
-    .mode-description {
-        font-size: 11px;
-    }
-
-    .number-input-screen h2,
-    .difficulty-screen h2 {
-        font-size: 24px;
-    }
-
-    .number-input-screen input {
-        width: 100px;
-        height: 45px;
-        font-size: 24px;
-    }
-
-    .cards-container {
-        height: 300px;
-    }
-
-    .card-number {
-        font-size: 24px;
-        top: 10px;
-        right: 15px;
-    }
-
-    .card-question {
-        font-size: 28px;
-        margin: 15px 0;
-    }
-
-    .total-number {
-        font-size: 42px;
-    }
-
-    .number-box,
-    .input-box {
-        width: 80px;
-        height: 80px;
-        border-width: 3px;
-        border-radius: 15px;
-    }
-
-    .card-input {
-        width: 70px;
-        height: 70px;
-        font-size: 36px;
-    }
-
-    .operator {
-        font-size: 28px;
-    }
-
-    .boxes-container {
-        gap: 15px;
-    }
-
-    .decomposition-container {
-        gap: 15px;
-        margin: 20px 0;
-    }
-
-    .card-feedback {
-        font-size: 16px;
-        margin-top: 10px;
-    }
-
     .stats {
         gap: 15px;
     }
@@ -853,10 +368,6 @@ body {
         max-height: 98vh;
     }
 
-    .cards-container {
-        height: 300px;
-    }
-
     .start-screen h1, .result-screen h1 {
         font-size: 32px;
         margin-bottom: 10px;
@@ -864,15 +375,6 @@ body {
 
     .start-screen p, .result-screen p {
         margin-bottom: 15px;
-    }
-
-    .mode-buttons {
-        gap: 10px;
-        margin-top: 15px;
-    }
-
-    .mode-btn {
-        padding: 15px 50px;
     }
 }
 
@@ -898,10 +400,6 @@ body {
     }
 }
 
-.card {
-    animation: cardEnter 0.5s ease-out;
-}
-
 .game-card {
     animation: gameCardFadeIn 0.6s ease-out;
 }
@@ -922,363 +420,6 @@ body {
     animation-delay: 0.4s;
 }
 
-/* 三视图游戏样式 */
-.three-view-container {
-    display: flex;
-    flex-direction: column;
-    gap: 30px;
-    padding: 20px;
-}
-
-.views-display {
-    background: #f5f5f5;
-    padding: 20px;
-    border-radius: 15px;
-}
-
-.views-display h3 {
-    text-align: center;
-    color: #667eea;
-    margin-bottom: 20px;
-    font-size: 24px;
-}
-
-.view-section {
-    margin-bottom: 20px;
-}
-
-.view-section h4 {
-    color: #555;
-    margin-bottom: 10px;
-    font-size: 18px;
-    text-align: center;
-}
-
-.view-grid {
-    display: inline-grid;
-    grid-template-columns: repeat(3, 50px);
-    grid-template-rows: repeat(3, 50px);
-    gap: 5px;
-    background: white;
-    padding: 10px;
-    border-radius: 10px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-}
-
-.view-row {
-    display: contents;
-}
-
-.view-cell {
-    width: 50px;
-    height: 50px;
-    border: 2px solid #ddd;
-    border-radius: 5px;
-    background: white;
-    transition: all 0.3s ease;
-}
-
-.view-cell.filled {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    border-color: #667eea;
-}
-
-.cube-display {
-    background: #f5f5f5;
-    padding: 20px;
-    border-radius: 15px;
-    flex: 0 0 auto;
-}
-
-.cube-display h3 {
-    text-align: center;
-    color: #667eea;
-    margin-bottom: 20px;
-    font-size: 24px;
-}
-
-.cube-container {
-    width: 400px;
-    height: 200px;
-    display: block;
-    margin: 0 auto;
-}
-
-.cube-container canvas {
-    width: 100% !important;
-    height: 100% !important;
-}
-
-/* 移除旧的3D立方体样式，因为现在使用Three.js */
-
-/* 答案显示区域 */
-.answers-display {
-    background: #f5f5f5;
-    padding: 15px;
-    border-radius: 15px;
-    flex: 1 1 auto;
-}
-
-.answers-display h3 {
-    text-align: center;
-    color: #667eea;
-    margin-bottom: 15px;
-    font-size: 18px;
-}
-
-/* 三视图网格容器 - 水平排列 */
-.answers-view-grids-container {
-    display: flex;
-    flex-wrap: nowrap;
-    justify-content: center;
-    gap: 40px;
-    align-items: flex-start;
-}
-
-.answer-view-section {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-}
-
-.answer-view-section h4 {
-    color: #555;
-    margin-bottom: 5px;
-    font-size: 14px;
-    text-align: center;
-    max-width: 200px;
-}
-
-.answer-view-grid {
-    display: inline-grid;
-    grid-template-columns: repeat(3, 45px);
-    grid-template-rows: repeat(3, 45px);
-    gap: 5px;
-    background: white;
-    padding: 8px;
-    border-radius: 10px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-}
-
-.answer-view-row {
-    display: contents;
-}
-
-.answer-view-cell {
-    width: 45px;
-    height: 45px;
-    border: 3px solid #667eea;
-    border-radius: 8px;
-    background: white;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.answer-view-cell:hover {
-    /* 移除悬停交互效果 */
-    /* transform: scale(1.05);
-    box-shadow: 0 3px 10px rgba(102, 126, 234, 0.3); */
-}
-
-.answer-view-cell.filled {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    border-color: #667eea;
-}
-
-/* 视图对比样式 */
-.view-comparisons-container {
-    display: flex;
-    flex-wrap: nowrap;
-    gap: 20px;
-    justify-content: center;
-    align-items: flex-start;
-    margin-top: 15px;
-}
-
-.view-comparison-section {
-    margin: 0;
-    padding: 10px;
-    background: #f9f9f9;
-    border-radius: 10px;
-    flex: 1 1 0;
-    min-width: 0;
-}
-
-.view-comparison-section h4 {
-    color: #667eea;
-    margin-bottom: 10px;
-    font-size: 14px;
-    text-align: center;
-}
-
-.view-comparison {
-    display: flex;
-    gap: 15px;
-    justify-content: center;
-    flex-wrap: nowrap;
-}
-
-.comparison-col {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-}
-
-.comparison-label {
-    font-size: 14px;
-    font-weight: bold;
-    color: #555;
-}
-
-.comparison-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 30px);
-    grid-template-rows: repeat(3, 30px);
-    gap: 3px;
-}
-
-.comparison-cell {
-    width: 30px;
-    height: 30px;
-    border: 2px solid #ddd;
-    border-radius: 5px;
-    background: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.comparison-cell.correct-filled {
-    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
-    border-color: #11998e;
-}
-
-.comparison-cell.user-correct {
-    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
-    border-color: #11998e;
-    box-shadow: inset 0 0 0 2px #ffd700;
-}
-
-.comparison-cell.user-wrong {
-    background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
-    border-color: #f45c43;
-}
-
-.comparison-cell.user-missed {
-    background: rgba(245, 92, 67, 0.2);
-    border: 2px dashed #f45c43;
-}
-
-/* 响应式设计 - 三视图游戏 */
-@media (max-width: 768px) {
-    .cube-container {
-        height: 300px;
-        width: 100%;
-    }
-
-    .cube-grid {
-        grid-template-columns: repeat(3, 50px);
-        grid-template-rows: repeat(3, 50px);
-    }
-
-    .cube-cell {
-        width: 50px;
-        height: 50px;
-    }
-
-    .answers-view-grids-container {
-        gap: 20px;
-        flex-wrap: wrap;
-    }
-
-    .answer-view-section h4 {
-        font-size: 14px;
-    }
-
-    .answer-view-grid {
-        grid-template-columns: repeat(3, 40px);
-        grid-template-rows: repeat(3, 40px);
-    }
-
-    .answer-view-cell {
-        width: 40px;
-        height: 40px;
-    }
-
-    .view-comparisons-container {
-        flex-wrap: wrap;
-    }
-
-    .comparison-grid {
-        grid-template-columns: repeat(3, 25px);
-        grid-template-rows: repeat(3, 25px);
-    }
-
-    .comparison-cell {
-        width: 25px;
-        height: 25px;
-    }
-}
-
-@media (max-width: 480px) {
-    .cube-container {
-        height: 250px;
-        width: 100%;
-    }
-
-    .cube-grid {
-        grid-template-columns: repeat(3, 45px);
-        grid-template-rows: repeat(3, 45px);
-    }
-
-    .cube-cell {
-        width: 45px;
-        height: 45px;
-    }
-
-    .answers-view-grids-container {
-        gap: 15px;
-        flex-wrap: wrap;
-    }
-
-    .answer-view-section h4 {
-        font-size: 12px;
-    }
-
-    .answer-view-grid {
-        grid-template-columns: repeat(3, 35px);
-        grid-template-rows: repeat(3, 35px);
-    }
-
-    .answer-view-cell {
-        width: 35px;
-        height: 35px;
-    }
-
-    .view-comparisons-container {
-        flex-wrap: wrap;
-    }
-
-    .comparison-grid {
-        grid-template-columns: repeat(3, 20px);
-        grid-template-rows: repeat(3, 20px);
-    }
-
-    .comparison-cell {
-        width: 20px;
-        height: 20px;
-    }
-}
-
-
-/* ============================================================
-   背单词游戏
-   ============================================================ */
 .word-start-screen {
     height: auto;
     justify-content: flex-start;
@@ -1447,8 +588,7 @@ body {
     line-height: 1.6;
 }
 
-.word-setup-actions,
-.word-result-actions {
+.word-setup-actions, .word-result-actions {
     display: flex;
     gap: 12px;
     flex-wrap: wrap;
@@ -1693,8 +833,7 @@ body {
     text-align: center;
 }
 
-.word-completion,
-.word-dictation {
+.word-completion, .word-dictation {
     text-align: center;
 }
 
@@ -1899,10 +1038,7 @@ body {
     min-width: 0;
 }
 
-.word-review-word,
-.word-review-zh,
-.word-review-user,
-.word-review-mask {
+.word-review-word, .word-review-zh, .word-review-user, .word-review-mask {
     overflow-wrap: anywhere;
 }
 
@@ -2037,8 +1173,7 @@ body {
         min-height: 52px;
     }
 
-    .word-letter-visible,
-    .word-letter-input {
+    .word-letter-visible, .word-letter-input {
         font-size: 26px;
     }
 
@@ -2064,8 +1199,7 @@ body {
         font-size: 12px;
     }
 
-    .word-timer,
-    .word-score-chip {
+    .word-timer, .word-score-chip {
         font-size: 14px;
     }
 
@@ -2081,9 +1215,6 @@ body {
     }
 }
 
-/* ============================================================
-   背单词 · 单词表浏览
-   ============================================================ */
 .word-list-screen {
     height: auto;
     justify-content: flex-start;
@@ -2270,249 +1401,8 @@ body {
     }
 }
 
-/* ============================================================
-   三视图游戏 · 优化样式
-   ============================================================ */
 .stats {
     flex-wrap: wrap;
     justify-content: center;
     gap: 20px 30px;
-}
-
-.cube-display {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-.cube-toolbar-hint {
-    text-align: center;
-    font-size: 12px;
-    color: #8a90b8;
-    margin-bottom: 8px;
-}
-
-.cube-container {
-    width: 100%;
-    max-width: 560px;
-    height: 300px;
-}
-
-.cube-container canvas {
-    display: block;
-    border-radius: 12px;
-}
-
-.cube-fallback {
-    width: 100%;
-    height: 100%;
-    min-height: 220px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 20px;
-    color: #b45309;
-    background: #fffbeb;
-    border: 1px dashed #f59e0b;
-    border-radius: 12px;
-    font-size: 14px;
-    line-height: 1.6;
-}
-
-.cube-legend {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px 16px;
-    margin-top: 10px;
-    font-size: 12px;
-    color: #777;
-}
-
-.layer-dot {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    border-radius: 3px;
-    margin-right: 4px;
-    vertical-align: -1px;
-}
-
-.layer-1 { background: #0f766e; }
-.layer-2 { background: #14b8a6; }
-.layer-3 { background: #5eead4; }
-
-.answer-view-count {
-    display: inline-block;
-    margin-top: 4px;
-    padding: 1px 8px;
-    font-size: 12px;
-    font-weight: normal;
-    color: #667eea;
-    background: #eef0ff;
-    border-radius: 10px;
-}
-
-.answer-actions {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-top: 18px;
-}
-
-.btn-secondary {
-    background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
-    box-shadow: 0 5px 15px rgba(108, 117, 125, 0.35);
-}
-
-.comparison-legend {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px 16px;
-    font-size: 12px;
-    color: #777;
-    margin: 8px 0 10px;
-}
-
-.legend-dot {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    border-radius: 3px;
-    margin-right: 4px;
-    vertical-align: -1px;
-}
-
-.legend-dot.correct-filled { background: #667eea; }
-.legend-dot.user-correct { background: #11998e; }
-.legend-dot.user-wrong { background: #eb3349; }
-.legend-dot.user-missed {
-    background: rgba(245, 92, 67, 0.2);
-    border: 1px dashed #f45c43;
-}
-
-.view-result-badge {
-    display: inline-block;
-    margin-left: 6px;
-    padding: 1px 8px;
-    border-radius: 10px;
-    font-size: 11px;
-    font-weight: normal;
-    vertical-align: 2px;
-}
-
-.view-result-badge.ok {
-    color: #0f766e;
-    background: rgba(56, 239, 125, 0.18);
-}
-
-.view-result-badge.bad {
-    color: #b91c1c;
-    background: rgba(244, 92, 67, 0.15);
-}
-
-@media (max-width: 768px) {
-    .cube-container {
-        height: 250px;
-        max-width: none;
-    }
-
-    .cube-toolbar-hint {
-        font-size: 11px;
-    }
-
-    #threeViewGameScreen .game-header {
-        flex-wrap: wrap;
-        gap: 8px;
-        justify-content: center;
-    }
-
-    #threeViewGameScreen .progress {
-        display: none;
-    }
-
-    #threeViewGameScreen .view-buttons {
-        flex-wrap: wrap;
-        gap: 6px;
-        order: 5;
-        width: 100%;
-        justify-content: center;
-    }
-
-    .three-view-container {
-        padding: 10px 0;
-        gap: 18px;
-    }
-
-    .cube-display,
-    .answers-display {
-        padding: 12px;
-    }
-
-    .answer-actions .btn {
-        padding: 12px 24px;
-        font-size: 16px;
-    }
-
-    .comparison-legend {
-        font-size: 11px;
-    }
-}
-
-@media (max-width: 480px) {
-    .cube-container {
-        height: 220px;
-    }
-}
-
-/* 三视图：压缩纵向空间，尽量让 3D 与作答区同屏 */
-.three-view-container {
-    padding: 12px 18px;
-    gap: 16px;
-}
-
-.cube-display,
-.answers-display {
-    padding: 12px 18px;
-}
-
-.cube-display .cube-toolbar-hint {
-    margin-bottom: 2px;
-}
-
-.cube-container {
-    height: 260px;
-}
-
-.answers-display h3 {
-    margin-bottom: 10px;
-    font-size: 17px;
-}
-
-.answers-view-grids-container {
-    gap: 28px;
-}
-
-.answer-actions {
-    margin-top: 12px;
-}
-
-@media (max-width: 768px) {
-    .cube-container {
-        height: 220px;
-    }
-
-    .three-view-container {
-        padding: 8px 0;
-        gap: 12px;
-    }
-
-    .cube-display,
-    .answers-display {
-        padding: 10px;
-    }
 }
