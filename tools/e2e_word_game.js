@@ -144,6 +144,80 @@ async function main() {
     check(await cdp.eval(`document.getElementById('wordDifficultyBlock').style.display === 'none'`), 'difficulty hidden in choice mode');
     await cdp.screenshot('01-setup-choice.png');
 
+    // ---------- 1b. word list browsing ----------
+    await cdp.eval(`openWordList()`);
+    await sleep(350);
+    check(await cdp.eval(`document.getElementById('wordListViewScreen').style.display === 'flex'`), 'word list screen visible');
+    check(await cdp.eval(`document.getElementById('wordGameStartScreen').style.display === 'none'`), 'setup hidden when word list open');
+    check(await cdp.eval(`document.querySelectorAll('#wordListGradeOptions .word-chip').length === 4`), 'word list: 4 grade chips');
+    check(await cdp.eval(`document.querySelectorAll('#wordListSemesterOptions .word-chip').length === 2`), 'word list: 2 semester chips');
+    const listInfo = await cdp.eval(`(() => ({
+        meta: document.getElementById('wordListMeta').textContent,
+        rows: document.querySelectorAll('#wordListBody .word-list-row').length,
+        units: document.querySelectorAll('#wordListBody .word-list-unit').length,
+        playBtns: document.querySelectorAll('#wordListBody .word-list-play').length
+    }))()`);
+    check(/三年级上册/.test(listInfo.meta) && /共 165 条/.test(listInfo.meta), 'word list meta shows book + total: ' + listInfo.meta);
+    check(listInfo.rows === 165, 'word list renders all 165 entries of 3a, got ' + listInfo.rows);
+    check(listInfo.units === 9, 'word list groups by 9 units (incl. appendix), got ' + listInfo.units);
+    check(listInfo.playBtns === 330, 'word list has play buttons (normal+slow): ' + listInfo.playBtns);
+    await cdp.screenshot('16-word-list.png');
+
+    // 发音按钮
+    await cdp.eval(`document.querySelector('#wordListBody .word-list-play').click()`);
+    await sleep(150);
+    const listAudio = await cdp.eval(`WordGame._audioEl ? { src: WordGame._audioEl.src, rate: WordGame._audioEl.playbackRate } : null`);
+    check(listAudio && /audio\/words\/.+\.mp3$/.test(listAudio.src), 'word list play button plays recorded audio');
+    await cdp.eval(`document.querySelector('#wordListBody .word-list-play[data-slow="1"]').click()`);
+    await sleep(120);
+    check(await cdp.eval(`WordGame._audioEl.playbackRate === 0.75`), 'word list slow button plays at 0.75x');
+
+    // 搜索
+    await cdp.eval(`(() => {
+        const input = document.getElementById('wordListSearchInput');
+        input.value = 'happy';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await sleep(200);
+    const searchInfo = await cdp.eval(`(() => ({
+        rows: document.querySelectorAll('#wordListBody .word-list-row').length,
+        meta: document.getElementById('wordListMeta').textContent,
+        first: document.querySelector('#wordListBody .word-list-en')?.textContent || ''
+    }))()`);
+    check(searchInfo.rows >= 1 && /happy/i.test(searchInfo.first), 'word list search filters entries: ' + JSON.stringify(searchInfo));
+    check(/搜索到/.test(searchInfo.meta), 'word list meta shows search result count: ' + searchInfo.meta);
+
+    // 切换年级/册/范围
+    await cdp.eval(`(() => {
+        const input = document.getElementById('wordListSearchInput');
+        input.value = '';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await sleep(120);
+    await cdp.eval(`(() => {
+        const g = [...document.querySelectorAll('#wordListGradeOptions .word-chip')].find(b => b.dataset.grade === '4');
+        g.click();
+    })()`);
+    await sleep(200);
+    await cdp.eval(`(() => {
+        const scope = [...document.querySelectorAll('#wordListUnitOptions .word-chip')].find(b => b.dataset.scope === 'proper');
+        scope.click();
+    })()`);
+    await sleep(200);
+    const appendixList = await cdp.eval(`(() => ({
+        meta: document.getElementById('wordListMeta').textContent,
+        rows: document.querySelectorAll('#wordListBody .word-list-row').length,
+        title: document.querySelector('#wordListBody .word-list-unit-title span')?.textContent
+    }))()`);
+    check(/附录·专有名词/.test(appendixList.meta) && appendixList.rows === 6, 'word list appendix scope: ' + JSON.stringify(appendixList));
+    void appendixList;
+
+    // 返回背单词设置
+    await cdp.eval(`backToWordSetup()`);
+    await sleep(250);
+    check(await cdp.eval(`document.getElementById('wordGameStartScreen').style.display === 'flex'`), 'back to setup from word list');
+    check(await cdp.eval(`document.getElementById('wordListViewScreen').style.display === 'none'`), 'word list hidden after back');
+
     // ---------- 2. choice mode: correct answers auto-advance ----------
     await cdp.eval(`startWordGame()`);
     await sleep(350);
@@ -504,6 +578,20 @@ async function main() {
         return { scrollWidth: c.scrollWidth, clientWidth: c.clientWidth };
     })()`);
     check(overflow.scrollWidth <= overflow.clientWidth + 1, 'no horizontal overflow on mobile: ' + JSON.stringify(overflow));
+
+    // 移动端单词表
+    await cdp.eval(`openWordList()`);
+    await sleep(350);
+    check(await cdp.eval(`document.getElementById('wordListViewScreen').style.display === 'flex'`), 'mobile word list renders');
+    check(await cdp.eval(`document.querySelectorAll('#wordListBody .word-list-row').length > 0`), 'mobile word list has entries');
+    const listOverflow = await cdp.eval(`(() => {
+        const c = document.querySelector('.game-container');
+        return { scrollWidth: c.scrollWidth, clientWidth: c.clientWidth };
+    })()`);
+    check(listOverflow.scrollWidth <= listOverflow.clientWidth + 1, 'word list no horizontal overflow on mobile: ' + JSON.stringify(listOverflow));
+    await cdp.screenshot('17-mobile-word-list.png');
+    await cdp.eval(`backToWordSetup()`);
+    await sleep(200);
 
     // ---------- 9. console errors ----------
     const pageErrors = cdp.exceptions.concat(cdp.consoleLogs.filter(l => /error/i.test(l)));

@@ -35,6 +35,9 @@ const WordGame = {
     setup: null,
     state: null,
     keyboardBound: false,
+    listState: null,
+    _listSearchBound: false,
+    _listEntries: [],
     _advanceTimer: null,
     _autoSubmitTimer: null,
     _slotInputs: [],
@@ -274,7 +277,7 @@ const WordGame = {
 
     // ==================== 界面切换 ====================
     hideScreens() {
-        ['wordGameStartScreen', 'wordGameScreen', 'wordGameResultScreen'].forEach(id => {
+        ['wordGameStartScreen', 'wordGameScreen', 'wordGameResultScreen', 'wordListViewScreen'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.style.display = 'none';
         });
@@ -297,6 +300,168 @@ const WordGame = {
         this.restoreSettings();
         this.renderSetup();
         this.bindKeyboard();
+    },
+
+    // ==================== 单词表浏览 ====================
+    showWordListView() {
+        this.ensureIndex();
+        this.stopGameTimers();
+        if (this.state && this.state.timerId) {
+            clearInterval(this.state.timerId);
+            this.state.timerId = null;
+        }
+        this.state = null;
+        this.hideScreens();
+        const el = document.getElementById('wordListViewScreen');
+        if (el) el.style.display = 'flex';
+        if (!this.listState) {
+            const base = this.setup || { grade: 3, semester: '上' };
+            this.listState = { grade: base.grade, semester: base.semester, scopeId: 'all' };
+        }
+        this.bindWordListViewEvents();
+        this.renderWordList();
+    },
+
+    bindWordListViewEvents() {
+        if (this._listSearchBound) return;
+        this._listSearchBound = true;
+        const input = document.getElementById('wordListSearchInput');
+        if (input) {
+            input.addEventListener('input', () => this.renderWordListBody());
+        }
+        const body = document.getElementById('wordListBody');
+        if (body) {
+            body.addEventListener('click', e => {
+                const btn = e.target && e.target.closest ? e.target.closest('.word-list-play') : null;
+                if (!btn) return;
+                const entry = this._listEntries[Number(btn.dataset.idx)];
+                if (entry) this.playEntry(entry, btn.dataset.slow === '1');
+            });
+        }
+    },
+
+    renderWordList() {
+        const state = this.listState;
+        if (!state) return;
+        const book = this.getBook(state.grade, state.semester);
+        if (!book) return;
+        if (state.scopeId !== 'all' && !book.units.some(u => u.id === state.scopeId)) {
+            state.scopeId = 'all';
+        }
+
+        const cnNums = { 1: '一', 2: '二', 3: '三', 4: '四', 5: '五', 6: '六' };
+        const gradeBox = document.getElementById('wordListGradeOptions');
+        if (gradeBox) {
+            gradeBox.innerHTML = this.getGrades().map(g =>
+                `<button class="word-chip ${g === state.grade ? 'active' : ''}" data-grade="${g}">${cnNums[g] || g}年级</button>`
+            ).join('');
+            gradeBox.querySelectorAll('[data-grade]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    this.listState.grade = parseInt(btn.dataset.grade, 10);
+                    this.listState.scopeId = 'all';
+                    const input = document.getElementById('wordListSearchInput');
+                    if (input) input.value = '';
+                    this.renderWordList();
+                });
+            });
+        }
+
+        const semBox = document.getElementById('wordListSemesterOptions');
+        if (semBox) {
+            semBox.innerHTML = this.getSemesters().map(s => {
+                const b = this.getBook(state.grade, s);
+                return `<button class="word-chip ${s === state.semester ? 'active' : ''}" data-sem="${s}" ${b ? '' : 'disabled'}>${s}册</button>`;
+            }).join('');
+            semBox.querySelectorAll('[data-sem]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    this.listState.semester = btn.dataset.sem;
+                    this.listState.scopeId = 'all';
+                    const input = document.getElementById('wordListSearchInput');
+                    if (input) input.value = '';
+                    this.renderWordList();
+                });
+            });
+        }
+
+        const scopeBox = document.getElementById('wordListUnitOptions');
+        if (scopeBox) {
+            const allCount = book.units.reduce((n, u) => n + u.words.length, 0);
+            let html = `<button class="word-chip ${state.scopeId === 'all' ? 'active' : ''}" data-scope="all">全部 <small>${allCount}</small></button>`;
+            book.units.forEach(u => {
+                const label = u.appendix ? `附录·${u.label}` : u.label;
+                html += `<button class="word-chip ${state.scopeId === u.id ? 'active' : ''}" data-scope="${u.id}">${label} <small>${u.words.length}</small></button>`;
+            });
+            scopeBox.innerHTML = html;
+            scopeBox.querySelectorAll('[data-scope]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    this.listState.scopeId = btn.dataset.scope;
+                    this.renderWordList();
+                });
+            });
+        }
+
+        this.renderWordListBody();
+    },
+
+    renderWordListBody() {
+        const state = this.listState;
+        if (!state) return;
+        const book = this.getBook(state.grade, state.semester);
+        if (!book) return;
+        const input = document.getElementById('wordListSearchInput');
+        const keyword = (input && input.value ? input.value : '').trim().toLowerCase();
+        const units = state.scopeId === 'all'
+            ? book.units
+            : book.units.filter(u => u.id === state.scopeId);
+        const sections = [];
+        const flat = [];
+        units.forEach(u => {
+            const words = u.words.filter(w =>
+                !keyword || w.en.toLowerCase().indexOf(keyword) !== -1 || w.zh.indexOf(keyword) !== -1
+            );
+            if (!words.length) return;
+            const section = { unit: u, words, start: flat.length };
+            words.forEach(w => flat.push(w));
+            sections.push(section);
+        });
+        this._listEntries = flat;
+
+        const scopeText = this.scopeLabel(book, state.scopeId);
+        const meta = document.getElementById('wordListMeta');
+        if (meta) {
+            const total = units.reduce((n, u) => n + u.words.length, 0);
+            let text = `${book.title} · ${scopeText} · 共 ${total} 条`;
+            if (keyword) text += ` · 搜索到 ${flat.length} 条`;
+            meta.textContent = text;
+        }
+
+        const body = document.getElementById('wordListBody');
+        if (!body) return;
+        if (!flat.length) {
+            body.innerHTML = '<div class="word-list-empty">没有找到匹配的单词，换个关键词试试～</div>';
+            return;
+        }
+        let html = '';
+        sections.forEach(section => {
+            const title = section.unit.appendix ? `附录·${section.unit.label}` : section.unit.label;
+            html += `<div class="word-list-unit">
+                <div class="word-list-unit-title"><span>${this.escapeHtml(title)}</span><small>${section.words.length} 词</small></div>`;
+            section.words.forEach((w, i) => {
+                const idx = section.start + i;
+                html += `<div class="word-list-row">
+                    <div class="word-list-text">
+                        <span class="word-list-en">${this.escapeHtml(w.en)}</span>
+                        <span class="word-list-zh">${this.escapeHtml(w.zh)}</span>
+                    </div>
+                    <div class="word-list-actions">
+                        <button class="word-list-play" data-idx="${idx}" data-slow="0" title="朗读" aria-label="朗读 ${this.escapeAttr(w.en)}">🔊</button>
+                        <button class="word-list-play word-list-slow" data-idx="${idx}" data-slow="1" title="慢速朗读" aria-label="慢速朗读 ${this.escapeAttr(w.en)}">🐢</button>
+                    </div>
+                </div>`;
+            });
+            html += '</div>';
+        });
+        body.innerHTML = html;
     },
 
     restoreSettings() {
@@ -1184,6 +1349,10 @@ function restartWordGame() {
 
 function backToWordSetup() {
     WordGame.showStartScreen();
+}
+
+function openWordList() {
+    WordGame.showWordListView();
 }
 
 // Node 单元测试支持

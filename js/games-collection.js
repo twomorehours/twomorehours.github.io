@@ -100,6 +100,7 @@ const GamesCollection = {
         document.getElementById('threeViewGameScreen').style.display = 'none';
         document.getElementById('threeViewResultScreen').style.display = 'none';
         document.getElementById('wordGameStartScreen').style.display = 'none';
+        document.getElementById('wordListViewScreen').style.display = 'none';
         document.getElementById('wordGameScreen').style.display = 'none';
         document.getElementById('wordGameResultScreen').style.display = 'none';
 
