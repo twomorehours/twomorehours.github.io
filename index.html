@@ -7,7 +7,7 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <link rel="stylesheet" href="css/styles.css?v=6">
+    <link rel="stylesheet" href="css/styles.css?v=7">
 </head>
 <body>
     <div class="game-container">
@@ -120,11 +120,11 @@
             <p>观察立体图形，画出三视图<br>训练空间思维能力！</p>
             <div class="mode-description" style="max-width: 600px; margin: 20px auto;">
                 <p><strong>游戏规则：</strong></p>
-                <p>1. 系统会显示一个随机生成的3×3×3立体图形（包含10-20个小方块）</p>
-                <p>2. 观察这个立体图形，想象从三个方向看的投影</p>
-                <p>3. 在下方的三个视图网格中画出对应的投影</p>
-                <p>4. 前视图：从前往后看，左视图：从左往右看，俯视图：从上往下看</p>
-                <p>5. 点击网格填充/删除，提交后查看正确答案</p>
+                <p>1. 系统会随机生成一个 3×3×3 立体图形（约 9–16 个小方块，方块均有支撑）</p>
+                <p>2. 观察立体图形，想象从三个方向看到的投影</p>
+                <p>3. 在下方三个网格中点击画出对应投影（再次点击可取消）</p>
+                <p>4. 正视图：从前往后看；右视图：从右往左看；俯视图：从上往下看</p>
+                <p>5. 三个视图全部画对才算通关，提交后可查看逐格对比</p>
             </div>
             <button class="btn" onclick="startThreeViewGame()">🎮 开始游戏</button>
             <button class="btn" style="margin-top: 20px; background: linear-gradient(135deg, #6c757d 0%, #495057 100%);" onclick="backToGamesCollection()">
@@ -149,10 +149,13 @@
             <div class="three-view-container">
                 <!-- 立体图形显示区域 -->
                 <div class="cube-display">
-                    <div style="text-align: center; margin-bottom: 10px; color: #3333ff; font-size: 14px;">
-                        💡 蓝色线为正视图方向
-                    </div>
+                    <div class="cube-toolbar-hint">拖动可旋转立体图形 · 上方按钮切换标准视角</div>
                     <div id="cubeContainer" class="cube-container"></div>
+                    <div class="cube-legend">
+                        <span><i class="layer-dot layer-1"></i>第 1 层</span>
+                        <span><i class="layer-dot layer-2"></i>第 2 层</span>
+                        <span><i class="layer-dot layer-3"></i>第 3 层</span>
+                    </div>
                 </div>
 
                 <!-- 答案区域 -->
@@ -160,22 +163,23 @@
                     <h3>画出三视图（点击网格填充）</h3>
                     <div class="answers-view-grids-container">
                         <div class="answer-view-section">
-                            <h4>正视图 Front View<br><small>（从前往后看）</small></h4>
+                            <h4>正视图 Front View<br><small>（从前往后看）</small><span class="answer-view-count" id="frontViewCount">0/9</span></h4>
                             <div class="answer-view-grid" id="frontAnswerView"></div>
                         </div>
 
                         <div class="answer-view-section">
-                            <h4>右视图 Right View<br><small>（从右往左看）</small></h4>
+                            <h4>右视图 Right View<br><small>（从右往左看）</small><span class="answer-view-count" id="rightViewCount">0/9</span></h4>
                             <div class="answer-view-grid" id="rightAnswerView"></div>
                         </div>
 
                         <div class="answer-view-section">
-                            <h4>俯视图 Top View<br><small>（从上往下看）</small></h4>
+                            <h4>俯视图 Top View<br><small>（从上往下看）</small><span class="answer-view-count" id="topViewCount">0/9</span></h4>
                             <div class="answer-view-grid" id="topAnswerView"></div>
                         </div>
                     </div>
 
-                    <div style="text-align: center; margin-top: 20px;">
+                    <div class="answer-actions">
+                        <button class="btn btn-secondary" onclick="clearThreeViewAnswers()">🧹 清空作答</button>
                         <button class="btn" onclick="submitThreeViewAnswer()">✓ 提交答案</button>
                     </div>
                 </div>
@@ -184,23 +188,27 @@
 
         <!-- 三视图游戏结果界面 -->
         <div class="result-screen" id="threeViewResultScreen" style="display: none;">
-            <h1>🎉 游戏结束！</h1>
+            <h1 id="threeViewTitle">🎉 游戏结束！</h1>
             <div class="stats">
                 <div class="stat">
                     <div class="stat-value" id="threeViewTime">00:00</div>
                     <div class="stat-label">用时</div>
                 </div>
                 <div class="stat">
-                    <div class="stat-value" id="threeViewScore">0%</div>
-                    <div class="stat-label">正确率</div>
+                    <div class="stat-value" id="threeViewExact">0/3</div>
+                    <div class="stat-label">全对视图</div>
                 </div>
                 <div class="stat">
-                    <div class="stat-value"><span id="threeViewCorrect">0</span>/<span id="threeViewTotal">0</span></div>
-                    <div class="stat-label">正确数</div>
+                    <div class="stat-value" id="threeViewScore">0%</div>
+                    <div class="stat-label">格子正确率</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value"><span id="threeViewCorrect">0</span>/<span id="threeViewTotal">27</span></div>
+                    <div class="stat-label">正确格子</div>
                 </div>
                 <div class="stat">
                     <div class="stat-value" id="threeViewWrong">0</div>
-                    <div class="stat-label">错误标记</div>
+                    <div class="stat-label">错误格子</div>
                 </div>
             </div>
             <div class="result-details" id="answerComparison" style="max-height: 500px;">
@@ -354,14 +362,14 @@
 
     </div>
 
-    <!-- 引入Three.js库 -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- 引入 Three.js（本地文件，离线可用） -->
+    <script src="js/lib/three.min.js"></script>
+    <script src="js/lib/OrbitControls.js"></script>
 
     <!-- 引入JavaScript模块 -->
     <script src="js/games-collection.js"></script>
     <script src="js/games/number-decomposition.js"></script>
-    <script src="js/games/three-view-game.js"></script>
+    <script src="js/games/three-view-game.js?v=2"></script>
     <script src="js/games/word-data.js?v=2"></script>
     <script src="js/games/word-game.js?v=3"></script>
 

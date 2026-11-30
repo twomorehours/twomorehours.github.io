@@ -2269,3 +2269,250 @@ body {
         font-size: 12px;
     }
 }
+
+/* ============================================================
+   三视图游戏 · 优化样式
+   ============================================================ */
+.stats {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 20px 30px;
+}
+
+.cube-display {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.cube-toolbar-hint {
+    text-align: center;
+    font-size: 12px;
+    color: #8a90b8;
+    margin-bottom: 8px;
+}
+
+.cube-container {
+    width: 100%;
+    max-width: 560px;
+    height: 300px;
+}
+
+.cube-container canvas {
+    display: block;
+    border-radius: 12px;
+}
+
+.cube-fallback {
+    width: 100%;
+    height: 100%;
+    min-height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    color: #b45309;
+    background: #fffbeb;
+    border: 1px dashed #f59e0b;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.cube-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 16px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: #777;
+}
+
+.layer-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 4px;
+    vertical-align: -1px;
+}
+
+.layer-1 { background: #0f766e; }
+.layer-2 { background: #14b8a6; }
+.layer-3 { background: #5eead4; }
+
+.answer-view-count {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 1px 8px;
+    font-size: 12px;
+    font-weight: normal;
+    color: #667eea;
+    background: #eef0ff;
+    border-radius: 10px;
+}
+
+.answer-actions {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+}
+
+.btn-secondary {
+    background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+    box-shadow: 0 5px 15px rgba(108, 117, 125, 0.35);
+}
+
+.comparison-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 16px;
+    font-size: 12px;
+    color: #777;
+    margin: 8px 0 10px;
+}
+
+.legend-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 4px;
+    vertical-align: -1px;
+}
+
+.legend-dot.correct-filled { background: #667eea; }
+.legend-dot.user-correct { background: #11998e; }
+.legend-dot.user-wrong { background: #eb3349; }
+.legend-dot.user-missed {
+    background: rgba(245, 92, 67, 0.2);
+    border: 1px dashed #f45c43;
+}
+
+.view-result-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: normal;
+    vertical-align: 2px;
+}
+
+.view-result-badge.ok {
+    color: #0f766e;
+    background: rgba(56, 239, 125, 0.18);
+}
+
+.view-result-badge.bad {
+    color: #b91c1c;
+    background: rgba(244, 92, 67, 0.15);
+}
+
+@media (max-width: 768px) {
+    .cube-container {
+        height: 250px;
+        max-width: none;
+    }
+
+    .cube-toolbar-hint {
+        font-size: 11px;
+    }
+
+    #threeViewGameScreen .game-header {
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+    }
+
+    #threeViewGameScreen .progress {
+        display: none;
+    }
+
+    #threeViewGameScreen .view-buttons {
+        flex-wrap: wrap;
+        gap: 6px;
+        order: 5;
+        width: 100%;
+        justify-content: center;
+    }
+
+    .three-view-container {
+        padding: 10px 0;
+        gap: 18px;
+    }
+
+    .cube-display,
+    .answers-display {
+        padding: 12px;
+    }
+
+    .answer-actions .btn {
+        padding: 12px 24px;
+        font-size: 16px;
+    }
+
+    .comparison-legend {
+        font-size: 11px;
+    }
+}
+
+@media (max-width: 480px) {
+    .cube-container {
+        height: 220px;
+    }
+}
+
+/* 三视图：压缩纵向空间，尽量让 3D 与作答区同屏 */
+.three-view-container {
+    padding: 12px 18px;
+    gap: 16px;
+}
+
+.cube-display,
+.answers-display {
+    padding: 12px 18px;
+}
+
+.cube-display .cube-toolbar-hint {
+    margin-bottom: 2px;
+}
+
+.cube-container {
+    height: 260px;
+}
+
+.answers-display h3 {
+    margin-bottom: 10px;
+    font-size: 17px;
+}
+
+.answers-view-grids-container {
+    gap: 28px;
+}
+
+.answer-actions {
+    margin-top: 12px;
+}
+
+@media (max-width: 768px) {
+    .cube-container {
+        height: 220px;
+    }
+
+    .three-view-container {
+        padding: 8px 0;
+        gap: 12px;
+    }
+
+    .cube-display,
+    .answers-display {
+        padding: 10px;
+    }
+}
