@@ -58,13 +58,14 @@ SPEECH_OVERRIDES = {
 
 # Heteronyms: synthesize a carrier sentence (to fix the pronunciation), then cut
 # the target word out using edge-tts WordBoundary timestamps.
+# 目标词一律放在句尾：尾部预留的 0.2 秒只会截到句末静音，不会带进下一个词
 CARRIER_OVERRIDES = {
-    'read': {'carrier': 'I read books every day.', 'target': 'read'},
-    'live': {'carrier': 'I live in Shanghai.', 'target': 'live'},
-    'use': {'carrier': 'Please use a pencil.', 'target': 'use'},
-    'wind': {'carrier': 'The wind is very cold today.', 'target': 'wind'},
+    'read': {'carrier': 'I like to read.', 'target': 'read'},
+    'live': {'carrier': 'It is a nice place to live.', 'target': 'live'},
+    'use': {'carrier': 'It is easy to use.', 'target': 'use'},
+    'wind': {'carrier': 'I can feel the cold wind.', 'target': 'wind'},
     'present': {'carrier': 'This is a birthday present.', 'target': 'present'},
-    'project': {'carrier': 'Our school project is fun.', 'target': 'project'},
+    'project': {'carrier': 'I am proud of my project.', 'target': 'project'},
 }
 
 

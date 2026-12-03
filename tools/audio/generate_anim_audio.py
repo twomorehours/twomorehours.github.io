@@ -9,7 +9,9 @@ Usage:
 """
 import argparse
 import asyncio
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import edge_tts
@@ -18,6 +20,12 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / 'audio' / 'anims'
 VOICE = 'en-GB-SoniaNeural'
 RATE = '+0%'
+
+# 同形异音词：单独合成 read 会被读成过去式 /red/，放进句尾例句再按
+# WordBoundary 时间戳剪出来。目标词放在句尾，尾部预留只会截到句末静音。
+CARRIER_OVERRIDES = {
+    'read': {'carrier': 'I like to read.', 'target': 'read'},
+}
 
 WORDS = [
     # 位置介词
@@ -67,13 +75,49 @@ WORDS = [
 ]
 
 
+def ffmpeg_cut(src: Path, dst: Path, start: float, end: float):
+    cmd = [
+        'ffmpeg', '-y', '-loglevel', 'error',
+        '-ss', f'{max(0.0, start):.3f}', '-to', f'{end:.3f}', '-i', str(src),
+        '-ac', '1', '-ar', '24000', '-c:a', 'libmp3lame', '-b:a', '48k',
+        str(dst),
+    ]
+    subprocess.run(cmd, check=True)
+
+
+async def synth_carrier(word_id: str, dst: Path):
+    info = CARRIER_OVERRIDES[word_id]
+    target = info['target'].lower()
+    communicate = edge_tts.Communicate(info['carrier'], VOICE, rate=RATE, boundary='WordBoundary')
+    chunks, boundary = [], None
+    async for chunk in communicate.stream():
+        if chunk['type'] == 'audio':
+            chunks.append(chunk['data'])
+        elif chunk['type'] == 'WordBoundary':
+            word = chunk['text'].strip('.,!?;:').lower()
+            if boundary is None and word == target:
+                boundary = (chunk['offset'] / 1e7, chunk['duration'] / 1e7)
+    if not chunks or boundary is None:
+        raise RuntimeError(f'carrier cut failed for {word_id}')
+    with tempfile.NamedTemporaryFile(suffix='.mp3', delete=False) as fh:
+        carrier_path = Path(fh.name)
+        fh.write(b''.join(chunks))
+    try:
+        ffmpeg_cut(carrier_path, dst, boundary[0] - 0.06, boundary[0] + boundary[1] + 0.2)
+    finally:
+        carrier_path.unlink(missing_ok=True)
+
+
 async def synth(word_id: str, text: str, force: bool):
     dst = OUT_DIR / f'{word_id}.mp3'
     if dst.exists() and not force and dst.stat().st_size > 500:
         return 'cached'
     for attempt in range(1, 4):
         try:
-            await edge_tts.Communicate(text, VOICE, rate=RATE).save(str(dst))
+            if word_id in CARRIER_OVERRIDES:
+                await synth_carrier(word_id, dst)
+            else:
+                await edge_tts.Communicate(text, VOICE, rate=RATE).save(str(dst))
             if dst.stat().st_size < 500:
                 raise RuntimeError('empty audio')
             return 'ok'
