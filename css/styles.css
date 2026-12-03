@@ -1520,6 +1520,136 @@ body {
     height: 100%;
 }
 
+/* ---------- 右侧栏：搜索框 + 单词列表 ---------- */
+.anim-side {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    max-height: 396px;      /* 与左侧舞台等高，列表在内部滚动 */
+}
+
+.anim-side .anim-word-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+}
+
+.anim-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(90, 100, 180, 0.1);
+    padding: 0 8px 0 12px;
+    transition: box-shadow 0.18s ease;
+}
+
+.anim-search:focus-within {
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.25);
+}
+
+.anim-search-icon {
+    font-size: 14px;
+    opacity: 0.65;
+    margin-right: 6px;
+}
+
+.anim-search input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    color: #3d425f;
+    padding: 10px 0;
+}
+
+.anim-search input::placeholder {
+    color: #a7accc;
+}
+
+.anim-search input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.anim-search-clear {
+    display: none;
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 50%;
+    background: #e9ebfa;
+    color: #5560a8;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.anim-search-clear:hover {
+    background: #667eea;
+    color: #fff;
+}
+
+.anim-search.has-query .anim-search-clear {
+    display: block;
+}
+
+.anim-search-summary {
+    flex: 0 0 auto;
+    min-height: 16px;
+    padding: 0 6px;
+    font-size: 12px;
+    color: #8a90b8;
+}
+
+.anim-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
+}
+
+.anim-card-tag {
+    flex: 0 0 auto;
+    padding: 1px 7px;
+    border: 1px solid #e2e5fa;
+    border-radius: 9px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: #8a90b8;
+}
+
+.anim-word-card.active .anim-card-tag {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.65);
+}
+
+/* 搜索命中的字母 */
+.anim-word-card mark {
+    background: transparent;
+    color: #667eea;
+    font-weight: 800;
+}
+
+.anim-word-card.active mark {
+    color: #fff;
+}
+
+.anim-empty {
+    padding: 22px 10px;
+    text-align: center;
+    color: #8a90b8;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
 /* ---------- 动画控制 / 单词卡片 ---------- */
 .anim-controls {
     display: flex;
@@ -1601,6 +1731,10 @@ body {
 
     .anim-stage {
         padding: 10px;
+    }
+
+    .anim-side {
+        max-height: none;
     }
 
     .anim-word-grid {

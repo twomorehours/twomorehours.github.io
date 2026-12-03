@@ -7,7 +7,7 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <link rel="stylesheet" href="css/styles.css?v=10">
+    <link rel="stylesheet" href="css/styles.css?v=11">
 </head>
 <body>
     <div class="game-container">
@@ -113,7 +113,15 @@
                     </div>
                 </div>
 
-                <div class="anim-word-grid" id="animWordGrid"></div>
+                <div class="anim-side">
+                    <div class="anim-search" id="animSearchBox">
+                        <span class="anim-search-icon">🔍</span>
+                        <input type="search" id="animSearch" placeholder="搜单词或中文，如 front / 上面" autocomplete="off" aria-label="搜索单词">
+                        <button class="anim-search-clear" id="animSearchClear" type="button" aria-label="清除搜索">×</button>
+                    </div>
+                    <div class="anim-search-summary" id="animSearchSummary" aria-live="polite"></div>
+                    <div class="anim-word-grid" id="animWordGrid"></div>
+                </div>
             </div>
 
             <div class="word-setup-actions">
@@ -203,7 +211,7 @@
     <script src="js/games-collection.js"></script>
     <script src="js/games/word-data.js?v=2"></script>
     <script src="js/games/word-game.js?v=3"></script>
-    <script src="js/games/word-animations.js?v=2"></script>
+    <script src="js/games/word-animations.js?v=4"></script>
 
     <!-- 页面加载时初始化游戏合集 -->
     <script>

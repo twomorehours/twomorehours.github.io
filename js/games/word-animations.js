@@ -1,15 +1,16 @@
 // 动画词典：常用位置介词 + 常用动作
+// kw：可选的同义/近义关键词，搜索时也能命中
 const WORD_ANIMATION_DATA = {
     prep: [
         { id: 'in', en: 'in', zh: '在……里面' },
         { id: 'on', en: 'on', zh: '在……上面' },
-        { id: 'under', en: 'under', zh: '在……下面' },
+        { id: 'under', en: 'under', zh: '在……下面', kw: ['下方', '底下'] },
         { id: 'behind', en: 'behind', zh: '在……后面' },
         { id: 'in-front-of', en: 'in front of', zh: '在……前面' },
-        { id: 'next-to', en: 'next to', zh: '在……旁边' },
-        { id: 'between', en: 'between', zh: '在……之间' },
-        { id: 'over', en: 'over', zh: '在……上方' },
-        { id: 'near', en: 'near', zh: '在……附近' }
+        { id: 'next-to', en: 'next to', zh: '在……旁边', kw: ['身边'] },
+        { id: 'between', en: 'between', zh: '在……之间', kw: ['中间'] },
+        { id: 'over', en: 'over', zh: '在……上方', kw: ['上面', '正上方'] },
+        { id: 'near', en: 'near', zh: '在……附近', kw: ['靠近', '不远处'] }
     ],
     verb: [
         { id: 'push', en: 'push', zh: '推' },
@@ -26,7 +27,25 @@ const WORD_ANIMATION_DATA = {
         { id: 'sit', en: 'sit', zh: '坐' },
         { id: 'stand', en: 'stand', zh: '站' },
         { id: 'sleep', en: 'sleep', zh: '睡觉' },
-        { id: 'swim', en: 'swim', zh: '游泳' }
+        { id: 'swim', en: 'swim', zh: '游泳' },
+        { id: 'read', en: 'read', zh: '阅读', kw: ['读书', '看书'] },
+        { id: 'write', en: 'write', zh: '写字', kw: ['书写', '写'] },
+        { id: 'sing', en: 'sing', zh: '唱歌', kw: ['唱'] },
+        { id: 'dance', en: 'dance', zh: '跳舞' },
+        { id: 'draw', en: 'draw', zh: '画', kw: ['画画', '绘画'] },
+        { id: 'count', en: 'count', zh: '数数', kw: ['数'] },
+        { id: 'clap', en: 'clap', zh: '鼓掌', kw: ['拍手'] },
+        { id: 'nod', en: 'nod', zh: '点头' },
+        { id: 'laugh', en: 'laugh', zh: '大笑', kw: ['笑'] },
+        { id: 'cry', en: 'cry', zh: '哭泣', kw: ['哭', '流泪'] },
+        { id: 'think', en: 'think', zh: '思考', kw: ['想', '动脑筋'] },
+        { id: 'skip', en: 'skip', zh: '跳绳' },
+        { id: 'ride-a-bike', en: 'ride a bike', zh: '骑自行车', kw: ['骑车', '单车'] },
+        { id: 'fly-a-kite', en: 'fly a kite', zh: '放风筝', kw: ['风筝'] },
+        { id: 'play-football', en: 'play football', zh: '踢足球', kw: ['足球'] },
+        { id: 'play-basketball', en: 'play basketball', zh: '打篮球', kw: ['篮球', '投篮'] },
+        { id: 'get-up', en: 'get up', zh: '起床', kw: ['起来', '醒来'] },
+        { id: 'brush-my-teeth', en: 'brush my teeth', zh: '刷牙', kw: ['牙刷'] }
     ]
 };
 
@@ -51,6 +70,7 @@ const WordAnimScene = (function () {
     const SKIN = '#ffd7b5', SHIRT = '#667eea', SHIRT_DARK = '#5563c8';
     const PANTS = '#4a539e', PANTS_DARK = '#3e4688', SHOE = '#e04b4b', HAIR = '#6b4423';
     const STROKE_FACE = { stroke: OUTLINE, 'stroke-width': 2.4, fill: 'none', 'stroke-linecap': 'round' };
+    const FINGERS = [[-40, 10], [-20, 12], [0, 12], [20, 11], [40, 9]];
 
     // ---------- 数学工具 ----------
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -107,11 +127,24 @@ const WordAnimScene = (function () {
         return [-(dir + phi), bend];
     }
 
+    // 双骨 IK（腿）：髋到脚的方向 → 大腿摆角与膝盖弯曲角。膝盖朝前，所以偏转方向和手臂相反
+    function ikLeg(dx, dy) {
+        const d = clamp(Math.hypot(dx, dy), 2, TH + SH - 0.5);
+        const dir = Math.atan2(-dx, dy) * 180 / Math.PI;
+        const cosT = clamp((TH * TH + SH * SH - d * d) / (2 * TH * SH), -1, 1);
+        const bend = 180 - Math.acos(cosT) * 180 / Math.PI;
+        const b = bend * Math.PI / 180;
+        const phi = Math.atan2(SH * Math.sin(b), TH + SH * Math.cos(b)) * 180 / Math.PI;
+        return [-dir + phi, bend];
+    }
+
     // 站立姿态（朝右）。角度约定：向前摆为正，肘/膝弯曲为正
     const STAND = (x = 120, facing = 1) => ({
         x, y: HIP_Y, rot: 0, facing, lean: 0, head: 0,
         aF: [10, 8], aB: [-10, 8], lF: [3, 0], lB: [-3, 0], face: 'open'
     });
+    // 坐在椅子上的姿态：背朝右、面朝左，大腿放平、小腿垂下，屁股落在座面上
+    const SIT = (x = 244) => ({ ...STAND(x, -1), y: 181, lean: 6, lF: [90, 90], lB: [82, 98] });
 
     // 步态：两腿反相，手臂与同侧腿反向。t 为时间，period 为一个步态周期
     function gait(p, t, period, A, B, armA, armBend, bob) {
@@ -122,6 +155,17 @@ const WordAnimScene = (function () {
         p.aF = [-armA * s, armBend];
         p.aB = [armA * s, armBend];
         p.y -= bob * Math.abs(c);
+    }
+
+    // 在两个姿态之间按比例混合（表情、朝向这类离散字段取前一个的）
+    function mixPose(a, b, u) {
+        const out = {};
+        for (const k in a) {
+            const x = a[k], y = b[k];
+            out[k] = Array.isArray(x) ? x.map((v, i) => lerp(v, y[i], u))
+                : (typeof x === 'number' && !DISCRETE[k] ? lerp(x, y, u) : x);
+        }
+        return out;
     }
 
     // ---------- DOM 构建 ----------
@@ -189,6 +233,16 @@ const WordAnimScene = (function () {
         buildBall();
         buildApple();
         buildCup();
+        buildBook();
+        buildDesk();
+        buildPencil();
+        buildEasel();
+        buildBrush();
+        buildBike();
+        buildKite();
+        buildBalls();
+        buildHoop();
+        buildToothbrush();
         buildFx();
         built = true;
     }
@@ -399,8 +453,37 @@ const WordAnimScene = (function () {
         R.mouth = el('ellipse', { cx: 6, cy: -8.5, rx: 4, ry: 2.6, fill: '#d64545', stroke: OUTLINE, 'stroke-width': 2 }, R.faces.chew);
         el('path', { ...STROKE_FACE, 'stroke-width': 2.6, d: 'M3 -19.5 L10.5 -17.5 M-6.5 -17.5 L-1 -19.5' }, face('effort'));
         el('ellipse', { cx: 6, cy: -8, rx: 3.6, ry: 2.6, fill: '#d64545', stroke: OUTLINE, 'stroke-width': 2 }, R.faces.effort);
+        // 大笑：眯眼 + 咧开的大嘴 + 舌头
+        eyeArcs(face('laugh'), true);
+        el('path', { d: 'M-1 -12 Q6 -1 13 -12 Z', fill: '#d64545', stroke: OUTLINE, 'stroke-width': 2, 'stroke-linejoin': 'round' }, R.faces.laugh);
+        el('path', { d: 'M3 -6 Q6 -2.5 9 -6 Z', fill: '#ff9b9b' }, R.faces.laugh);
+        // 哭：∩ 形的闭眼 + 八字眉 + 撇嘴 + 挂着的泪珠
+        el('path', { ...STROKE_FACE, d: 'M4 -17 Q7 -20.5 10 -17 M-6 -17 Q-3 -20.5 0 -17 M2.5 -21.5 L10 -22.5 M-6.5 -22.5 L-1 -21.5' }, face('cry'));
+        el('path', { ...STROKE_FACE, d: 'M1 -6.5 Q6 -11.5 11 -6.5' }, R.faces.cry);
+        el('ellipse', { cx: 10.5, cy: -14.5, rx: 1.8, ry: 2.6, fill: '#7cc4f5' }, R.faces.cry);
+        // 思考：眼睛往上看，嘴抿成一条线，一边眉毛挑起
+        el('circle', { cx: 7, cy: -20, r: 2.4, fill: '#3d425f' }, face('think'));
+        el('circle', { cx: -3, cy: -20, r: 2.2, fill: '#3d425f' }, R.faces.think);
+        el('path', { ...STROKE_FACE, d: 'M4 -9 L9 -9.3 M2 -24 L11 -23' }, R.faces.think);
+        // 唱歌：眯眼 + 张圆的嘴
+        eyeArcs(face('sing'), true);
+        el('ellipse', { cx: 6, cy: -8, rx: 3.8, ry: 4.8, fill: '#d64545', stroke: OUTLINE, 'stroke-width': 2 }, R.faces.sing);
+        // 刷牙：抿着嘴，一边腮帮子鼓起来
+        el('circle', { cx: 10.5, cy: -11, r: 4.2, fill: '#f8cfae', stroke: OUTLINE, 'stroke-width': 1.6 }, face('brush'));
+        eyes(R.faces.brush);
+        el('path', { ...STROKE_FACE, d: 'M2 -9 L9 -9' }, R.faces.brush);
         const armF = seg(R.torso, U, 6, SHIRT), foreF = seg(armF.next, F, 5.5, SKIN);
-        hand(foreF.next);
+        R.handF = hand(foreF.next);
+        // 数数用的手掌：平时隐藏，count 时替换掉前手的圆圈。手指以指根为轴 can fold
+        R.fingers = g(foreF.next, { display: 'none' });
+        el('circle', { cx: 0, cy: 1, r: 5.5, fill: SKIN, stroke: OUTLINE, 'stroke-width': 2.2 }, R.fingers);
+        R.fingerNodes = FINGERS.map(([deg, len]) => {
+            const f = g(R.fingers, { transform: `rotate(${deg})` });
+            el('line', { x1: 0, y1: 2, x2: 0, y2: 2 + len, stroke: OUTLINE, 'stroke-width': 5.4, 'stroke-linecap': 'round' }, f);
+            el('line', { x1: 0, y1: 2, x2: 0, y2: 2 + len, stroke: SKIN, 'stroke-width': 3, 'stroke-linecap': 'round' }, f);
+            return f;
+        });
+        PARTS.fingers = [R.fingers];
         // 前腿
         const legF = seg(root, TH, 8, PANTS), shinF = seg(legF.next, SH, 7, PANTS);
         shoe(shinF.next, SHOE);
@@ -459,6 +542,21 @@ const WordAnimScene = (function () {
         if (p.rot) [lx, ly] = rot(lx, ly, -p.rot);
         aim(p, front, lx * p.facing, ly, u);
     }
+    // 头部局部坐标 → 世界坐标（考虑抬头/低头与身体前倾）
+    function headWorld(p, lx, ly) {
+        let [hx, hy] = rot(lx, ly, p.head || 0);
+        [hx, hy] = rot(hx, hy - 54, p.lean || 0);
+        hx *= p.facing;
+        if (p.rot) [hx, hy] = rot(hx, hy, p.rot);
+        return [p.x + hx, p.y + hy];
+    }
+    // 让腿部伸向世界坐标里的某个点（骑车踩踏板用）
+    function aimLegWorld(p, front, wx, wy) {
+        let lx = wx - p.x, ly = wy - p.y;
+        if (p.rot) [lx, ly] = rot(lx, ly, -p.rot);
+        const ang = ikLeg(lx * p.facing, ly);
+        if (front) p.lF = ang; else p.lB = ang;
+    }
 
     // ---------- 球 ----------
     function buildBall() {
@@ -508,7 +606,231 @@ const WordAnimScene = (function () {
         PARTS.cup = [c];
     }
 
-    // ---------- 特效：速度线 / Zzz / 尘土 / 球的轨迹 / 虚线提示 / 水花 ----------
+    // ---------- 书本（read） ----------
+    // 原点在书脊底端；左右两页摊开，R.bookPage 用来表现翻页
+    function buildBook() {
+        const b = g(R.propsFront);
+        el('path', { d: 'M0 2 L-24 -5 L-24 -29 L0 -22 L24 -29 L24 -5 Z', fill: '#4f7cac', stroke: OUTLINE, 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, b);
+        el('path', { d: 'M0 0 Q-11 -9 -22 -6 L-22 -30 Q-11 -33 0 -22 Z', fill: '#fffdf7', stroke: OUTLINE, 'stroke-width': 2, 'stroke-linejoin': 'round' }, b);
+        el('path', { d: 'M0 0 Q11 -9 22 -6 L22 -30 Q11 -33 0 -22 Z', fill: '#fff8ea', stroke: OUTLINE, 'stroke-width': 2, 'stroke-linejoin': 'round' }, b);
+        // 书页上的几行小字纹路
+        [[-18, -23, -5, -21], [-18, -17, -5, -15], [-18, -11, -7, -9],
+         [5, -21, 18, -23], [5, -15, 18, -17], [7, -9, 18, -11]].forEach(([x1, y1, x2, y2]) =>
+            el('line', { x1, y1, x2, y2, stroke: '#b8a994', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, b));
+        R.bookPage = el('path', { d: '', fill: '#fffdf7', stroke: OUTLINE, 'stroke-width': 1.8, 'stroke-linejoin': 'round', opacity: 0 }, b);
+        R.book = b;
+        PARTS.book = [b];
+    }
+    // 翻页形状：phi 从 0（右页）翻到 1（左页）
+    function pagePath(phi) {
+        const a = phi * Math.PI, c = Math.cos(a), s = Math.sin(a);
+        const ex = 22 * c, ey = -6 - 7 * s, ty = -30 - 7 * s;
+        const mx = 11 * c, my = -9 - 10 * s, mty = -33 - 10 * s;
+        return `M0 0 Q${mx.toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)} L${ex.toFixed(1)} ${ty.toFixed(1)} Q${mx.toFixed(1)} ${mty.toFixed(1)} 0 -22 Z`;
+    }
+
+    // ---------- 书桌与铅笔（write） ----------
+    function buildDesk() {
+        const d = g(R.propsBack);
+        const leg = { fill: '#b8864f', stroke: OUTLINE, 'stroke-width': 2.5 };
+        el('rect', { x: 242, y: 154, width: 8, height: GROUND - 154, ...leg }, d);
+        el('rect', { x: 326, y: 154, width: 8, height: GROUND - 154, ...leg }, d);
+        el('rect', { x: 236, y: 146, width: 104, height: 9, rx: 2, fill: '#e6bb80', stroke: OUTLINE, 'stroke-width': 2.5 }, d);
+        // 摊在桌上的白纸（略微斜切显得立体）
+        el('polygon', { points: '240,146 284,146 290,136 246,136', fill: '#fffdf9', stroke: OUTLINE, 'stroke-width': 2, 'stroke-linejoin': 'round' }, d);
+        R.writeLines = [0, 1, 2].map(i => el('path', {
+            d: `M247 ${(138.6 + i * 2.4).toFixed(1)} q3 -1.4 6 0 t6 0 t6 0 t6 0`,
+            fill: 'none', stroke: '#4a539e', 'stroke-width': 1.7, 'stroke-linecap': 'round',
+            pathLength: 100, 'stroke-dasharray': 100, 'stroke-dashoffset': 100
+        }, d));
+        PARTS.desk = [d, shadow(R.shadows, 288, 56, 6, 0.14)];
+    }
+    function buildPencil() {
+        // 笔尖在原点 (0,0)，笔杆向左上方延伸（放 propsFront 避免写左侧时被手臂遮挡）
+        const p = g(R.propsFront), inner = g(p, { transform: 'rotate(-30)' });
+        el('polygon', { points: '0,0 -3.2,-7 3.2,-7', fill: '#f4d3a1', stroke: OUTLINE, 'stroke-width': 1.6, 'stroke-linejoin': 'round' }, inner);
+        el('polygon', { points: '0,0 -1.3,-3 1.3,-3', fill: '#3d425f' }, inner);
+        el('rect', { x: -3.2, y: -27, width: 6.4, height: 20, fill: '#f6c445', stroke: OUTLINE, 'stroke-width': 1.8 }, inner);
+        el('rect', { x: -3.2, y: -31, width: 6.4, height: 4.5, rx: 1.2, fill: '#f28b82', stroke: OUTLINE, 'stroke-width': 1.6 }, inner);
+        R.pencil = p;
+        PARTS.pencil = [p];
+    }
+
+    // ---------- 画架与画笔（draw） ----------
+    function buildEasel() {
+        const e = g(R.propsBack);
+        const leg = { stroke: OUTLINE, 'stroke-width': 7.5, 'stroke-linecap': 'round' };
+        const legIn = { stroke: '#b8864f', 'stroke-width': 3.5, 'stroke-linecap': 'round' };
+        // 三脚架
+        [[276, 72, 246, GROUND], [276, 72, 306, GROUND], [276, 72, 290, 200]].forEach(([x1, y1, x2, y2]) => {
+            el('line', { x1, y1, x2, y2, ...leg }, e);
+            el('line', { x1, y1, x2, y2, ...legIn }, e);
+        });
+        // 画板与托架
+        el('rect', { x: 236, y: 80, width: 80, height: 74, rx: 3, fill: '#fffdf7', stroke: OUTLINE, 'stroke-width': 3 }, e);
+        el('rect', { x: 232, y: 151, width: 88, height: 7, rx: 2, fill: '#c9955a', stroke: OUTLINE, 'stroke-width': 2.5 }, e);
+        // 画出来的太阳：先画圆，再一笔笔画 8 条光芒
+        R.sunFill = el('circle', { cx: 276, cy: 116, r: 9.5, fill: '#ffd66b', opacity: 0 }, e);
+        R.sunCircle = el('circle', { cx: 276, cy: 116, r: 10, fill: 'none', stroke: '#f59e0b', 'stroke-width': 2.8,
+            transform: 'rotate(-90 276 116)',
+            pathLength: 100, 'stroke-dasharray': 100, 'stroke-dashoffset': 100 }, e);
+        R.sunRays = Array.from({ length: 8 }, (_, i) => {
+            const a = i * Math.PI / 4, c = Math.cos(a), s = Math.sin(a);
+            return el('line', {
+                x1: (276 + 13.5 * c).toFixed(1), y1: (116 + 13.5 * s).toFixed(1),
+                x2: (276 + 20 * c).toFixed(1), y2: (116 + 20 * s).toFixed(1),
+                stroke: '#f59e0b', 'stroke-width': 2.6, 'stroke-linecap': 'round',
+                pathLength: 100, 'stroke-dasharray': 100, 'stroke-dashoffset': 100
+            }, e);
+        });
+        PARTS.easel = [e, shadow(R.shadows, 276, 42, 6, 0.14)];
+    }
+    function buildBrush() {
+        // 笔尖在原点 (0,0)，笔杆向左下方延伸，方便从画板左侧握持作画
+        const b = g(R.propsBack), inner = g(b, { transform: 'rotate(-22)' });
+        el('path', { d: 'M0 0 Q-5 -3.5 -9 -2 L-9 2 Q-5 3.5 0 0 Z', fill: '#f59e0b', stroke: OUTLINE, 'stroke-width': 1.6, 'stroke-linejoin': 'round' }, inner);
+        el('rect', { x: -13, y: -2.4, width: 4, height: 4.8, fill: '#cbd5e1', stroke: OUTLINE, 'stroke-width': 1.5 }, inner);
+        el('rect', { x: -33, y: -2.6, width: 20, height: 5.2, rx: 2, fill: '#8a5a33', stroke: OUTLINE, 'stroke-width': 1.8 }, inner);
+        R.brush = b;
+        PARTS.brush = [b];
+    }
+
+    // ---------- 自行车（ride-a-bike） ----------
+    // 轮半径 21.22（周长 = 400/3），2 秒滚 400px 正好转满 3 圈、无缝循环
+    const BIKE_R = 21.22;
+    function buildBike() {
+        const b = g(R.propsBack), wy = GROUND - BIKE_R;
+        const makeWheel = cx => {
+            const w = g(b, { transform: `translate(${cx} ${wy.toFixed(1)})` });
+            el('circle', { r: BIKE_R, fill: 'none', stroke: '#3d425f', 'stroke-width': 4.5 }, w);
+            el('circle', { r: BIKE_R - 2.6, fill: 'none', stroke: '#e2e8f0', 'stroke-width': 1.4 }, w);
+            const sp = g(w);
+            for (let i = 0; i < 6; i++) {
+                const a = i * Math.PI / 3;
+                el('line', { x1: 0, y1: 0, x2: ((BIKE_R - 3) * Math.cos(a)).toFixed(1), y2: ((BIKE_R - 3) * Math.sin(a)).toFixed(1),
+                    stroke: '#94a3b8', 'stroke-width': 1.4 }, sp);
+            }
+            el('circle', { r: 3.2, fill: '#64748b', stroke: OUTLINE, 'stroke-width': 1.5 }, w);
+            return sp;
+        };
+        R.spokes = [makeWheel(0), makeWheel(76)];
+        // 车架（亮红色，与小人蓝衣区分）
+        el('path', { d: `M0 ${wy.toFixed(1)} L22 152 L62 142 L76 ${wy.toFixed(1)} M0 ${wy.toFixed(1)} L32 186 L65 154 M20 145 L32 186`,
+            fill: 'none', stroke: '#e04b4b', 'stroke-width': 3.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, b);
+        // 车把与车座
+        el('path', { d: 'M62 142 L58 124 L48 124', fill: 'none', stroke: '#475569', 'stroke-width': 3.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, b);
+        el('line', { x1: 46, y1: 124, x2: 54, y2: 124, stroke: OUTLINE, 'stroke-width': 5, 'stroke-linecap': 'round' }, b);
+        el('ellipse', { cx: 18, cy: 144, rx: 9, ry: 3.4, fill: OUTLINE }, b);
+        // 曲柄和双侧脚踏（后踏板在后、前踏板在前，随角度转动）
+        el('circle', { cx: 32, cy: 186, r: 5.5, fill: '#cbd5e1', stroke: OUTLINE, 'stroke-width': 1.8 }, b);
+        R.pedals = [0, 1].map(() => {
+            const p = g(b);
+            el('line', { x1: 32, y1: 186, x2: 32, y2: 186, stroke: '#475569', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, p);
+            el('rect', { x: 0, y: 0, width: 9, height: 3.2, rx: 1.2, fill: OUTLINE }, p);
+            return p;
+        });
+        R.bike = b;
+        R.bikeShadow = shadow(R.shadows, 38, 56, 6, 0.16);
+        PARTS.bike = [b, R.bikeShadow];
+    }
+    function setBike(t, bx) {
+        set(R.bike, 'transform', `translate(${bx.toFixed(1)} 0)`);
+        set(R.bikeShadow, 'transform', `translate(${bx.toFixed(1)} 0)`);
+        const deg = (200 * t / BIKE_R) * 180 / Math.PI;
+        R.spokes.forEach(sp => set(sp, 'transform', `rotate(${deg.toFixed(1)})`));
+        const crank = t * TAU;                        // 1 秒一圈，2 秒两整圈
+        const pts = [0, Math.PI].map(off => [32 + 10 * Math.cos(crank + off), 186 + 10 * Math.sin(crank + off)]);
+        pts.forEach(([px, py], i) => {
+            const [arm, pad] = R.pedals[i].children;
+            set(arm, 'x2', px.toFixed(1)); set(arm, 'y2', py.toFixed(1));
+            set(pad, 'x', (px - 4.5).toFixed(1)); set(pad, 'y', (py - 1.6).toFixed(1));
+        });
+        return pts.map(([px, py]) => [bx + px, py]);
+    }
+
+    // ---------- 风筝与跳绳（fly-a-kite / skip） ----------
+    function buildKite() {
+        R.kiteString = el('path', { fill: 'none', stroke: '#64748b', 'stroke-width': 1.6, 'stroke-linecap': 'round' }, R.propsFront);
+        const k = g(R.fx);
+        el('path', { d: 'M0 24 Q-8 38 4 50 Q12 60 2 72', fill: 'none', stroke: '#f59e0b', 'stroke-width': 2.2, 'stroke-linecap': 'round' }, k);
+        // 尾巴上的小蝴蝶结
+        [[-3, 39], [6, 54]].forEach(([x, y]) =>
+            el('polygon', { points: `${x - 4},${y - 2.5} ${x + 4},${y + 2.5} ${x + 4},${y - 2.5} ${x - 4},${y + 2.5}`, fill: '#ff7eb6', stroke: OUTLINE, 'stroke-width': 1.2 }, k));
+        el('polygon', { points: '0,-22 16,0 0,25 -16,0', fill: '#ff6b6b', stroke: OUTLINE, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }, k);
+        el('polygon', { points: '0,-22 16,0 0,0', fill: '#ffd66b', opacity: 0.9 }, k);
+        el('polygon', { points: '0,0 -16,0 0,25', fill: '#ffd66b', opacity: 0.9 }, k);
+        el('line', { x1: 0, y1: -22, x2: 0, y2: 25, stroke: OUTLINE, 'stroke-width': 1.6 }, k);
+        el('line', { x1: -16, y1: 0, x2: 16, y2: 0, stroke: OUTLINE, 'stroke-width': 1.6 }, k);
+        R.kite = k;
+        PARTS.kite = [k, R.kiteString];
+        R.skipRope = el('path', { fill: 'none', stroke: '#f59e0b', 'stroke-width': 3, 'stroke-linecap': 'round' }, R.propsFront);
+        PARTS.skipRope = [R.skipRope];
+    }
+
+    // ---------- 足球与篮球（play-football / play-basketball） ----------
+    function makeSportBall(r, fill, stroke, drawSeams) {
+        const root = g(R.propsFront), spin = g(root);
+        el('circle', { r, fill, stroke, 'stroke-width': 2.2 }, spin);
+        drawSeams(spin, r);
+        const sh = shadow(R.shadows, 0, r * 0.95, 4, 0.22);
+        return { root, spin, sh };
+    }
+    function buildBalls() {
+        R.fball = makeSportBall(11, '#fff', OUTLINE, (sp, r) => {
+            el('polygon', { points: '0,-4.5 4.3,-1.4 2.6,3.6 -2.6,3.6 -4.3,-1.4', fill: '#2d3142' }, sp);
+            [[0, -4.5, 0, -r], [4.3, -1.4, r * 0.92, -3.5], [2.6, 3.6, r * 0.65, r * 0.72],
+             [-2.6, 3.6, -r * 0.65, r * 0.72], [-4.3, -1.4, -r * 0.92, -3.5]].forEach(([x1, y1, x2, y2]) =>
+                el('line', { x1, y1, x2, y2, stroke: '#2d3142', 'stroke-width': 1.5 }, sp));
+        });
+        PARTS.fball = [R.fball.root, R.fball.sh];
+        R.bball = makeSportBall(12, '#ea7b29', '#7c320c', (sp, r) => {
+            el('line', { x1: -r, y1: 0, x2: r, y2: 0, stroke: '#7c320c', 'stroke-width': 1.6 }, sp);
+            el('line', { x1: 0, y1: -r, x2: 0, y2: r, stroke: '#7c320c', 'stroke-width': 1.6 }, sp);
+            el('path', { d: `M${(-r * 0.62).toFixed(1)} ${(-r * 0.78).toFixed(1)} Q-3 0 ${(-r * 0.62).toFixed(1)} ${(r * 0.78).toFixed(1)}`,
+                fill: 'none', stroke: '#7c320c', 'stroke-width': 1.5 }, sp);
+            el('path', { d: `M${(r * 0.62).toFixed(1)} ${(-r * 0.78).toFixed(1)} Q3 0 ${(r * 0.62).toFixed(1)} ${(r * 0.78).toFixed(1)}`,
+                fill: 'none', stroke: '#7c320c', 'stroke-width': 1.5 }, sp);
+        });
+        PARTS.bball = [R.bball.root, R.bball.sh];
+    }
+    function placeBall(b, x, y, o = {}) {
+        const s = o.scale || 1;
+        const layer = R[o.layer || 'propsFront'];
+        if (b.root.parentNode !== layer) layer.appendChild(b.root);
+        set(b.root, 'transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(s * (o.sx || 1)).toFixed(3)} ${(s * (o.sy || 1)).toFixed(3)})`);
+        set(b.spin, 'transform', `rotate(${(o.spin || 0).toFixed(0)})`);
+        const gy = o.gy == null ? GROUND : o.gy, h = Math.max(0, gy - y);
+        set(b.sh, 'transform', `translate(${x.toFixed(1)} ${gy.toFixed(1)}) scale(${(s * (1 - Math.min(h / 220, 0.5))).toFixed(3)} 1)`);
+        set(b.sh, 'opacity', ((o.shadow == null ? 1 : o.shadow) * Math.max(0.2, 1 - h / 150)).toFixed(2));
+    }
+
+    // ---------- 篮筐（play-basketball） ----------
+    // 篮板在 propsBack，篮圈与球网在 propsFront，这样球可以穿过球网落下
+    function buildHoop() {
+        const back = g(R.propsBack), front = g(R.propsFront);
+        el('rect', { x: 352, y: 66, width: 7, height: GROUND - 66, rx: 2, fill: '#94a3b8', stroke: OUTLINE, 'stroke-width': 2.5 }, back);
+        el('rect', { x: 342, y: 62, width: 10, height: 50, rx: 2, fill: '#fff', stroke: OUTLINE, 'stroke-width': 2.5 }, back);
+        el('line', { x1: 342, y1: 82, x2: 342, y2: 100, stroke: '#e04b4b', 'stroke-width': 3 }, back);
+        // 球网（白色斜格）+ 橙色篮圈
+        const net = ['M318 104 L323 128', 'M325 104 L328 128', 'M333 104 L333 128', 'M340 104 L337 128',
+            'M320 112 L339 112', 'M322 120 L338 120', 'M323 127 L337 127'];
+        net.forEach(d => el('path', { d, stroke: '#fff', 'stroke-width': 1.8, 'stroke-linecap': 'round', opacity: 0.92 }, front));
+        el('line', { x1: 315, y1: 104, x2: 343, y2: 104, stroke: '#e04b4b', 'stroke-width': 4, 'stroke-linecap': 'round' }, front);
+        PARTS.hoop = [back, front, shadow(R.shadows, 355, 16, 4.5, 0.16)];
+    }
+
+    // ---------- 牙刷（brush-my-teeth） ----------
+    // 刷毛端在原点 (0,0)，刷柄向右下方延伸
+    function buildToothbrush() {
+        const tb = g(R.propsFront), inner = g(tb, { transform: 'rotate(28)' });
+        el('rect', { x: -3, y: -5.5, width: 8, height: 4.5, rx: 1.5, fill: '#fff', stroke: OUTLINE, 'stroke-width': 1.4 }, inner);
+        el('rect', { x: -3, y: -6.5, width: 8, height: 2.2, rx: 1, fill: '#7cc4f5' }, inner);
+        el('rect', { x: -3.5, y: -1.5, width: 32, height: 4.5, rx: 2, fill: '#38bdf8', stroke: OUTLINE, 'stroke-width': 1.8 }, inner);
+        R.toothbrush = tb;
+        PARTS.toothbrush = [tb];
+    }
+
+    // ---------- 特效：速度线 / Zzz / 尘土 / 球的轨迹 / 虚线提示 / 水花 / 音符等 ----------
     function buildFx() {
         R.speedLines = [0, 1, 2].map(() => el('line', { stroke: '#667eea', 'stroke-width': 3, 'stroke-linecap': 'round', opacity: 0 }, R.fx));
         R.zzz = [0, 1, 2].map(i => el('text', { 'font-size': 13 + i * 4, 'font-weight': 700, fill: '#667eea',
@@ -517,8 +839,113 @@ const WordAnimScene = (function () {
         R.trail = [0, 1, 2, 3, 4, 5].map(() => el('circle', { r: 2.2, fill: '#e04b4b', opacity: 0 }, R.fx));
         R.splash = [0, 1, 2, 3].map(() => el('circle', { r: 2.2, fill: '#fff', opacity: 0 }, R.fx));
         R.guide = el('line', { stroke: '#7a80a8', 'stroke-width': 1.5, 'stroke-dasharray': '4 4', opacity: 0, 'stroke-linecap': 'round' }, R.fx);
+        // 捧书时盖在书脊前的那只手（覆盖在 propsFront 之上）
+        R.handFx = el('circle', { r: 5, fill: SKIN, stroke: OUTLINE, 'stroke-width': 2.2, opacity: 0 }, R.fx);
+        // 音符（sing）
+        R.notes = ['♪', '♫', '♪', '♫'].map((ch, i) => el('text', {
+            'font-size': 16 + (i % 2) * 3, 'font-weight': 700, fill: i % 2 ? '#ec4899' : '#667eea',
+            'font-family': '-apple-system, sans-serif', 'text-anchor': 'middle', opacity: 0, text: ch
+        }, R.fx));
+        // 数数弹出的数字 1-5（count）
+        R.numbers = [1, 2, 3, 4, 5].map(n => el('text', {
+            'font-size': 18, 'font-weight': 800, fill: '#667eea', stroke: '#fff', 'stroke-width': 3,
+            'paint-order': 'stroke', 'font-family': '-apple-system, sans-serif', 'text-anchor': 'middle', opacity: 0, text: String(n)
+        }, R.fx));
+        // 拍手迸出的星芒（clap）
+        R.burst = Array.from({ length: 6 }, (_, i) => {
+            const a = i * Math.PI / 3;
+            return el('line', { x1: (10 * Math.cos(a)).toFixed(1), y1: (10 * Math.sin(a)).toFixed(1),
+                x2: (22 * Math.cos(a)).toFixed(1), y2: (22 * Math.sin(a)).toFixed(1),
+                stroke: '#f59e0b', 'stroke-width': 3, 'stroke-linecap': 'round', opacity: 0 }, R.fx);
+        });
+        // 眼泪（cry）
+        R.tears = [0, 1, 2].map(() => el('path', {
+            d: 'M0 -4 Q3.2 0.5 0 4 Q-3.2 0.5 0 -4 Z', fill: '#7cc4f5', stroke: '#4a90d9', 'stroke-width': 1, opacity: 0
+        }, R.fx));
+        // 思考气泡点 + 灵感灯泡（think）
+        R.dots = [3, 4.5, 6].map(r => el('circle', { r, fill: '#fff', stroke: OUTLINE, 'stroke-width': 1.8, opacity: 0 }, R.fx));
+        R.bulb = g(R.fx, { opacity: 0 });
+        el('circle', { cy: -4, r: 9.5, fill: '#ffe066', stroke: OUTLINE, 'stroke-width': 2 }, R.bulb);
+        el('rect', { x: -4, y: 4.5, width: 8, height: 4.5, rx: 1.5, fill: '#cbd5e1', stroke: OUTLINE, 'stroke-width': 1.6 }, R.bulb);
+        for (let i = 0; i < 6; i++) {
+            const a = -Math.PI + i * Math.PI / 5;
+            el('line', { x1: (12.5 * Math.cos(a)).toFixed(1), y1: (-4 + 12.5 * Math.sin(a)).toFixed(1),
+                x2: (16.5 * Math.cos(a)).toFixed(1), y2: (-4 + 16.5 * Math.sin(a)).toFixed(1),
+                stroke: '#f59e0b', 'stroke-width': 2.2, 'stroke-linecap': 'round' }, R.bulb);
+        }
+        // 大笑的 Ha（laugh）
+        R.has = [0, 1, 2].map(i => el('text', {
+            'font-size': 15 + i * 2, 'font-weight': 800, fill: '#f59e0b', stroke: '#fff', 'stroke-width': 3,
+            'paint-order': 'stroke', 'font-family': '-apple-system, sans-serif', 'text-anchor': 'middle', opacity: 0, text: 'Ha'
+        }, R.fx));
+        // 刷牙泡沫（brush-my-teeth）
+        R.foam = [0, 1, 2, 3, 4].map(() => el('circle', { r: 2.5, fill: '#fff', stroke: '#93c5fd', 'stroke-width': 1.2, opacity: 0 }, R.fx));
+        // 闪亮星光（brush-my-teeth / get-up）
+        R.sparks = [0, 1, 2].map(() => el('path', {
+            d: 'M0 -7 L1.8 -1.8 L7 0 L1.8 1.8 L0 7 L-1.8 1.8 L-7 0 L-1.8 -1.8 Z',
+            fill: '#ffd66b', stroke: '#f59e0b', 'stroke-width': 1, opacity: 0
+        }, R.fx));
     }
     const fade = (n, o) => set(n, 'opacity', Math.max(0, o).toFixed(2));
+    const fx1 = (n, x, y, o, s = 1) => {
+        set(n, 'transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(2)})`);
+        fade(n, o);
+    };
+    const easeOutBack = u => { const c = 1.7; const v = u - 1; return 1 + (c + 1) * v * v * v + c * v * v; };
+    function handFxAt(x, y, on) { fx1(R.handFx, x, y, on ? 1 : 0); }
+    function notes(t, x, y) {
+        R.notes.forEach((n, i) => {
+            const ph = (t / 1.6 + i * 0.25) % 1;
+            const nx = x + 12 + ph * 46 + Math.sin(ph * TAU) * 6;
+            const ny = y - ph * 44;
+            fx1(n, nx, ny, Math.sin(ph * Math.PI), 0.8 + 0.3 * Math.sin(ph * Math.PI));
+        });
+    }
+    function burst(t, t0, x, y) {
+        const v = (t - t0) / 0.28;
+        R.burst.forEach(l => fx1(l, x, y, v >= 0 && v <= 1 ? (1 - v) * 0.95 : 0, 0.5 + 0.9 * clamp(v, 0, 1)));
+    }
+    function tears(t, t0, t1, x, y) {
+        R.tears.forEach((d, i) => {
+            const on = t >= t0 && t <= t1;
+            const ph = on ? ((t - t0) / 0.9 + i / 3) % 1 : 0;
+            fx1(d, x + (i - 1) * 4 + ph * 6, y + ph * 44, on ? Math.sin(ph * Math.PI) : 0, 0.85);
+        });
+    }
+    function thinkFx(t, x, y, tDots, tBulb, tEnd) {
+        R.dots.forEach((c, i) => {
+            const on = t >= tDots + i * 0.28 && t < tBulb + 0.15;
+            const u = clamp((t - (tDots + i * 0.28)) / 0.25, 0, 1);
+            fx1(c, x + i * 11, y - i * 10, on ? u * (t < tBulb ? 1 : clamp(1 - (t - tBulb) / 0.15, 0, 1)) : 0, 0.7 + 0.3 * u);
+        });
+        const on = t >= tBulb && t <= tEnd;
+        const u = clamp((t - tBulb) / 0.3, 0, 1), out = clamp((tEnd - t) / 0.25, 0, 1);
+        fx1(R.bulb, x + 28, y - 34, on ? Math.min(u, out) : 0, on ? 0.5 + 0.5 * easeOutBack(u) : 0.5);
+    }
+    function haFx(t, t0, t1, x, y) {
+        const lanes = [-14, 4, 22];
+        R.has.forEach((n, i) => {
+            const on = t >= t0 && t <= t1;
+            const ph = on ? ((t - t0) / 1.15 + i / 3) % 1 : 0;
+            fx1(n, x + 20 + lanes[i] + ph * 34, y - 8 - ph * 36, on ? Math.sin(ph * Math.PI) : 0, 0.8 + 0.35 * Math.sin(ph * Math.PI));
+        });
+    }
+    function foamFx(t, x, y, t0, t1) {
+        R.foam.forEach((c, i) => {
+            const on = t >= t0 && t <= t1;
+            const ph = on ? ((t - t0) / 0.75 + i / 5) % 1 : 0;
+            const ang = (i - 2) * 0.55;
+            fx1(c, x + Math.cos(ang) * (6 + ph * 14), y + Math.sin(ang) * (5 + ph * 10) - ph * 6, on ? Math.sin(ph * Math.PI) * 0.9 : 0, 0.7 + 0.5 * Math.sin(ph * Math.PI));
+        });
+    }
+    function sparkleFx(t, t0, t1, x, y) {
+        const offsets = [[-14, -10], [16, -6], [2, -22]];
+        R.sparks.forEach((s, i) => {
+            const st = t0 + i * 0.12, on = t >= st && t <= t1;
+            const ph = on ? clamp((t - st) / Math.max(0.25, t1 - st), 0, 1) : 0;
+            fx1(s, x + offsets[i][0], y + offsets[i][1], on ? Math.sin(ph * Math.PI) : 0, 0.4 + 0.7 * Math.sin(ph * Math.PI));
+        });
+    }
     // t0 时刻在 (x,y) 扬起一圈尘土
     function dust(t, t0, x, y) {
         const v = (t - t0) / 0.45;
@@ -874,6 +1301,435 @@ const WordAnimScene = (function () {
             const k = Math.sin(t / D * TAU * 20);
             p.lF = [16 * k, 0]; p.lB = [-16 * k, 0];
             setPose(p); setWater(tc); splash(t, 100, 168);
+        } },
+        'read': { dur: 3.6, hold: 0.8, parts: ['char', 'chair', 'book'], frame(t) {
+            // 坐在椅子上捧书阅读，眼神微微扫动，中途翻两页书
+            const p = SIT(244);
+            p.head = 18 + 2.5 * Math.sin(t * 2.4);
+            p.face = t > 2.9 ? 'happy' : 'open';
+            set(R.book, 'transform', 'translate(202 150)');
+            const flips = [[0.9, 1.45], [2.15, 2.7]];
+            let flipU = -1;
+            for (const [a, b] of flips) if (t >= a && t <= b) flipU = (t - a) / (b - a);
+            if (flipU >= 0) {
+                set(R.bookPage, 'd', pagePath(easeInOut(flipU)));
+                fade(R.bookPage, 1);
+            } else {
+                fade(R.bookPage, 0);
+            }
+            setPose(p);
+            let fx = 214, fy = 144;
+            if (flipU >= 0) {
+                const u = easeInOut(flipU);
+                fx = lerp(216, 192, u);
+                fy = 142 - 14 * Math.sin(u * Math.PI);
+            }
+            aimWorld(p, true, fx, fy);
+            aimWorld(p, false, 192, 144);
+            setPose(p);
+            const h = handWorld(p, true);
+            handFxAt(h[0], h[1], true);
+        } },
+        'write': { dur: 3.4, hold: 0.8, parts: ['char', 'desk', 'pencil'], frame(t) {
+            // 伏在书桌前握笔写字，纸上逐行写出三行笔迹
+            const p = STAND(216);
+            p.lean = kf(t, [[0, 6], [0.4, 22], [2.8, 22], [3.2, 6]]);
+            p.head = kf(t, [[0, 4], [0.4, 18], [2.8, 18], [3.2, 0]]);
+            p.face = t > 2.9 ? 'happy' : 'open';
+            const lines = [[0.5, 1.2, 138.6], [1.25, 1.95, 141.0], [2.0, 2.7, 143.4]];
+            lines.forEach(([t0, t1], i) => {
+                const u = clamp((t - t0) / (t1 - t0), 0, 1);
+                set(R.writeLines[i], 'stroke-dashoffset', (100 * (1 - u)).toFixed(1));
+            });
+            let tx = 247, ty = 138.6;
+            if (t < 0.5) {
+                const u = easeInOut(clamp(t / 0.5, 0, 1));
+                tx = lerp(236, 247, u); ty = lerp(128, 138.6, u);
+            } else if (t <= 2.7) {
+                for (let i = 0; i < lines.length; i++) {
+                    const [a, b, ly] = lines[i];
+                    if (t <= b) {
+                        const u = clamp((t - a) / (b - a), 0, 1);
+                        tx = lerp(247, 271, u);
+                        ty = ly + Math.sin(u * TAU * 4) * 1.1;
+                        break;
+                    }
+                    if (i < lines.length - 1 && t < lines[i + 1][0]) {
+                        const u = (t - b) / (lines[i + 1][0] - b);
+                        tx = lerp(271, 247, u);
+                        ty = lerp(ly, lines[i + 1][2], u) - 4 * Math.sin(u * Math.PI);
+                        break;
+                    }
+                }
+            } else {
+                const u = easeInOut(clamp((t - 2.7) / 0.5, 0, 1));
+                tx = lerp(271, 246, u); ty = lerp(143.4, 130, u);
+            }
+            setPose(p);
+            const restU = kf(t, [[0, 0], [0.4, 1], [2.8, 1], [3.2, 0]]);
+            aimWorld(p, true, tx - 7, ty - 12);
+            aimWorld(p, false, 244, 144, restU);
+            setPose(p);
+            set(R.pencil, 'transform', `translate(${tx.toFixed(1)} ${ty.toFixed(1)})`);
+        } },
+        'draw': { dur: 3.6, hold: 0.8, parts: ['char', 'easel', 'brush'], frame(t) {
+            // 站在画架前拿画笔画太阳：先画圆，再一笔笔画 8 条光芒，最后退后欣赏
+            const cx = 276, cy = 116;
+            const cU = clamp((t - 0.4) / 0.9, 0, 1);
+            set(R.sunCircle, 'stroke-dashoffset', (100 * (1 - cU)).toFixed(1));
+            fade(R.sunFill, clamp((t - 1.25) / 0.25, 0, 1));
+            let tx = cx, ty = cy - 10;
+            if (t < 0.4) {
+                const u = easeInOut(t / 0.4);
+                tx = lerp(250, cx, u); ty = lerp(126, cy - 10, u);
+            } else if (t <= 1.3) {
+                const a = -Math.PI / 2 + cU * TAU;
+                tx = cx + 10 * Math.cos(a); ty = cy + 10 * Math.sin(a);
+            } else if (t <= 2.65) {
+                for (let i = 0; i < 8; i++) {
+                    const st = 1.4 + i * 0.15, en = st + 0.12;
+                    const u = clamp((t - st) / (en - st), 0, 1);
+                    set(R.sunRays[i], 'stroke-dashoffset', (100 * (1 - u)).toFixed(1));
+                    if (t >= st && t < st + 0.15) {
+                        const a = i * Math.PI / 4, r = lerp(13.5, 20, u);
+                        tx = cx + r * Math.cos(a); ty = cy + r * Math.sin(a);
+                    }
+                }
+                if (t < 1.4) {
+                    const u = (t - 1.3) / 0.1;
+                    tx = lerp(cx, cx + 13.5, u); ty = lerp(cy - 10, cy, u);
+                }
+            } else {
+                R.sunRays.forEach(r => set(r, 'stroke-dashoffset', 0));
+                const u = easeInOut(clamp((t - 2.65) / 0.65, 0, 1));
+                tx = lerp(cx + 14, 232, u); ty = lerp(cy - 14, 146, u);
+            }
+            const admire = easeInOut(clamp((t - 2.7) / 0.6, 0, 1));
+            const px = lerp(220 + clamp((tx - 266) * 0.35, 0, 11), 202, admire);
+            const p = STAND(px);
+            p.lean = lerp(12, -2, admire);
+            p.head = lerp(-3, -6, admire);
+            p.face = t > 2.75 ? 'happy' : 'open';
+            setPose(p);
+            aimWorld(p, true, tx - 16.5, ty + 6.5, 1 - 0.25 * admire);
+            setPose(p);
+            const h = handWorld(p, true);
+            const bx = admire > 0.01 ? h[0] + 16.5 : tx, by = admire > 0.01 ? h[1] - 6.5 : ty;
+            set(R.brush, 'transform', `translate(${bx.toFixed(1)} ${by.toFixed(1)})`);
+        } },
+        'sing': { dur: 3.2, hold: 0, parts: ['char'], frame(t) {
+            // 眯着眼张嘴唱歌，身体随旋律轻晃，音符从口边飘起（3.2 秒无缝循环）
+            const a = (t / 3.2) * TAU;
+            const p = STAND(168);
+            p.face = 'sing';
+            p.lean = 5 * Math.sin(a * 2);
+            p.head = -8 + 5 * Math.sin(a * 4);
+            p.y = HIP_Y - 2.5 * Math.abs(Math.sin(a * 2));
+            p.aF = [110 + 14 * Math.sin(a * 2), 45 + 12 * Math.cos(a * 2)];
+            p.aB = [34 + 10 * Math.cos(a * 2), 38];
+            p.lF = [5, Math.max(0, 6 * Math.sin(a * 2))];
+            p.lB = [-5, Math.max(0, -6 * Math.sin(a * 2))];
+            setPose(p);
+            notes(t, p.x + 12, p.y - 78);
+        } },
+        'dance': { dur: 3.6, hold: 0.4, parts: ['char'], frame(t) {
+            // 踩节拍摇摆 → 转个 360° 圈 → 再摇摆 → 举手定格亮相
+            const x = 195;
+            const b = Math.sin(t / 0.45 * TAU), b2 = Math.cos(t / 0.45 * TAU);
+            const groove = {
+                ...STAND(x), y: HIP_Y - 4 * Math.abs(b), lean: 8 * b, head: -6 * b2,
+                aF: [75 + 45 * b, 28 + 20 * b2], aB: [75 - 45 * b, 28 - 20 * b2],
+                lF: [14 * b, Math.max(0, 26 * b2)], lB: [-14 * b, Math.max(0, -26 * b2)], face: 'happy'
+            };
+            const finish = { ...STAND(x), y: HIP_Y - 4, lean: -6, head: -8, aF: [152, 12], aB: [142, 16], lF: [18, 28], lB: [-10, 4], face: 'happy' };
+            let p;
+            if (t < 0.25) p = mixPose(STAND(x), groove, easeInOut(t / 0.25));
+            else if (t < 1.35) p = groove;
+            else if (t < 2.05) {
+                const u = (t - 1.35) / 0.7;
+                p = { ...STAND(x), y: HIP_Y - 10 * Math.sin(u * Math.PI), aF: [132, 20], aB: [-122, 20], lF: [10, 20], lB: [-8, 12], face: 'happy' };
+                const c = Math.cos(u * TAU);
+                p.sx = (c >= 0 ? 1 : -1) * Math.max(0.08, Math.abs(c));
+            } else if (t < 2.8) p = groove;
+            else if (t < 3.25) p = mixPose(groove, finish, easeOut(clamp((t - 2.8) / 0.28, 0, 1)));
+            else p = mixPose(finish, { ...STAND(x), face: 'happy' }, easeInOut(clamp((t - 3.25) / 0.35, 0, 1)));
+            setPose(p);
+        } },
+        'count': { dur: 3.6, hold: 0.8, parts: ['char', 'fingers'], frame(t) {
+            // 抬起手掌，一根根竖起 5 根手指，头顶同步弹出 1 2 3 4 5
+            show(R.handF, false);
+            const raise = easeInOut(clamp(t / 0.45, 0, 1));
+            const p = STAND(186);
+            p.aF = [lerp(10, 130, raise), lerp(8, 34, raise)];
+            p.aB = [-10, 12];
+            const t0 = 0.55, step = 0.48;
+            let nod = 0;
+            for (let i = 0; i < 5; i++) {
+                const u = clamp((t - (t0 + i * step)) / 0.22, 0, 1);
+                if (u > 0 && u < 1) nod = Math.sin(u * Math.PI);
+            }
+            p.head = -6 * raise + 5 * nod;
+            p.face = t > t0 + 4 * step + 0.2 ? 'happy' : 'open';
+            setPose(p);
+            const h = handWorld(p, true);
+            FINGERS.forEach(([deg], i) => {
+                const u = clamp((t - (t0 + i * step)) / 0.24, 0, 1);
+                const sy = u > 0 ? clamp(0.15 + 0.85 * easeOutBack(u), 0.15, 1.15) : 0.15;
+                set(R.fingerNodes[i], 'transform', `rotate(${deg}) scale(1 ${sy.toFixed(2)})`);
+                const nx = h[0] - 32 + i * 18, ny = h[1] - 34 - Math.sin(i / 4 * Math.PI) * 10;
+                fx1(R.numbers[i], nx, ny - (1 - u) * 8, u > 0 ? Math.min(1, u * 2) : 0, u > 0 ? 0.4 + 0.6 * easeOutBack(u) : 0.4);
+            });
+        } },
+        'clap': { dur: 3.0, hold: 0.6, parts: ['char'], frame(t) {
+            // 双手张开再合拢鼓掌 4 下，每次拍响在掌间迸出星芒
+            const p = STAND(186);
+            p.face = 'happy';
+            const start = 0.4, period = 0.55, count = 4;
+            let openAmt = 1, activeBurst = -1;
+            if (t >= start && t < start + period * count) {
+                const idx = Math.floor((t - start) / period);
+                const ph = ((t - start) % period) / period;
+                openAmt = ph < 0.35 ? 1 - easeIn(ph / 0.35) : easeOut((ph - 0.35) / 0.65);
+                activeBurst = start + idx * period + 0.35 * period;
+            }
+            const u = kf(t, [[0, 0], [0.35, 1], [start + period * count, 1], [2.95, 0]]);
+            p.head = -4 + 6 * (1 - openAmt) * u;
+            p.y = HIP_Y - 2 * (1 - openAmt) * u;
+            setPose(p);
+            const fx = lerp(28, 39, openAmt), fy = lerp(-36, -54, openAmt);
+            const bx = lerp(28, 17, openAmt), by = lerp(-36, -20, openAmt);
+            aim(p, true, fx, fy, u);
+            aim(p, false, bx, by, u);
+            setPose(p);
+            if (activeBurst > 0) burst(t, activeBurst, p.x + 28, p.y - 36);
+        } },
+        'nod': { dur: 2.2, hold: 0.6, parts: ['char'], frame(t) {
+            // 清晰地点两下头，身体轻微呼应
+            const p = STAND(195);
+            p.head = kf(t, [[0, -2], [0.22, -5], [0.58, 27], [0.94, -5], [1.3, 27], [1.68, -2], [2.2, 0]]);
+            p.lean = p.head * 0.12;
+            p.aF = [14, 16]; p.aB = [-8, 12];
+            p.face = 'happy';
+            setPose(p);
+        } },
+        'laugh': { dur: 3.0, hold: 0.6, parts: ['char'], frame(t) {
+            // 仰头捧腹大笑，肩膀发抖，口边飘出 Ha
+            const p = STAND(184);
+            const on = kf(t, [[0, 0], [0.28, 1], [2.55, 1], [2.95, 0]]);
+            const shake = Math.sin(t * 18) * on;
+            p.lean = -7 * on + 2.5 * shake;
+            p.head = -15 * on + 4.5 * shake;
+            p.y = HIP_Y + 2 * Math.abs(shake);
+            p.face = on > 0.35 ? 'laugh' : 'happy';
+            setPose(p);
+            aim(p, true, 13, -15, on);
+            aim(p, false, 6, -17, on);
+            setPose(p);
+            haFx(t, 0.32, 2.55, p.x + 12, p.y - 80);
+        } },
+        'cry': { dur: 3.4, hold: 0.6, parts: ['char'], frame(t) {
+            // 低头抽泣，眼泪往下掉，中途抬起手揉眼擦泪
+            const p = STAND(192);
+            const sob = Math.sin(t * 8);
+            p.lean = 8 + 1.5 * sob;
+            p.head = 15 + 2.5 * sob;
+            p.y = HIP_Y + 1.2 * Math.abs(sob);
+            p.face = 'cry';
+            setPose(p);
+            const wipe = kf(t, [[1.15, 0], [1.45, 1], [2.35, 1], [2.7, 0]]);
+            const rub = 2.8 * Math.sin((t - 1.45) * 16) * wipe;
+            aim(p, true, 12 + rub, -63 + rub * 0.5, wipe);
+            setPose(p);
+            const eye = headWorld(p, 11, -13);
+            tears(t, 0.35, 2.9, eye[0], eye[1]);
+        } },
+        'think': { dur: 3.4, hold: 0.8, parts: ['char'], frame(t) {
+            // 单手托下巴思考，头顶冒出思考点，灵光一现弹出灯泡
+            const p = STAND(182);
+            const idea = t >= 2.2;
+            const chinU = kf(t, [[0, 0], [0.4, 1], [2.05, 1], [2.28, 0]]);
+            p.lean = idea ? -3 : 3;
+            p.head = idea ? kf(t, [[2.2, -10], [2.6, -6], [3.2, 0]]) : -5 + 2.5 * Math.sin(t * 2.6);
+            p.face = idea ? 'happy' : 'think';
+            if (idea) {
+                const pop = kf(t, [[2.2, 0], [2.45, 1], [2.85, 1], [3.3, 0]]);
+                p.aF = [lerp(10, 122, pop), lerp(8, 22, pop)];
+            }
+            setPose(p);
+            if (!idea) {
+                aim(p, true, 10, -56, chinU);
+                aim(p, false, 14, -30, chinU);
+                setPose(p);
+            }
+            thinkFx(t, p.x + 22, p.y - 84, 0.45, 2.2, 3.3);
+        } },
+        'skip': { dur: 2.8, hold: 0, parts: ['char', 'skipRope'], frame(t) {
+            // 原地跳绳（2.8 秒跳 4 下、无缝循环），绳子绕过头顶再从脚底甩过
+            const ph = (t / 0.7) % 1, a = ph * TAU;
+            const lift = Math.pow(Math.max(0, Math.cos(a)), 1.6) * 26;
+            const tuck = Math.pow(Math.max(0, Math.cos(a)), 1.4);
+            const p = STAND(200);
+            p.y = HIP_Y - lift;
+            p.head = -3 * Math.cos(a);
+            p.face = 'happy';
+            p.lF = [14 * tuck, 36 * tuck];
+            p.lB = [10 * tuck, 36 * tuck];
+            const wob = 6 * Math.sin(a);
+            p.aF = [42 + wob, 22];
+            p.aB = [-48 - wob, 22];
+            setPose(p);
+            const hF = handWorld(p, true), hB = handWorld(p, false);
+            const mx = (hF[0] + hB[0]) / 2, my = (hF[1] + hB[1]) / 2;
+            const cx = mx + 24 * Math.sin(a), cy = my + (Math.cos(a) < 0 ? 176 : 150) * Math.cos(a);
+            const layer = Math.sin(a) >= 0 ? R.propsFront : R.propsBack;
+            if (R.skipRope.parentNode !== layer) layer.appendChild(R.skipRope);
+            set(R.skipRope, 'd', `M${hB[0].toFixed(1)} ${hB[1].toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${hF[0].toFixed(1)} ${hF[1].toFixed(1)}`);
+            dust(ph * 0.7, 0.22, p.x, GROUND - 2);
+        } },
+        'ride-a-bike': { dur: 2.0, hold: 0, parts: ['char', 'bike'], frame(t) {
+            // 双手扶车把、双脚踩踏板，车轮和地面同步滚动（2 秒无缝循环）
+            const bx = 162;
+            const pedals = setBike(t, bx);
+            const p = { ...STAND(bx + 18), y: 142 + 1.2 * Math.sin(t * TAU * 2), lean: 22, head: -14, face: 'happy', shadow: 0 };
+            setPose(p);
+            aimWorld(p, true, bx + 50, 124);
+            aimWorld(p, false, bx + 53, 124);
+            aimLegWorld(p, true, pedals[0][0], pedals[0][1] - 2);
+            aimLegWorld(p, false, pedals[1][0], pedals[1][1] - 2);
+            setPose(p);
+            scroll(200, t);
+            speedLines(t, bx - 6, 124);
+        } },
+        'fly-a-kite': { dur: 3.2, hold: 0, parts: ['char', 'kite'], frame(t) {
+            // 小跑着抬头放风筝，线随风微垂，风筝在高空起伏摇摆（3.2 秒无缝循环）
+            const a = (t / 3.2) * TAU;
+            const p = STAND(125);
+            gait(p, t, 0.8, 22, 34, 18, 14, 3);
+            p.lean = 10;
+            p.head = -18 + 3 * Math.sin(a * 2);
+            p.face = 'happy';
+            p.aF = [122 + 8 * Math.sin(a * 2), 16];
+            setPose(p);
+            const h = handWorld(p, true);
+            const kx = 304 + 14 * Math.sin(a), ky = 58 + 10 * Math.sin(a * 2);
+            const rotK = 14 + 6 * Math.cos(a * 2);
+            set(R.kite, 'transform', `translate(${kx.toFixed(1)} ${ky.toFixed(1)}) rotate(${rotK.toFixed(1)})`);
+            const qx = (h[0] + kx) / 2 + 10, qy = (h[1] + ky) / 2 + 24;
+            set(R.kiteString, 'd', `M${h[0].toFixed(1)} ${h[1].toFixed(1)} Q${qx.toFixed(1)} ${qy.toFixed(1)} ${kx.toFixed(1)} ${ky.toFixed(1)}`);
+            scroll(125, t);
+        } },
+        'play-football': { dur: 3.2, hold: 0.8, parts: ['char', 'fball'], frame(t) {
+            // 助跑 → 蓄力摆腿 → 狠狠踢中足球，球高高飞出落地再弹起滚远
+            const TC = 1.22, by = GROUND - 11;
+            let p;
+            if (t < 0.75) {
+                p = STAND(lerp(112, 204, t / 0.75));
+                gait(p, t, 0.36, 36, 62, 42, 54, 5);
+                p.lean = 14;
+            } else {
+                const PLANT = { ...STAND(204), lean: 6, aF: [24, 24], aB: [-20, 20], lF: [-10, 20], lB: [10, 6] };
+                const WIND = { ...STAND(204), lean: -6, aF: [38, 28], aB: [-34, 24], lF: [-48, 54], lB: [12, 8], head: 6 };
+                const HIT = { ...STAND(206), lean: 10, aF: [-22, 26], aB: [36, 24], lF: [34, 6], lB: [-10, 6], head: 4, face: 'effort' };
+                const FOLLOW = { ...STAND(208), lean: 6, aF: [-32, 24], aB: [44, 22], lF: [58, 10], lB: [-12, 6], head: -6, face: 'happy' };
+                const DONE = { ...STAND(208), face: 'happy' };
+                p = poseAt(t, [[0.75, PLANT], [1.05, WIND], [TC, HIT], [1.46, FOLLOW], [2.1, DONE], [3.2, DONE]]);
+            }
+            setPose(p);
+            if (t < TC) {
+                placeBall(R.fball, 238, by);
+            } else {
+                const dt = t - TC;
+                let pos;
+                if (dt < 0.65) pos = fly(238, by, 346, by, 66, dt / 0.65);
+                else if (dt < 1.0) pos = fly(346, by, 386, by, 22, (dt - 0.65) / 0.35);
+                else pos = [lerp(386, 438, clamp((dt - 1.0) / 0.55, 0, 1)), by];
+                placeBall(R.fball, pos[0], pos[1], { spin: dt * 820 });
+                dust(t, TC + 0.65, 346, GROUND - 2);
+            }
+        } },
+        'play-basketball': { dur: 3.6, hold: 0.8, parts: ['char', 'bball', 'hoop'], frame(t) {
+            // 原地拍球 3 下 → 下蹲蓄力跳投 → 篮球划出高抛物线空心入网
+            const x = 178, TR = 1.9, gy = GROUND - 12;
+            const CROUCH = { ...STAND(x), y: 166, lean: 14, lF: [24, 48], lB: [16, 44], aF: [42, 46], aB: [36, 48], head: -8 };
+            const JUMP = { ...STAND(x), y: 126, lean: 4, lF: [-6, 16], lB: [-12, 20], aF: [148, 12], aB: [140, 18], head: -14, face: 'effort' };
+            const LAND = { ...STAND(x), head: -10, face: 'happy' };
+            let p;
+            if (t < 1.5) {
+                const ph = (t % 0.5) / 0.5, s = ph < 0.5 ? ph * 2 : (1 - ph) * 2;
+                const by = 136 + (gy - 136) * s * s;
+                p = STAND(x);
+                p.y = HIP_Y + 4 * s;
+                p.lean = 8;
+                p.head = 8;
+                setPose(p);
+                aimWorld(p, true, x + 28, Math.min(by - 12, 162));
+                setPose(p);
+                placeBall(R.bball, x + 28, by, { spin: t * 240, sy: by > gy - 3 ? 0.85 : 1 });
+                return;
+            }
+            const keys = [[1.5, STAND(x)], [1.7, CROUCH], [TR, JUMP], [2.25, LAND], [3.6, LAND]];
+            p = poseAt(t, keys);
+            setPose(p);
+            if (t < TR) {
+                const h = handWorld(p, true);
+                placeBall(R.bball, h[0] + 6, h[1] - 8, { shadow: 0.3 });
+            } else {
+                const h0 = handWorld(poseAt(TR, keys), true), r0 = [h0[0] + 6, h0[1] - 8];
+                const dt = t - TR;
+                if (dt < 0.62) {
+                    const pos = fly(r0[0], r0[1], 329, 102, 54, dt / 0.62);
+                    placeBall(R.bball, pos[0], pos[1], { spin: -dt * 540, layer: 'propsFront' });
+                } else if (dt < 0.94) {
+                    const v = (dt - 0.62) / 0.32;
+                    placeBall(R.bball, 329, lerp(102, gy, easeIn(v)), { spin: -dt * 300, layer: 'propsBack' });
+                } else if (dt < 1.28) {
+                    const v = (dt - 0.94) / 0.34;
+                    placeBall(R.bball, 329, gy - 4 * 26 * v * (1 - v), { layer: 'propsFront' });
+                } else {
+                    const v = clamp((dt - 1.28) / 0.28, 0, 1);
+                    placeBall(R.bball, 329, gy - 4 * 10 * v * (1 - v), { layer: 'propsFront' });
+                }
+                dust(t, TR + 0.94, 329, GROUND - 2);
+            }
+        } },
+        'get-up': { dur: 3.4, hold: 0.8, parts: ['char', 'bed', 'blanket'], frame(t) {
+            // 躺在床上醒来 → 掀开被子坐起 → 站起身举起双臂伸大懒腰
+            const LIE = { ...STAND(190), y: 191, rot: -90, face: 'closed' };
+            const WAKE = { ...LIE, face: 'open' };
+            const SIT_BED = { ...STAND(190), y: 196, rot: 0, lean: 6, lF: [90, 4], lB: [82, 8], aF: [28, 22], aB: [-20, 12], face: 'open' };
+            const RISE = { ...STAND(190), y: 174, lean: 24, lF: [36, 46], lB: [24, 42], aF: [36, 20], aB: [20, 20], face: 'open' };
+            const STRETCH = { ...STAND(190), lean: -6, head: -12, aF: [168, 8], aB: [158, 12], face: 'happy' };
+            const DONE = { ...STAND(190), face: 'happy' };
+            const p = poseAt(t, [[0, LIE], [0.42, WAKE], [1.15, SIT_BED], [1.65, RISE], [2.1, STAND(190)], [2.68, STRETCH], [3.2, DONE], [3.4, DONE]]);
+            setPose(p);
+            fade(R.blanket, 1 - easeInOut(clamp((t - 0.45) / 0.48, 0, 1)));
+            sparkleFx(t, 2.35, 3.35, 190, 74);
+        } },
+        'brush-my-teeth': { dur: 3.4, hold: 0.8, parts: ['char', 'toothbrush'], frame(t) {
+            // 拿起牙刷来回刷牙，嘴边鼓腮起泡泡，刷完露出闪亮笑容
+            const p = STAND(186);
+            const brushing = t >= 0.45 && t <= 2.55;
+            p.face = brushing ? 'brush' : (t > 2.55 ? 'happy' : 'open');
+            p.head = brushing ? 3 * Math.sin((t - 0.45) * 12) : 0;
+            setPose(p);
+            const m = headWorld(p, 7, -8.5);
+            const rest = [p.x + 26, p.y - 16];
+            let tx, ty;
+            if (t < 0.45) {
+                const u = easeInOut(t / 0.45);
+                tx = lerp(rest[0], m[0], u); ty = lerp(rest[1], m[1], u);
+            } else if (t <= 2.55) {
+                tx = m[0] + 4.5 * Math.sin((t - 0.45) * 24);
+                ty = m[1] + 1.2 * Math.cos((t - 0.45) * 24);
+            } else {
+                const u = easeInOut(clamp((t - 2.55) / 0.45, 0, 1));
+                tx = lerp(m[0], rest[0], u); ty = lerp(m[1], rest[1], u);
+            }
+            aimWorld(p, true, tx + 14.5, ty + 8.9);
+            setPose(p);
+            set(R.toothbrush, 'transform', `translate(${tx.toFixed(1)} ${ty.toFixed(1)})`);
+            foamFx(t, m[0] + 3, m[1] + 2, 0.55, 2.55);
+            sparkleFx(t, 2.7, 3.4, m[0] + 4, m[1] - 4);
         } }
     };
 
@@ -885,14 +1741,23 @@ const WordAnimScene = (function () {
 
     function resetDynamic() {
         scroll(0, 0);
-        [R.guide, ...R.zzz, ...R.speedLines, ...R.dust, ...R.trail, ...R.splash].forEach(n => fade(n, 0));
+        [R.guide, R.handFx, R.bulb, R.bookPage, R.sunFill,
+            ...R.zzz, ...R.speedLines, ...R.dust, ...R.trail, ...R.splash,
+            ...R.notes, ...R.numbers, ...R.burst, ...R.tears, ...R.dots, ...R.has, ...R.foam, ...R.sparks
+        ].forEach(n => fade(n, 0));
+        show(R.handF, true);
         set(R.mouth, 'ry', 2.6);
         fade(R.blanket, 0);
         set(R.rope, 'd', '');
-        set(R.apple, 'transform', 'translate(-999 -999)');
-        set(R.cup, 'transform', 'translate(-999 -999)');
-        R.ball.setAttribute('transform', 'translate(-999 -999)');
-        fade(R.ballShadow, 0);
+        set(R.kiteString, 'd', '');
+        set(R.skipRope, 'd', '');
+        if (R.skipRope.parentNode !== R.propsFront) R.propsFront.appendChild(R.skipRope);
+        R.writeLines.forEach(l => set(l, 'stroke-dashoffset', 100));
+        set(R.sunCircle, 'stroke-dashoffset', 100);
+        R.sunRays.forEach(r => set(r, 'stroke-dashoffset', 100));
+        [R.apple, R.cup, R.ball, R.pencil, R.brush, R.toothbrush, R.book, R.kite, R.fball.root, R.bball.root]
+            .forEach(n => set(n, 'transform', 'translate(-999 -999)'));
+        [R.ballShadow, R.fball.sh, R.bball.sh].forEach(n => fade(n, 0));
         boxAt(0); box2At(0); setDoor(0); setCrate(262);
     }
     function prepare(id) {
@@ -952,7 +1817,8 @@ const WordAnimScene = (function () {
 
 const WordAnimations = {
     data: WORD_ANIMATION_DATA,
-    state: { cat: 'prep', currentId: null },
+    CAT_LABEL: { prep: '介词', verb: '动作' },
+    state: { cat: 'prep', currentId: null, query: '' },
     audioEl: null,
     _tabsBound: false,
     _gridBound: false,
@@ -964,6 +1830,7 @@ const WordAnimations = {
         this.bindTabs();
         this.selectCategory('prep', { silent: true });
         this.bindSpeak();
+        this.bindSearch();
     },
 
     hideWordScreens() {
@@ -991,23 +1858,169 @@ const WordAnimations = {
         }
     },
 
+    bindSearch() {
+        const input = document.getElementById('animSearch');
+        const box = document.getElementById('animSearchBox');
+        const clear = document.getElementById('animSearchClear');
+        if (!input || input.dataset.bound) return;
+        input.dataset.bound = '1';
+        input.addEventListener('input', () => {
+            this.state.query = input.value.trim();
+            if (box) box.classList.toggle('has-query', !!this.state.query);
+            this.renderGrid();
+        });
+        input.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                const first = this.searchAll(this.state.query)[0];
+                if (first) this.selectWord(first.item.id);
+            } else if (e.key === 'Escape') {
+                this.clearSearch();
+            }
+        });
+        if (clear) clear.addEventListener('click', () => {
+            this.clearSearch();
+            input.focus();
+        });
+    },
+
+    clearSearch() {
+        const input = document.getElementById('animSearch');
+        const box = document.getElementById('animSearchBox');
+        this.state.query = '';
+        if (input) input.value = '';
+        if (box) box.classList.remove('has-query');
+        this.renderGrid();
+    },
+
     items(cat) {
         return this.data[cat || this.state.cat] || [];
     },
 
+    // 在所有分类里找词（搜索结果可能来自另一个分类），返回 { item, cat }
+    findEntry(id) {
+        for (const cat of Object.keys(this.data)) {
+            const item = this.data[cat].find(entry => entry.id === id);
+            if (item) return { item, cat };
+        }
+        return null;
+    },
+
+    findItem(id) {
+        const entry = this.findEntry(id);
+        return entry ? entry.item : null;
+    },
+
     currentItem() {
-        return this.items().find(item => item.id === this.state.currentId) || null;
+        return this.findItem(this.state.currentId);
+    },
+
+    // 切换当前分类：更新标签高亮和舞台上的 data-cat
+    setCategory(cat) {
+        this.state.cat = cat;
+        const stage = document.getElementById('animStage');
+        if (stage) stage.dataset.cat = cat;
+        document.querySelectorAll('.anim-tab').forEach(tab => {
+            tab.classList.toggle('active', tab.dataset.cat === cat);
+        });
+    },
+
+    // ---------- 搜索 ----------
+    normalize(s) {
+        return String(s).toLowerCase().replace(/[\s\-'’…]/g, '');
+    },
+    // 编辑距离，超过 cap 就提前返回（够用了，词库很小）。相邻两个字母打反只算一个错
+    levenshtein(a, b, cap) {
+        if (Math.abs(a.length - b.length) > cap) return cap + 1;
+        let prev2 = null;
+        let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+        for (let i = 1; i <= a.length; i++) {
+            const cur = [i];
+            let best = i;
+            for (let j = 1; j <= b.length; j++) {
+                const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+                cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+                if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+                    cur[j] = Math.min(cur[j], prev2[j - 2] + 1);
+                }
+                if (cur[j] < best) best = cur[j];
+            }
+            if (best > cap) return cap + 1;
+            prev2 = prev;
+            prev = cur;
+        }
+        return prev[b.length];
+    },
+    isSubsequence(q, s) {
+        let i = 0;
+        for (let j = 0; i < q.length && j < s.length; j++) if (q[i] === s[j]) i++;
+        return i === q.length;
+    },
+    // 给一个词打分：<0 表示不匹配，分数越高越靠前。
+    // 由严到松：完全相同 → 开头 → 包含（英文忽略空格/连字符）→ 字母按顺序出现（漏字母）→ 编辑距离（打错字母）
+    matchScore(item, q) {
+        const nq = this.normalize(q), nen = this.normalize(item.en), nzh = this.normalize(item.zh);
+        const kws = (item.kw || []).map(k => this.normalize(k));
+        if (!nq) return -1;
+        if (nen === nq || nzh === nq) return 100;
+        if (nen.startsWith(nq)) return 92;
+        if (nzh.startsWith(nq)) return 90;
+        if (nen.includes(nq)) return 82;
+        if (nzh.includes(nq) || kws.some(k => k.includes(nq))) return 80;
+        if (nq.length < 3) return -1;             // 一两个字母不做模糊匹配，免得结果满天飞
+        if (this.isSubsequence(nq, nen)) return 60;
+        const d = this.levenshtein(nq, nen, 2);
+        if (d === 1) return 50;
+        if (d === 2 && nq.length >= 5) return 40;
+        return -1;
+    },
+    searchAll(q) {
+        const out = [];
+        for (const cat of Object.keys(this.data)) {
+            this.data[cat].forEach((item, i) => {
+                const score = this.matchScore(item, q);
+                if (score >= 0) out.push({ item, cat, score, i });
+            });
+        }
+        const cur = this.state.cat;
+        out.sort((a, b) => b.score - a.score || (a.cat === b.cat ? a.i - b.i : (a.cat === cur ? -1 : 1)));
+        return out;
+    },
+    // 把英文里被匹配到的字母标出来（只对「包含」这类匹配有效，模糊匹配不高亮）
+    highlightEn(en, nq) {
+        const chars = [...en];
+        const keep = chars.map(c => !/[\s\-'’…]/.test(c));
+        const nen = chars.filter((_, i) => keep[i]).join('').toLowerCase();
+        const at = nen.indexOf(nq);
+        let html = '', k = 0, open = false;
+        chars.forEach((ch, i) => {
+            if (!keep[i]) {
+                if (open) { html += '</mark>'; open = false; }
+                html += this.escapeHtml(ch);
+                return;
+            }
+            const hit = at >= 0 && k >= at && k < at + nq.length;
+            if (hit && !open) { html += '<mark>'; open = true; }
+            if (!hit && open) { html += '</mark>'; open = false; }
+            html += this.escapeHtml(ch);
+            k++;
+        });
+        return open ? html + '</mark>' : html;
+    },
+    cardHtml(item, tag) {
+        const nq = tag && this.state.query ? this.normalize(this.state.query) : '';
+        const en = tag ? this.highlightEn(item.en, nq) : this.escapeHtml(item.en);
+        return `
+            <button class="anim-word-card${item.id === this.state.currentId ? ' active' : ''}" data-id="${this.escapeAttr(item.id)}">
+                <span class="anim-card-top"><span class="anim-card-en">${en}</span>${tag ? `<span class="anim-card-tag">${tag}</span>` : ''}</span>
+                <span class="anim-card-zh">${this.escapeHtml(item.zh)}</span>
+            </button>
+        `;
     },
 
     selectCategory(cat, opts = {}) {
         const list = this.data[cat] ? cat : 'prep';
-        this.state.cat = list;
-        const stage = document.getElementById('animStage');
-        if (stage) stage.dataset.cat = list;
-        document.querySelectorAll('.anim-tab').forEach(tab => {
-            tab.classList.toggle('active', tab.dataset.cat === list);
-        });
-        this.renderGrid();
+        this.setCategory(list);
+        this.clearSearch();
         const first = this.items()[0];
         if (first) this.selectWord(first.id, { playSound: !opts.silent });
     },
@@ -1015,12 +2028,20 @@ const WordAnimations = {
     renderGrid() {
         const grid = document.getElementById('animWordGrid');
         if (!grid) return;
-        grid.innerHTML = this.items().map(item => `
-            <button class="anim-word-card${item.id === this.state.currentId ? ' active' : ''}" data-id="${this.escapeAttr(item.id)}">
-                <span class="anim-card-en">${this.escapeHtml(item.en)}</span>
-                <span class="anim-card-zh">${this.escapeHtml(item.zh)}</span>
-            </button>
-        `).join('');
+        const q = this.state.query;
+        let cards, summary = '';
+        if (!q) {
+            cards = this.items().map(item => this.cardHtml(item)).join('');
+        } else {
+            const found = this.searchAll(q);
+            cards = found.length
+                ? found.map(r => this.cardHtml(r.item, this.CAT_LABEL[r.cat])).join('')
+                : `<div class="anim-empty">没有找到「${this.escapeHtml(q)}」<br>试试少打几个字母，或者换个说法</div>`;
+            summary = found.length ? `找到 ${found.length} 个` : '';
+        }
+        grid.innerHTML = cards;
+        const s = document.getElementById('animSearchSummary');
+        if (s) s.textContent = summary;
         if (!this._gridBound) {
             this._gridBound = true;
             grid.addEventListener('click', e => {
@@ -1040,9 +2061,12 @@ const WordAnimations = {
     },
 
     selectWord(id, opts = {}) {
-        const item = this.items().find(entry => entry.id === id);
-        if (!item) return;
+        const entry = this.findEntry(id);
+        if (!entry) return;
+        const item = entry.item;
         this.state.currentId = item.id;
+        // 词可能来自另一个分类的搜索结果：让标签跟着切过去，这样清空搜索后列表里就是它所在的那一列
+        this.setCategory(entry.cat);
         const wordEl = document.getElementById('animWord');
         const zhEl = document.getElementById('animZh');
         const stage = document.getElementById('animStage');
