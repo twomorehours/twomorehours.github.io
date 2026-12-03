@@ -7,7 +7,7 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <link rel="stylesheet" href="css/styles.css?v=9">
+    <link rel="stylesheet" href="css/styles.css?v=10">
 </head>
 <body>
     <div class="game-container">
@@ -105,71 +105,7 @@
                     </div>
 
                     <div class="anim-scene" id="animScene">
-                        <div class="scene-floor"></div>
-
-                        <!-- 位置介词道具：带腿的箱子和球 -->
-                        <div class="crate crate-left" id="animCrateA">
-                            <div class="crate-box"></div>
-                            <div class="crate-opening"></div>
-                            <div class="crate-front"></div>
-                            <div class="crate-leg left"></div>
-                            <div class="crate-leg right"></div>
-                        </div>
-                        <div class="crate crate-right" id="animCrateB">
-                            <div class="crate-box"></div>
-                            <div class="crate-opening"></div>
-                            <div class="crate-front"></div>
-                            <div class="crate-leg left"></div>
-                            <div class="crate-leg right"></div>
-                        </div>
-                        <div class="prep-ball" id="animBall"></div>
-                        <div class="crate-cover" id="animCrateCover"></div>
-
-                        <!-- 动作道具：小人 + 箱子/门/苹果/杯子/椅子/水/球 -->
-                        <div class="char" id="animChar">
-                            <svg viewBox="0 0 120 170" aria-hidden="true">
-                                <g class="char-body">
-                                    <circle class="char-head" cx="60" cy="30" r="16"></circle>
-                                    <circle class="char-eye" cx="54" cy="28" r="2.2"></circle>
-                                    <circle class="char-eye" cx="66" cy="28" r="2.2"></circle>
-                                    <rect class="char-torso" x="49" y="46" width="22" height="48" rx="9"></rect>
-                                    <g class="char-arm char-arm-l">
-                                        <line x1="52" y1="60" x2="30" y2="88"></line>
-                                        <circle cx="30" cy="88" r="5"></circle>
-                                    </g>
-                                    <g class="char-arm char-arm-r">
-                                        <line x1="68" y1="60" x2="90" y2="88"></line>
-                                        <circle cx="90" cy="88" r="5"></circle>
-                                    </g>
-                                    <g class="char-leg char-leg-l">
-                                        <line x1="55" y1="93" x2="46" y2="140"></line>
-                                        <ellipse cx="44" cy="143" rx="8" ry="4"></ellipse>
-                                    </g>
-                                    <g class="char-leg char-leg-r">
-                                        <line x1="65" y1="93" x2="74" y2="140"></line>
-                                        <ellipse cx="76" cy="143" rx="8" ry="4"></ellipse>
-                                    </g>
-                                </g>
-                            </svg>
-                        </div>
-
-                        <div class="verb-crate" id="animVerbCrate">
-                            <div class="crate-box"></div>
-                            <div class="crate-opening"></div>
-                            <div class="crate-front"></div>
-                        </div>
-                        <div class="prop prop-door" id="animDoor">
-                            <div class="door-frame"></div>
-                            <div class="door-panel"></div>
-                            <div class="door-handle"></div>
-                        </div>
-                        <div class="prop prop-apple" id="animApple">🍎</div>
-                        <div class="prop prop-cup" id="animCup">🥤</div>
-                        <div class="prop prop-chair" id="animChair">🪑</div>
-                        <div class="prop prop-water" id="animWater"><span></span><span></span></div>
-                        <div class="prop prop-zzz" id="animZzz">💤</div>
-                        <div class="prop prop-ball" id="animVerbBall"></div>
-                        <div class="prop prop-lines" id="animLines"><span></span><span></span><span></span></div>
+                        <svg id="animSvg" aria-hidden="true"></svg>
                     </div>
 
                     <div class="anim-controls">
@@ -267,7 +203,7 @@
     <script src="js/games-collection.js"></script>
     <script src="js/games/word-data.js?v=2"></script>
     <script src="js/games/word-game.js?v=3"></script>
-    <script src="js/games/word-animations.js?v=1"></script>
+    <script src="js/games/word-animations.js?v=2"></script>
 
     <!-- 页面加载时初始化游戏合集 -->
     <script>
