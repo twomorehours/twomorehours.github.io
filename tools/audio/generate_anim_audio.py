@@ -39,6 +39,15 @@ WORDS = [
     ('between', 'between'),
     ('over', 'over'),
     ('near', 'near'),
+    # 介词（第二批）
+    ('across', 'across'),
+    ('through', 'through'),
+    ('along', 'along'),
+    ('around', 'around'),
+    ('past', 'past'),
+    ('towards', 'towards'),
+    ('left', 'left'),
+    ('right', 'right'),
     # 常用动作
     ('push', 'push'),
     ('pull', 'pull'),

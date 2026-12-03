@@ -10,7 +10,15 @@ const WORD_ANIMATION_DATA = {
         { id: 'next-to', en: 'next to', zh: '在……旁边', kw: ['身边'] },
         { id: 'between', en: 'between', zh: '在……之间', kw: ['中间'] },
         { id: 'over', en: 'over', zh: '在……上方', kw: ['上面', '正上方'] },
-        { id: 'near', en: 'near', zh: '在……附近', kw: ['靠近', '不远处'] }
+        { id: 'near', en: 'near', zh: '在……附近', kw: ['靠近', '不远处'] },
+        { id: 'across', en: 'across', zh: '穿过', kw: ['横穿', '横过'] },
+        { id: 'through', en: 'through', zh: '穿过', kw: ['从……穿过', '透过'] },
+        { id: 'along', en: 'along', zh: '沿着；顺着', kw: ['沿', '顺着'] },
+        { id: 'around', en: 'around', zh: '围绕；环绕', kw: ['绕', '环绕', '围着'] },
+        { id: 'past', en: 'past', zh: '经过', kw: ['路过'] },
+        { id: 'towards', en: 'towards', zh: '向；朝', kw: ['朝着', '走向'] },
+        { id: 'left', en: 'left', zh: '左边', kw: ['左侧', '左面'] },
+        { id: 'right', en: 'right', zh: '右边', kw: ['右侧', '右面'] }
     ],
     verb: [
         { id: 'push', en: 'push', zh: '推' },
@@ -243,6 +251,9 @@ const WordAnimScene = (function () {
         buildBalls();
         buildHoop();
         buildToothbrush();
+        buildRoad();
+        buildTrail();
+        buildLog();
         buildFx();
         built = true;
     }
@@ -510,9 +521,10 @@ const WordAnimScene = (function () {
         let hit = false;
         for (const k in R.faces) { const on = k === p.face; hit = hit || on; show(R.faces[k], on); }
         if (!hit) show(R.faces.open, true);
-        // 跳起来时影子变小变淡
-        const air = Math.max(0, HIP_Y - p.y);
-        set(R.charShadow, 'transform', `translate(${f(p.x + (p.rot ? 28 : 0))} ${GROUND}) scale(${Math.max(0.35, 1 - air / 160).toFixed(2)} 1)`);
+        // 影子跟着脚下的地面线（gy：绕圈 / 沿小路走时地面线会变）；跳起来时影子变小变淡
+        const gy = p.gy == null ? GROUND : p.gy;
+        const air = Math.max(0, gy - (p.y + 56));
+        set(R.charShadow, 'transform', `translate(${f(p.x + (p.rot ? 28 : 0))} ${f(gy)}) scale(${Math.max(0.35, 1 - air / 160).toFixed(2)} 1)`);
         set(R.charShadow, 'opacity', (Math.max(0.25, 1 - air / 130) * (p.shadow == null ? 1 : p.shadow)).toFixed(2));
     }
 
@@ -830,6 +842,40 @@ const WordAnimScene = (function () {
         PARTS.toothbrush = [tb];
     }
 
+    // ---------- 小马路（across）：一条向远处延伸的路，小人从左横穿到右 ----------
+    function buildRoad() {
+        const r = g(R.ground);
+        el('polygon', { points: '158,260 262,260 237,128 183,128', fill: '#9aa5b1', stroke: '#7a8694', 'stroke-width': 2 }, r);
+        el('line', { x1: 210, y1: 260, x2: 210, y2: 128, stroke: '#fff', 'stroke-width': 3, 'stroke-dasharray': '10 12', opacity: 0.85, 'stroke-linecap': 'round' }, r);
+        PARTS.road = [r];
+    }
+
+    // ---------- 弯曲小路（along）：小人沿着这条路走 ----------
+    const TRAIL_D = 'M14 206 Q200 176 386 194';
+    function buildTrail() {
+        const tr = g(R.ground);
+        el('path', { d: TRAIL_D, fill: 'none', stroke: '#b8a27a', 'stroke-width': 26, 'stroke-linecap': 'round' }, tr);
+        el('path', { d: TRAIL_D, fill: 'none', stroke: '#e8dcc8', 'stroke-width': 21, 'stroke-linecap': 'round' }, tr);
+        el('path', { d: TRAIL_D, fill: 'none', stroke: '#c9b896', 'stroke-width': 1.6, 'stroke-dasharray': '6 7' }, tr);
+        PARTS.trail = [tr];
+    }
+    // 小路上 u 位置的世界坐标（贝塞尔）
+    const trailPoint = u => {
+        const v = 1 - u;
+        return [v * v * 14 + 2 * v * u * 200 + u * u * 386, v * v * 206 + 2 * v * u * 176 + u * u * 194];
+    };
+
+    // ---------- 空心木桩（through）：球从左洞钻进去、右洞钻出来 ----------
+    // 球放 propsBack 层，木桩身子在 propsFront 层：球走到桩身后面就自然被挡住
+    function buildLog() {
+        const lg = g(R.propsFront);
+        el('rect', { x: 172, y: 183, width: 76, height: 29, rx: 14.5, fill: 'url(#gBoxFront)', stroke: OUTLINE, 'stroke-width': 3 }, lg);
+        el('path', { d: 'M186 186 Q194 197.5 186 209 M232 186 Q240 197.5 232 209', fill: 'none', stroke: '#c9955a', 'stroke-width': 2.2, 'stroke-linecap': 'round' }, lg);
+        el('ellipse', { cx: 176, cy: 197.5, rx: 4.2, ry: 14.5, fill: '#3d2611', stroke: '#8a5a33', 'stroke-width': 2 }, lg);
+        el('ellipse', { cx: 244, cy: 197.5, rx: 4.2, ry: 14.5, fill: '#3d2611', stroke: '#8a5a33', 'stroke-width': 2 }, lg);
+        PARTS.log = [lg];
+    }
+
     // ---------- 特效：速度线 / Zzz / 尘土 / 球的轨迹 / 虚线提示 / 水花 / 音符等 ----------
     function buildFx() {
         R.speedLines = [0, 1, 2].map(() => el('line', { stroke: '#667eea', 'stroke-width': 3, 'stroke-linecap': 'round', opacity: 0 }, R.fx));
@@ -839,6 +885,10 @@ const WordAnimScene = (function () {
         R.trail = [0, 1, 2, 3, 4, 5].map(() => el('circle', { r: 2.2, fill: '#e04b4b', opacity: 0 }, R.fx));
         R.splash = [0, 1, 2, 3].map(() => el('circle', { r: 2.2, fill: '#fff', opacity: 0 }, R.fx));
         R.guide = el('line', { stroke: '#7a80a8', 'stroke-width': 1.5, 'stroke-dasharray': '4 4', opacity: 0, 'stroke-linecap': 'round' }, R.fx);
+        // around 的绕行轨道（虚线椭圆）
+        R.orbit = el('ellipse', { cx: 209, cy: 197, rx: 95, ry: 15, fill: 'none', stroke: '#7a80a8', 'stroke-width': 1.8, 'stroke-dasharray': '5 6', opacity: 0 }, R.fx);
+        // left/right 的方向箭头（指向球的所在侧）
+        R.arrow = el('path', { d: 'M-16 0 H8 M2 -5.5 L9 0 L2 5.5', fill: 'none', stroke: '#e04b4b', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0 }, R.fx);
         // 捧书时盖在书脊前的那只手（覆盖在 propsFront 之上）
         R.handFx = el('circle', { r: 5, fill: SKIN, stroke: OUTLINE, 'stroke-width': 2.2, opacity: 0 }, R.fx);
         // 音符（sing）
@@ -1094,6 +1144,97 @@ const WordAnimScene = (function () {
             // 球从远处滚过来，越滚越慢，在离箱子不远处停下（没碰到）
             const u = easeOut(clamp(t / 1.6, 0, 1));
             ballAt(lerp(-40, 108, u), GROUND - 14, { spin: u * 420 });
+        } },
+        'across': { dur: 2.4, hold: 0.8, parts: ['char', 'road'], frame(t) {
+            // 一条向远处延伸的马路，小人从画面左侧一路横穿到右侧（横穿马路）
+            const u = clamp(t / 2.2, 0, 1);
+            const p = STAND(lerp(26, 374, u));
+            gait(p, t, 0.5, 22, 36, 14, 12, 2.5);
+            p.face = 'open';
+            setPose(p);
+            // 走到马路上时带一点速度线，强调「正在穿过」
+            if (u > 0.32 && u < 0.68) speedLines(t, p.x - 46, p.y + 26);
+            else R.speedLines.forEach(l => fade(l, 0));
+        } },
+        'through': { dur: 2.8, hold: 1.0, parts: ['log', 'ball'], frame(t) {
+            // 球从左边钻进空心木桩，从右边的洞钻出来继续滚（从内部穿过）
+            const u = easeInOut(clamp(t / 2.6, 0, 1));
+            ballAt(lerp(60, 330, u), GROUND - 14, { layer: 'propsBack', spin: u * 560 });
+            guide(t, 0.25, 70, 180, 322, 180);
+            dust(t, 2.05, 262, 206);
+        } },
+        'along': { dur: 3.4, hold: 0.6, parts: ['char', 'trail'], frame(t) {
+            // 小人沿着那条弯弯的小路走，脚步始终踩在路面上
+            const u = clamp(t / 3.2, 0, 1);
+            const [px, py] = trailPoint(u);
+            const p = STAND(px);
+            p.gy = py; p.y = py - 56;
+            gait(p, t, 0.55, 22, 34, 16, 12, 2.5);
+            setPose(p);
+        } },
+        'around': { dur: 4.0, hold: 0.6, parts: ['char', 'box'], setup() { boxOpen(false); boxAt(0); }, frame(t) {
+            // 小人绕着箱子走一整圈：走到箱子后面时会被箱子挡住，转回前面再出现
+            const a = TAU * clamp(t / 4.0, 0, 1);
+            const cx = 209 + 95 * Math.cos(a), cy = 197 + 15 * Math.sin(a);
+            const p = STAND(cx);
+            p.gy = cy; p.y = cy - 56;
+            p.facing = Math.sin(a) < 0 ? 1 : -1;          // 后半圈向右走，前半圈向左走
+            gait(p, t, 0.62, 16, 26, 10, 8, 2);
+            setPose(p);
+            const layer = Math.sin(a) < 0 ? R.behind : R.char;
+            if (R.body.parentNode !== layer) layer.appendChild(R.body);
+            fade(R.orbit, 0.9 * easeInOut(clamp(t / 0.5, 0, 1)));
+        } },
+        'past': { dur: 2.3, hold: 0.7, parts: ['char', 'box'], setup() { boxOpen(false); boxAt(0); }, frame(t) {
+            // 小人从箱子跟前一路跑过去，不停留，径直跑出画面
+            const p = STAND(lerp(-30, 430, clamp(t / 2.0, 0, 1)));
+            p.lean = 10;
+            gait(p, t, 0.34, 34, 56, 26, 34, 4);
+            setPose(p);
+            if (p.x > 90 && p.x < 330) speedLines(t, p.x - 54, p.y + 30);
+            else R.speedLines.forEach(l => fade(l, 0));
+        } },
+        'towards': { dur: 3.2, hold: 0.8, parts: ['char', 'box'], setup() { boxOpen(false); boxAt(0); }, frame(t) {
+            // 小人朝箱子走去，越走越慢，快到跟前停下抬手指向箱子（朝向 ≠ 到达）
+            const u = easeOut(clamp(t / 1.8, 0, 1));
+            const p = STAND(lerp(40, 142, u));
+            const spd = 1 - u;                            // 越走越慢，脚步随速度变小
+            const ph = (t / 0.55) % 1, s = Math.sin(ph * TAU), c = Math.cos(ph * TAU);
+            p.lF = [22 * spd * s, 34 * spd * Math.max(0, c)];
+            p.lB = [-22 * spd * s, 34 * spd * Math.max(0, -c)];
+            p.aF = [-14 * spd * s, 12]; p.aB = [14 * spd * s, 12];
+            p.y -= 2.5 * spd * Math.abs(c);
+            p.head = -5; p.face = 'open';
+            setPose(p);
+            const point = easeInOut(clamp((t - 1.9) / 0.4, 0, 1));
+            if (point > 0) {
+                aimWorld(p, true, 186, 120, point);
+                p.face = 'happy';
+                setPose(p);
+            }
+            const h = handWorld(p, true);
+            if (point > 0.4) guide(t, 0, h[0] + 6, h[1] - 4, 200, 140);
+            else fade(R.guide, 0);
+        } },
+        'left': { dur: 2.6, hold: 1.2, parts: ['box'], setup() { boxOpen(false); boxAt(0); }, frame(t) {
+            // 球滚到箱子的左边停下，红箭头从箱子指向左侧
+            const u = easeOut(clamp(t / 1.3, 0, 1));
+            const x = lerp(-30, 118, u);
+            const v = clamp((t - 1.3) / 0.35, 0, 1);
+            ballAt(x, GROUND - 14, { spin: u * 460, sy: t > 1.3 ? 1 - 0.22 * Math.sin(v * Math.PI) : 1 });
+            const o = easeInOut(clamp((t - 1.55) / 0.4, 0, 1));
+            set(R.arrow, 'transform', 'translate(134 197) scale(-1 1)');
+            fade(R.arrow, o * (0.85 + 0.15 * Math.sin(t * 4)));
+        } },
+        'right': { dur: 2.6, hold: 1.2, parts: ['box'], setup() { boxOpen(false); boxAt(0); }, frame(t) {
+            // 球滚到箱子的右边停下，红箭头从箱子指向右侧
+            const u = easeOut(clamp(t / 1.3, 0, 1));
+            const x = lerp(430, 288, u);
+            const v = clamp((t - 1.3) / 0.35, 0, 1);
+            ballAt(x, GROUND - 14, { spin: -u * 460, sy: t > 1.3 ? 1 - 0.22 * Math.sin(v * Math.PI) : 1 });
+            const o = easeInOut(clamp((t - 1.55) / 0.4, 0, 1));
+            set(R.arrow, 'transform', 'translate(266 197) scale(1 1)');
+            fade(R.arrow, o * (0.85 + 0.15 * Math.sin(t * 4)));
         } },
 
         // ---------- 动作：小人真的碰到东西 ----------
@@ -1741,7 +1882,8 @@ const WordAnimScene = (function () {
 
     function resetDynamic() {
         scroll(0, 0);
-        [R.guide, R.handFx, R.bulb, R.bookPage, R.sunFill,
+        if (R.body.parentNode !== R.char) R.char.appendChild(R.body);   // around 会把小人挪到箱子后面的图层
+        [R.guide, R.handFx, R.bulb, R.bookPage, R.sunFill, R.orbit, R.arrow,
             ...R.zzz, ...R.speedLines, ...R.dust, ...R.trail, ...R.splash,
             ...R.notes, ...R.numbers, ...R.burst, ...R.tears, ...R.dots, ...R.has, ...R.foam, ...R.sparks
         ].forEach(n => fade(n, 0));
