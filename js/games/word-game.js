@@ -1149,6 +1149,12 @@ const WordGame = {
             }
         }
         const details = document.getElementById('wordResultDetails');
+        // 情绪价值：全对时结果标题弹跳登场，并在游戏界面上放礼花枪
+        const perfect = completed && total > 0 && correct === total;
+        if (el) el.classList.toggle('is-perfect', perfect);
+        if (perfect && typeof Confetti !== 'undefined') {
+            setTimeout(() => Confetti.celebrate(document.querySelector('.game-container')), 260);
+        }
         if (details) {
             details.innerHTML = `<h3>答题回顾（共 ${st.results.length} 题）</h3>`;
             st.results.forEach((r, i) => {
