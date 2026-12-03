@@ -889,6 +889,8 @@ const WordAnimScene = (function () {
         R.orbit = el('ellipse', { cx: 209, cy: 197, rx: 95, ry: 15, fill: 'none', stroke: '#7a80a8', 'stroke-width': 1.8, 'stroke-dasharray': '5 6', opacity: 0 }, R.fx);
         // left/right 的方向箭头（指向球的所在侧）
         R.arrow = el('path', { d: 'M-16 0 H8 M2 -5.5 L9 0 L2 5.5', fill: 'none', stroke: '#e04b4b', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0 }, R.fx);
+        // 停稳后围着球的虚线圆环（behind / in front of）
+        R.focus = el('ellipse', { rx: 18, ry: 18, fill: 'none', stroke: '#e04b4b', 'stroke-width': 2.5, 'stroke-dasharray': '5 5', opacity: 0 }, R.fx);
         // 捧书时盖在书脊前的那只手（覆盖在 propsFront 之上）
         R.handFx = el('circle', { r: 5, fill: SKIN, stroke: OUTLINE, 'stroke-width': 2.2, opacity: 0 }, R.fx);
         // 音符（sing）
@@ -1007,11 +1009,18 @@ const WordAnimScene = (function () {
             fade(c, v >= 0 && v <= 1 ? 0.75 * (1 - v) : 0);
         });
     }
-    // 从 (x1,y1) 到 (x2,y2) 的虚线，t0 之后淡入——提示「正上方 / 正下方」
-    function guide(t, t0, x1, y1, x2, y2) {
-        [x1, y1, x2, y2].forEach((v, i) => set(R.guide, ['x1', 'y1', 'x2', 'y2'][i], v.toFixed(1)));
-        fade(R.guide, easeInOut(clamp((t - t0) / 0.4, 0, 1)));
-    }
+        // 从 (x1,y1) 到 (x2,y2) 的虚线，t0 之后淡入并轻轻闪烁——强调静止的位置关系
+        function guide(t, t0, x1, y1, x2, y2) {
+            [x1, y1, x2, y2].forEach((v, i) => set(R.guide, ['x1', 'y1', 'x2', 'y2'][i], v.toFixed(1)));
+            const u = clamp((t - t0) / 0.4, 0, 1);
+            fade(R.guide, u * (0.78 + 0.22 * Math.sin(t * 4.2)));
+        }
+        // 停稳后围着球闪一圈虚线（behind / in front of 这类纵深关系用）
+        function focusRing(t, t0, x, y, r) {
+            set(R.focus, 'transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(r / 18).toFixed(2)})`);
+            const u = clamp((t - t0) / 0.4, 0, 1);
+            fade(R.focus, u * (0.78 + 0.22 * Math.sin(t * 4.2)));
+        }
     function zzz(t, t0) {
         R.zzz.forEach((z, i) => {
             const on = t >= t0;
@@ -1068,82 +1077,89 @@ const WordAnimScene = (function () {
 
     const ANIMS = {
         // ---------- 位置介词：一个球和一只木箱 ----------
-        'in': { dur: 2.6, hold: 1.2, parts: ['box'], setup() { boxOpen(true); boxAt(0); }, frame(t) {
-            // 球从左边飞过来，掉进敞口的箱子里，箱壁挡住下半个球
-            const u = clamp(t / 1.25, 0, 1);
+        'in': { dur: 3.6, hold: 0.2, parts: ['box'], setup() { boxOpen(true); boxAt(0); }, frame(t) {
+            // 球从左边飞过来，掉进敞口的箱子里，箱壁挡住下半个球；停稳后虚线从开口处指进球里
+            const u = clamp(t / 0.85, 0, 1);
             let [x, y] = fly(-30, 196, BOX_CENTER, 150, 80, u);
-            if (t > 1.25) y += 5 * Math.sin(clamp((t - 1.25) / 0.3, 0, 1) * Math.PI);   // 落底后轻轻一弹
+            if (t > 0.85) y += 5 * Math.sin(clamp((t - 0.85) / 0.25, 0, 1) * Math.PI);   // 落底后轻轻一弹
             const inside = y > 140;
             ballAt(x, y, { scale: lerp(1, 0.92, u), spin: u * 520, layer: inside ? 'inside' : 'propsFront', shadow: inside ? 0 : 1 });
-            dust(t, 1.25, BOX_CENTER, 158);
+            dust(t, 0.85, BOX_CENTER, 158);
+            guide(t, 1.25, BOX_CENTER, 112, BOX_CENTER, 146);
         } },
-        'on': { dur: 2.6, hold: 1.2, parts: ['box'], setup() { boxOpen(false); boxAt(0); }, frame(t) {
-            // 球飞过来落在箱顶，压扁一下再弹起
-            const u = clamp(t / 1.2, 0, 1);
+        'on': { dur: 3.6, hold: 0.2, parts: ['box'], setup() { boxOpen(false); boxAt(0); }, frame(t) {
+            // 球飞过来落在箱顶，压扁一下再弹起；停稳后虚线从上方落到箱顶表面
+            const u = clamp(t / 0.8, 0, 1);
             const [x, y] = fly(-30, 196, BOX_CENTER, 129, 90, u);
-            const v = clamp((t - 1.2) / 0.35, 0, 1);
-            ballAt(x, y, { spin: u * 480, sy: t > 1.2 ? 1 - 0.25 * Math.sin(v * Math.PI) : 1,
-                gy: kf(t, [[0.85, GROUND], [1.1, 143]]), shadow: 0.85 });
-            dust(t, 1.2, BOX_CENTER, 140);
+            const v = clamp((t - 0.8) / 0.3, 0, 1);
+            ballAt(x, y, { spin: u * 480, sy: t > 0.8 ? 1 - 0.25 * Math.sin(v * Math.PI) : 1,
+                gy: kf(t, [[0.6, GROUND], [0.82, 143]]), shadow: 0.85 });
+            dust(t, 0.8, BOX_CENTER, 140);
+            guide(t, 1.15, BOX_CENTER, 104, BOX_CENTER, 143);
         } },
-        'under': { dur: 2.6, hold: 1.2, parts: ['table'], frame(t) {
-            // 球从右边滚到桌子底下，被桌面盖住
-            const u = easeOut(clamp(t / 1.5, 0, 1)), s = 0.96, x = lerp(440, 217, u), y = 206 - 14 * s;
+        'under': { dur: 3.5, hold: 0.2, parts: ['table'], frame(t) {
+            // 球从右边滚到桌子底下，被桌面盖住；停稳后虚线从桌底连到球
+            const u = easeOut(clamp(t / 1.0, 0, 1)), s = 0.96, x = lerp(440, 217, u), y = 206 - 14 * s;
             ballAt(x, y, { scale: s, spin: -u * 560, layer: 'under', gy: 206 });
-            guide(t, 1.5, x, y - 14 * s, x, 138);
+            guide(t, 1.1, 217, 179, 217, 138);
         } },
-        'behind': { dur: 3.2, hold: 1.2, parts: ['box'], setup() { boxOpen(false); boxAt(0); }, frame(t) {
-            // 三段路：地面滚过来 → 斜着走到箱子后面(远处) → 沿箱后地面滚到右侧，从箱子后面探出来
+        'behind': { dur: 4.0, hold: 0.2, parts: ['box'], setup() { boxOpen(false); boxAt(0); }, frame(t) {
+            // 三段路：地面滚过来 → 斜着走到箱子后面(远处) → 沿箱后地面滚到右侧，从箱子后面探出来；停稳后圆环圈住球
             const p1 = [60, GROUND - 14], p2 = [104, BACK_GROUND - 12], p3 = [276, BACK_GROUND - 12];
             let x, y, s, layer, gy;
-            if (t < 0.7) {
-                const u = t / 0.7;
+            if (t < 0.45) {
+                const u = t / 0.45;
                 [x, y] = [lerp(-30, p1[0], u), p1[1]]; s = 1; layer = 'propsFront'; gy = GROUND;
-            } else if (t < 1.3) {
-                const u = easeInOut((t - 0.7) / 0.6);
+            } else if (t < 0.85) {
+                const u = easeInOut((t - 0.45) / 0.4);
                 [x, y] = [lerp(p1[0], p2[0], u), lerp(p1[1], p2[1], u)]; s = lerp(1, 0.86, u);
                 layer = u > 0.45 ? 'behind' : 'propsFront'; gy = lerp(GROUND, BACK_GROUND, u);
             } else {
-                const u = easeOut(clamp((t - 1.3) / 1.4, 0, 1));
+                const u = easeOut(clamp((t - 0.85) / 0.65, 0, 1));
                 [x, y] = [lerp(p2[0], p3[0], u), p3[1]]; s = 0.86; layer = 'behind'; gy = BACK_GROUND;
             }
             ballAt(x, y, { scale: s, spin: t * 330, layer, gy });
+            focusRing(t, 1.55, 276, 170, 16);
         } },
-        'in-front-of': { dur: 2.6, hold: 1.2, parts: ['box'], setup() { boxOpen(false); boxAt(0); }, frame(t) {
-            // 球在更靠前的地面上滚到箱子正前方，挡住箱子下沿，并且比箱子里的一切都大
-            const u = easeOut(clamp(t / 1.5, 0, 1)), s = 1.14, x = lerp(-40, 205, u), y = 227 - 14 * s;
+        'in-front-of': { dur: 3.5, hold: 0.2, parts: ['box'], setup() { boxOpen(false); boxAt(0); }, frame(t) {
+            // 球在更靠前的地面上滚到箱子正前方，挡住箱子下沿，并且比箱子里的一切都大；停稳后圆环圈住球
+            const u = easeOut(clamp(t / 1.0, 0, 1)), s = 1.14, x = lerp(-40, 205, u), y = 227 - 14 * s;
             ballAt(x, y, { scale: s, spin: u * 540, gy: 227 });
+            focusRing(t, 1.15, 205, 211, 21);
         } },
-        'next-to': { dur: 2.6, hold: 1.2, parts: ['box'], setup() { boxOpen(false); boxAt(0); }, frame(t) {
-            // 球滚过去贴住箱子右侧，撞得箱子晃一下
-            let x = lerp(-30, 283, clamp(t / 1.4, 0, 1));
-            const bump = clamp((t - 1.4) / 0.35, 0, 1);
+        'next-to': { dur: 3.8, hold: 0.2, parts: ['box'], setup() { boxOpen(false); boxAt(0); }, frame(t) {
+            // 球滚过去贴住箱子右侧，撞得箱子晃一下；停稳后虚线连起球和箱子
+            let x = lerp(-30, 283, clamp(t / 0.95, 0, 1));
+            const bump = clamp((t - 0.95) / 0.35, 0, 1);
             x -= 7 * Math.sin(bump * Math.PI);
-            ballAt(x, GROUND - 14, { spin: clamp(t / 1.4, 0, 1) * 500 });
-            boxAt(-3 * Math.sin(clamp((t - 1.4) / 0.4, 0, 1) * Math.PI));
-            dust(t, 1.4, 270, 208);
+            ballAt(x, GROUND - 14, { spin: clamp(t / 0.95, 0, 1) * 500 });
+            boxAt(-3 * Math.sin(clamp((t - 0.95) / 0.4, 0, 1) * Math.PI));
+            dust(t, 0.95, 270, 208);
+            guide(t, 1.4, 252, 198, 278, 198);
         } },
-        'between': { dur: 3.2, hold: 1.2, parts: ['box', 'box2'], setup() { boxOpen(false); boxAt(-260); box2At(260); }, frame(t) {
-            // 球先滚到中间，两只箱子再从左右两边滑过来，把球夹在中间
-            const u = easeOut(clamp(t / 1.0, 0, 1));
+        'between': { dur: 4.0, hold: 0.2, parts: ['box', 'box2'], setup() { boxOpen(false); boxAt(-260); box2At(260); }, frame(t) {
+            // 球先滚到中间，两只箱子再从左右两边滑过来，把球夹在中间；停稳后虚线横穿中间的空隙
+            const u = easeOut(clamp(t / 0.6, 0, 1));
             ballAt(lerp(-30, 212, u), GROUND - 14, { spin: u * 480 });
-            const v = easeInOut(clamp((t - 1.2) / 1.0, 0, 1));
+            const v = easeInOut(clamp((t - 0.8) / 0.7, 0, 1));
             boxAt(lerp(-260, -90, v));
             box2At(lerp(260, 100, v));
-            dust(t, 2.2, 178, 208); dust(t, 2.2, 246, 208);
+            dust(t, 1.5, 178, 208); dust(t, 1.5, 246, 208);
+            guide(t, 1.6, 163, 198, 247, 198);
         } },
-        'over': { dur: 3.2, hold: 1.2, parts: ['box'], setup() { boxOpen(false); boxAt(0); }, frame(t) {
-            // 球滚到箱子跟前，再直升到箱子正上方悬停，和箱顶留出明显空隙
-            const u = easeOut(clamp(t / 0.9, 0, 1));
-            let y = lerp(GROUND - 14, 96, easeInOut(clamp((t - 1.0) / 1.0, 0, 1)));
-            if (t > 2.0) y += 3 * Math.sin((t - 2.0) * 4);
-            ballAt(lerp(-30, BOX_CENTER, u), y, { spin: u * 400, gy: t > 0.9 ? 143 : GROUND, shadow: 0.9 });
-            guide(t, 1.6, BOX_CENTER, y + 14, BOX_CENTER, 143);
+        'over': { dur: 4.0, hold: 0.2, parts: ['box'], setup() { boxOpen(false); boxAt(0); }, frame(t) {
+            // 球滚到箱子跟前，再升到箱子正上方悬停，和箱顶留出明显空隙；虚线标出这段空隙
+            const u = easeOut(clamp(t / 0.7, 0, 1));
+            let y = lerp(GROUND - 14, 96, easeInOut(clamp((t - 0.7) / 0.7, 0, 1)));
+            if (t > 1.5) y += 3 * Math.sin((t - 1.5) * 4);
+            ballAt(lerp(-30, BOX_CENTER, u), y, { spin: u * 400, gy: t > 0.7 ? 143 : GROUND, shadow: 0.9 });
+            guide(t, 1.5, BOX_CENTER, y + 14, BOX_CENTER, 143);
         } },
-        'near': { dur: 2.4, hold: 1.2, parts: ['box'], setup() { boxOpen(false); boxAt(0); }, frame(t) {
-            // 球从远处滚过来，越滚越慢，在离箱子不远处停下（没碰到）
-            const u = easeOut(clamp(t / 1.6, 0, 1));
+        'near': { dur: 3.5, hold: 0.2, parts: ['box'], setup() { boxOpen(false); boxAt(0); }, frame(t) {
+            // 球从远处滚过来，越滚越慢，在离箱子不远处停下（没碰到）；虚线标出这段不远不近的距离
+            const u = easeOut(clamp(t / 1.0, 0, 1));
             ballAt(lerp(-40, 108, u), GROUND - 14, { spin: u * 420 });
+            guide(t, 1.1, 120, 198, 148, 198);
         } },
         'across': { dur: 2.4, hold: 0.8, parts: ['char', 'road'], frame(t) {
             // 一条向远处延伸的马路，小人从画面左侧一路横穿到右侧（横穿马路）
@@ -1883,7 +1899,7 @@ const WordAnimScene = (function () {
     function resetDynamic() {
         scroll(0, 0);
         if (R.body.parentNode !== R.char) R.char.appendChild(R.body);   // around 会把小人挪到箱子后面的图层
-        [R.guide, R.handFx, R.bulb, R.bookPage, R.sunFill, R.orbit, R.arrow,
+        [R.guide, R.handFx, R.bulb, R.bookPage, R.sunFill, R.orbit, R.arrow, R.focus,
             ...R.zzz, ...R.speedLines, ...R.dust, ...R.trail, ...R.splash,
             ...R.notes, ...R.numbers, ...R.burst, ...R.tears, ...R.dots, ...R.has, ...R.foam, ...R.sparks
         ].forEach(n => fade(n, 0));
