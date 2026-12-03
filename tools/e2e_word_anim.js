@@ -1,4 +1,6 @@
 // End-to-end test for the animated picture dictionary (Chrome DevTools Protocol).
+// Covers: categories, SVG scene rendering, all 50 words, fuzzy search, audio,
+// keyboard search, replay, navigation and mobile layout.
 // Usage: node tools/e2e_word_anim.js
 const fs = require('fs');
 const path = require('path');
@@ -90,6 +92,16 @@ async function waitFor(cdp, expression, timeoutMs = 15000, label = expression) {
     throw new Error('waitFor timeout: ' + label);
 }
 
+// 在搜索框中输入并等待列表更新
+async function typeSearch(cdp, text) {
+    await cdp.eval(`(() => {
+        const input = document.getElementById('animSearch');
+        input.value = ${JSON.stringify(text)};
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await sleep(220);
+}
+
 async function main() {
     const targets = await httpJson(`http://127.0.0.1:${CDP_PORT}/json/list`);
     const page = targets.find(t => t.type === 'page');
@@ -107,105 +119,188 @@ async function main() {
     await waitFor(cdp, `document.readyState === 'complete' && typeof selectGame === 'function'`, 45000, 'app boot');
     await cdp.eval(`localStorage.clear()`);
 
+    // ---------- 模块与数据 ----------
     check(await cdp.eval(`typeof WordAnimations === 'object'`), 'WordAnimations module available');
+    check(await cdp.eval(`typeof WordAnimScene === 'object' && typeof WordAnimScene.play === 'function' && typeof WordAnimScene.render === 'function'`), 'WordAnimScene API available');
     check(await cdp.eval(`typeof WORD_ANIMATION_DATA === 'object'`), 'animation data available');
-    const dataInfo = await cdp.eval(`(() => ({
-        prep: WORD_ANIMATION_DATA.prep.length,
-        verb: WORD_ANIMATION_DATA.verb.length,
-        ids: [...WORD_ANIMATION_DATA.prep, ...WORD_ANIMATION_DATA.verb].map(x => x.id)
-    }))()`);
-    check(dataInfo.prep === 9, '9 positional prepositions: ' + dataInfo.prep);
-    check(dataInfo.verb === 15, '15 action verbs: ' + dataInfo.verb);
+    const counts = await cdp.eval(`({ prep: WORD_ANIMATION_DATA.prep.length, verb: WORD_ANIMATION_DATA.verb.length })`);
+    check(counts.prep === 17, '17 positional prepositions: ' + counts.prep);
+    check(counts.verb === 33, '33 action verbs: ' + counts.verb);
 
+    // 打开动画词典
     await cdp.eval(`selectGame('word-game'); openWordAnimations()`);
-    await sleep(500);
+    await sleep(600);
     check(await cdp.eval(`document.getElementById('wordAnimScreen').style.display === 'flex'`), 'animation screen visible');
     check(await cdp.eval(`document.getElementById('wordGameStartScreen').style.display === 'none'`), 'setup hidden while animation dictionary open');
     check(await cdp.eval(`document.querySelectorAll('.anim-tab').length === 2`), 'two category tabs');
-    check(await cdp.eval(`document.querySelectorAll('.anim-word-card').length === 9`), 'preposition word grid has 9 cards');
+    check(await cdp.eval(`!!document.getElementById('animSearch') && !!document.getElementById('animSearchClear')`), 'search input and clear button present');
 
-    // 初始单词与发音
-    await sleep(400);
+    // ---------- 默认介词 + SVG 场景 ----------
+    check(await cdp.eval(`document.querySelector('.anim-tab[data-cat="prep"]').classList.contains('active')`), 'preposition tab active by default');
+    check(await cdp.eval(`WordAnimations.state.cat === 'prep'`), 'state category is prep');
     check(await cdp.eval(`document.getElementById('animWord').textContent === 'in'`), 'initial word is in');
     check(await cdp.eval(`document.getElementById('animZh').textContent.includes('里面')`), 'initial Chinese meaning shown');
+    check(await cdp.eval(`document.getElementById('animStage').dataset.cat === 'prep'`), 'stage data-cat = prep');
     check(await cdp.eval(`document.getElementById('animStage').dataset.anim === 'in'`), 'stage data-anim = in');
-    check(await cdp.eval(`document.getElementById('animStage').classList.contains('playing')`), 'animation playing class applied');
-    check(await cdp.eval(`getComputedStyle(document.getElementById('animBall')).animationName.includes('prep-in')`), 'preposition ball animation bound');
-    check(await cdp.eval(`!!document.querySelector('#animChar svg')`), 'character SVG present');
-    await cdp.screenshot('40-anim-prep.png');
+    check(await cdp.eval(`document.querySelectorAll('#animSvg *').length > 200`), 'SVG scene has many nodes');
+    check(await cdp.eval(`document.querySelectorAll('.anim-word-card').length === 17`), 'preposition grid has 17 cards');
+    check(await cdp.eval(`document.querySelectorAll('.anim-word-card.active').length === 1`), 'exactly one active word card');
 
-    const audioInfo = await cdp.eval(`(() => {
-        document.getElementById('animSpeakBtn').click();
-        return { src: WordAnimations.audioEl ? WordAnimations.audioEl.src : '' };
+    // 场景动画：定格在不同时刻应产生不同画面
+    const frameDiff = await cdp.eval(`(() => {
+        WordAnimScene.render('in', 0.2);
+        const a = document.getElementById('animSvg').innerHTML;
+        WordAnimScene.render('in', 2.6);
+        const b = document.getElementById('animSvg').innerHTML;
+        return { same: a === b, aLen: a.length, bLen: b.length };
     })()`);
-    check(/audio\/anims\/in\.mp3$/.test(audioInfo.src || ''), 'speaker button plays pre-generated anim audio: ' + audioInfo.src);
+    check(!frameDiff.same && frameDiff.aLen > 1000, 'SVG scene differs between animation frames: ' + JSON.stringify(frameDiff));
+    await cdp.screenshot('60-anim-prep.png');
+
+    // 播放中场景会持续变化
+    await cdp.eval(`WordAnimations.playAnimation()`);
+    const svgHash = `(() => {
+        const s = document.getElementById('animSvg').innerHTML;
+        let h = s.length;
+        for (let i = 0; i < s.length; i += 7) h = (h * 31 + s.charCodeAt(i)) % 1000000007;
+        return h;
+    })()`;
+    const snap1 = await cdp.eval(svgHash);
+    await sleep(350);
+    const snap2 = await cdp.eval(svgHash);
+    check(snap1 !== snap2, 'scene keeps updating while animation is playing (' + snap1 + ' -> ' + snap2 + ')');
+
+    // 发音 + 音频文件
+    await cdp.eval(`document.getElementById('animSpeakBtn').click()`);
+    await sleep(100);
+    const audioSrc = await cdp.eval(`WordAnimations.audioEl ? WordAnimations.audioEl.src : ''`);
+    check(/audio\/anims\/in\.mp3$/.test(audioSrc || ''), 'speaker button plays animation audio: ' + audioSrc);
     const audioStatuses = await cdp.eval(`Promise.all([...WORD_ANIMATION_DATA.prep, ...WORD_ANIMATION_DATA.verb].map(item =>
         fetch('audio/anims/' + item.id + '.mp3').then(r => r.status).catch(() => 0)
     ))`);
-    check(audioStatuses.every(s => s === 200), 'all 24 animation audio files are served');
+    check(audioStatuses.length === 50 && audioStatuses.every(s => s === 200), 'all 50 animation audio files are served');
 
-    // 逐个切换介词
-    let allPrepOk = true;
-    await cdp.eval(`(async () => {
+    // 重播
+    await cdp.eval(`replayWordAnimation()`);
+    await sleep(150);
+    check(await cdp.eval(`document.getElementById('animStage').dataset.anim === 'in'`), 'replay keeps current word');
+
+    // ---------- 逐个切换所有介词 ----------
+    const prepSwitch = await cdp.eval(`(async () => {
         const ids = WORD_ANIMATION_DATA.prep.map(x => x.id);
         for (const id of ids) {
-            document.querySelector('.anim-word-card[data-id="' + id + '"]').click();
-            await new Promise(r => setTimeout(r, 60));
-            if (document.getElementById('animStage').dataset.anim !== id) throw new Error('prep ' + id);
-            if (!document.getElementById('animStage').classList.contains('playing')) throw new Error('playing ' + id);
+            WordAnimations.selectWord(id, { playSound: false });
+            await new Promise(r => setTimeout(r, 40));
+            if (document.getElementById('animStage').dataset.anim !== id) return 'stage:' + id;
+            if (WordAnimations.state.currentId !== id) return 'state:' + id;
+            if (document.getElementById('animWord').textContent !== WORD_ANIMATION_DATA.prep.find(x => x.id === id).en) return 'word:' + id;
+            if (!document.querySelector('.anim-word-card.active')) return 'active:' + id;
         }
-        return true;
-    })()`).catch(() => { allPrepOk = false; });
-    check(allPrepOk, 'all preposition animations can be selected');
+        return 'ok';
+    })()`);
+    check(prepSwitch === 'ok', 'all 17 preposition words can be selected and rendered');
 
-    // 切换到动作
+    // ---------- 搜索：中文、英文高亮、模糊、空结果 ----------
+    await typeSearch(cdp, '上面');
+    const searchZh = await cdp.eval(`({
+        n: document.querySelectorAll('.anim-word-card').length,
+        summary: document.getElementById('animSearchSummary').textContent,
+        hasQuery: document.getElementById('animSearchBox').classList.contains('has-query')
+    })`);
+    check(searchZh.n === 2 && /找到 2 个/.test(searchZh.summary) && searchZh.hasQuery,
+        'Chinese search 上面 returns 2 results: ' + JSON.stringify(searchZh));
+
+    await typeSearch(cdp, 'front');
+    const searchEn = await cdp.eval(`({
+        first: document.querySelector('.anim-word-card')?.dataset.id,
+        mark: document.querySelectorAll('.anim-word-card mark').length
+    })`);
+    check(searchEn.first === 'in-front-of' && searchEn.mark >= 1,
+        'English search highlights matched letters: ' + JSON.stringify(searchEn));
+
+    await typeSearch(cdp, 'throuh');   // 打错一个字母
+    const fuzzy = await cdp.eval(`({ first: document.querySelector('.anim-word-card')?.dataset.id, summary: document.getElementById('animSearchSummary').textContent })`);
+    check(fuzzy.first === 'through', 'fuzzy typo search finds through: ' + JSON.stringify(fuzzy));
+
+    await typeSearch(cdp, '中间');
+    const kwSearch = await cdp.eval(`({ first: document.querySelector('.anim-word-card')?.dataset.id, tag: document.querySelector('.anim-word-card .anim-card-tag')?.textContent })`);
+    check(kwSearch.first === 'between', 'keyword search 中间 finds between: ' + JSON.stringify(kwSearch));
+
+    await typeSearch(cdp, 'read');
+    const crossCat = await cdp.eval(`({
+        first: document.querySelector('.anim-word-card')?.dataset.id,
+        tag: document.querySelector('.anim-word-card .anim-card-tag')?.textContent
+    })`);
+    check(crossCat.first === 'read' && crossCat.tag === '动作', 'cross-category search shows category tag: ' + JSON.stringify(crossCat));
+    await cdp.eval(`document.querySelector('.anim-word-card[data-id="read"]').click()`);
+    await sleep(250);
+    check(await cdp.eval(`WordAnimations.state.cat === 'verb' && document.querySelector('.anim-tab[data-cat="verb"]').classList.contains('active')`), 'clicking cross-category result switches tab');
+
+    await typeSearch(cdp, 'zzzzzz');
+    check(await cdp.eval(`!!document.querySelector('.anim-empty')`), 'no-result state shown');
+    check(await cdp.eval(`document.querySelectorAll('.anim-word-card').length === 0`), 'no word cards for empty search');
+
+    await cdp.eval(`document.getElementById('animSearchClear').click()`);
+    await sleep(250);
+    check(await cdp.eval(`document.getElementById('animSearch').value === ''`), 'clear button empties search input');
+    check(await cdp.eval(`document.querySelectorAll('.anim-word-card').length === 33`), 'clearing search restores the verb list');
+    check(await cdp.eval(`document.getElementById('animSearchSummary').textContent === ''`), 'search summary cleared');
+
+    // 键盘：Enter 选中第一个结果，Escape 清除
+    await typeSearch(cdp, 'jump');
+    await cdp.eval(`document.getElementById('animSearch').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))`);
+    await sleep(250);
+    check(await cdp.eval(`WordAnimations.state.currentId === 'jump'`), 'Enter selects first search result');
+    await cdp.eval(`document.getElementById('animSearch').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+    await sleep(200);
+    check(await cdp.eval(`document.getElementById('animSearch').value === ''`), 'Escape clears search');
+
+    // ---------- 动作分类 + 逐个切换 ----------
     await cdp.eval(`document.querySelector('.anim-tab[data-cat="verb"]').click()`);
     await sleep(400);
-    check(await cdp.eval(`document.querySelectorAll('.anim-word-card').length === 15`), 'verb word grid has 15 cards');
+    check(await cdp.eval(`document.querySelectorAll('.anim-word-card').length === 33`), 'verb grid has 33 cards');
     check(await cdp.eval(`document.getElementById('animWord').textContent === 'push'`), 'verb category starts with push');
-    check(await cdp.eval(`document.getElementById('animStage').dataset.cat === 'verb'`), 'stage switches to verb scene');
-    check(await cdp.eval(`getComputedStyle(document.querySelector('.char-body')).animationName.includes('char-push')`), 'push body animation bound');
-    check(await cdp.eval(`getComputedStyle(document.getElementById('animVerbCrate')).display !== 'none'`), 'push crate visible');
-    await cdp.eval(`replayWordAnimation()`);
-    await sleep(200);
-    check(await cdp.eval(`document.getElementById('animStage').classList.contains('playing')`), 'replay restarts animation');
-    await cdp.eval(`document.querySelector('.anim-word-card[data-id="pull"]').click()`);
-    await sleep(150);
-    check(await cdp.eval(`document.getElementById('animStage').dataset.anim === 'pull'`), 'pull selectable');
-    check(await cdp.eval(`document.getElementById('animVerbCrate').style.display !== 'none'`), 'pull crate visible');
-    await cdp.screenshot('41-anim-verb.png');
-
-    let allVerbOk = true;
-    await cdp.eval(`(async () => {
+    check(await cdp.eval(`document.getElementById('animStage').dataset.cat === 'verb'`), 'stage switches to verb category');
+    check(await cdp.eval(`document.getElementById('animStage').dataset.anim === 'push'`), 'stage data-anim = push');
+    const verbSwitch = await cdp.eval(`(async () => {
         const ids = WORD_ANIMATION_DATA.verb.map(x => x.id);
         for (const id of ids) {
-            document.querySelector('.anim-word-card[data-id="' + id + '"]').click();
-            await new Promise(r => setTimeout(r, 60));
-            if (document.getElementById('animStage').dataset.anim !== id) throw new Error('verb ' + id);
-            if (!document.querySelector('.anim-word-card.active')) throw new Error('active ' + id);
+            WordAnimations.selectWord(id, { playSound: false });
+            await new Promise(r => setTimeout(r, 40));
+            if (document.getElementById('animStage').dataset.anim !== id) return 'stage:' + id;
+            if (WordAnimations.state.currentId !== id) return 'state:' + id;
         }
-        return true;
-    })()`).catch(() => { allVerbOk = false; });
-    check(allVerbOk, 'all 15 action animations can be selected');
+        return 'ok';
+    })()`);
+    check(verbSwitch === 'ok', 'all 33 action words can be selected and rendered');
+    await cdp.eval(`WordAnimations.selectWord('push', { playSound: false })`);
+    await sleep(300);
+    await cdp.screenshot('61-anim-verb.png');
 
-    // 返回背单词
+    // ---------- 返回背单词 / 再次进入 ----------
     await cdp.eval(`backToWordSetup()`);
     await sleep(300);
     check(await cdp.eval(`document.getElementById('wordGameStartScreen').style.display === 'flex'`), 'back to word setup');
     check(await cdp.eval(`document.getElementById('wordAnimScreen').style.display === 'none'`), 'animation screen hidden after back');
-
-    // 移动端
-    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await cdp.eval(`openWordAnimations()`);
     await sleep(400);
-    await cdp.screenshot('42-anim-mobile.png');
+    check(await cdp.eval(`document.getElementById('wordAnimScreen').style.display === 'flex'`), 'animation screen can be reopened');
+    check(await cdp.eval(`document.getElementById('animWord').textContent === 'in'`), 'reopening resets to the first preposition');
+
+    // ---------- 移动端 ----------
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await sleep(500);
+    await cdp.screenshot('62-anim-mobile.png');
     const overflow = await cdp.eval(`(() => {
         const c = document.querySelector('.game-container');
         return { scrollWidth: c.scrollWidth, clientWidth: c.clientWidth };
     })()`);
     check(overflow.scrollWidth <= overflow.clientWidth + 1, 'no horizontal overflow on mobile: ' + JSON.stringify(overflow));
-    check(await cdp.eval(`document.querySelectorAll('.anim-word-card').length >= 9`), 'mobile animation grid rendered');
+    check(await cdp.eval(`document.querySelectorAll('.anim-word-card').length === 17`), 'mobile preposition grid rendered');
+    const mobileSvg = await cdp.eval(`(() => { const s = document.querySelector('#animSvg'); return { w: s.clientWidth, h: s.clientHeight }; })()`);
+    check(mobileSvg.w > 200 && mobileSvg.h > 130, 'mobile SVG scene has a usable size: ' + JSON.stringify(mobileSvg));
 
+    // ---------- 控制台错误 ----------
     const pageErrors = cdp.exceptions.concat(cdp.consoleLogs.filter(l => /error/i.test(l)));
     const relevant = pageErrors.filter(e => !/favicon|net::|Failed to load/i.test(e));
     check(relevant.length === 0, 'no JS errors in console: ' + JSON.stringify(relevant.slice(0, 5)));
