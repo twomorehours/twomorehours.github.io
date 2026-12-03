@@ -285,8 +285,13 @@ test('synonym / antonym data refers only to vocabulary words', () => {
     assert(missing.length === 0, 'missing relation words: ' + missing.join(', '));
     const stats = WordRelations.stats();
     assert(stats.synonyms === 19, 'expected 19 synonym groups, got ' + stats.synonyms);
-    assert(stats.antonyms === 35, 'expected 35 antonym pairs, got ' + stats.antonyms);
-    assert(stats.words === 96, 'expected 96 related words, got ' + stats.words);
+    assert(stats.antonyms === 31, 'expected 31 antonym pairs, got ' + stats.antonyms);
+    assert(stats.words === 92, 'expected 92 related words, got ' + stats.words);
+    // 家庭/性别角色是相关词而不是反义词，不应出现在反义词数据里
+    const antonymText = WordRelations.data.antonyms.map(g => g.words.join('|')).join(';');
+    ['boy|girl', 'brother|sister', 'dad|mum', 'father|mother'].forEach(pair => {
+        assert(antonymText.indexOf(pair) === -1, pair + ' should not be treated as antonyms');
+    });
     ['synonyms', 'antonyms'].forEach(kind => {
         WordRelations.data[kind].forEach(group => {
             assert(Array.isArray(group.words) && group.words.length >= 2, 'relation needs >=2 words: ' + JSON.stringify(group));

@@ -123,8 +123,8 @@ async function main() {
     check(Array.isArray(missing) && missing.length === 0, 'all relation words exist in the vocabulary: ' + JSON.stringify(missing));
     const stats = await cdp.eval(`WordRelations.stats()`);
     check(stats.synonyms === 19, '19 synonym groups: ' + stats.synonyms);
-    check(stats.antonyms === 35, '35 antonym pairs: ' + stats.antonyms);
-    check(stats.words === 96, '96 distinct words involved: ' + stats.words);
+    check(stats.antonyms === 31, '31 antonym pairs: ' + stats.antonyms);
+    check(stats.words === 92, '92 distinct words involved: ' + stats.words);
     const invalid = await cdp.eval(`(() => {
         const out = [];
         ['synonyms','antonyms'].forEach(k => WordRelations.data[k].forEach(g => {
@@ -141,8 +141,8 @@ async function main() {
     check(await cdp.eval(`document.getElementById('wordGameStartScreen').style.display === 'none'`), 'setup hidden while relations open');
     check(await cdp.eval(`document.querySelectorAll('.rel-tab').length === 3`), '3 filter tabs (all / synonyms / antonyms)');
     check(await cdp.eval(`document.getElementById('relSynCount').textContent === '19'`), 'synonym tab count = 19');
-    check(await cdp.eval(`document.getElementById('relAntCount').textContent === '35'`), 'antonym tab count = 35');
-    check(await cdp.eval(`document.querySelectorAll('.rel-card').length === 54`), 'all tab renders 54 relations');
+    check(await cdp.eval(`document.getElementById('relAntCount').textContent === '31'`), 'antonym tab count = 31');
+    check(await cdp.eval(`document.querySelectorAll('.rel-card').length === 50`), 'all tab renders 50 relations');
     check(await cdp.eval(`document.querySelectorAll('.rel-word').length > 100`), 'relation words rendered');
     const firstCard = await cdp.eval(`(() => {
         const c = document.querySelector('.rel-card');
@@ -175,8 +175,12 @@ async function main() {
     check(await cdp.eval(`document.querySelectorAll('.rel-kind.syn').length === 19`), 'synonym cards all tagged 同义词');
     await cdp.eval(`document.querySelector('.rel-tab[data-type="antonyms"]').click()`);
     await sleep(200);
-    check(await cdp.eval(`document.querySelectorAll('.rel-card').length === 35`), 'antonyms tab shows 35 cards');
-    check(await cdp.eval(`document.querySelectorAll('.rel-kind.ant').length === 35`), 'antonym cards all tagged 反义词');
+    check(await cdp.eval(`document.querySelectorAll('.rel-card').length === 31`), 'antonyms tab shows 31 cards');
+    check(await cdp.eval(`document.querySelectorAll('.rel-kind.ant').length === 31`), 'antonym cards all tagged 反义词');
+    const antonymWords = await cdp.eval(`[...document.querySelectorAll('.rel-card.rel-ant .rel-word')].map(b => b.dataset.en)`);
+    check(!['boy', 'girl', 'brother', 'sister', 'dad', 'mum', 'father', 'mother'].some(en => antonymWords.includes(en)),
+        'family/gender pairs are not listed as antonyms: ' + JSON.stringify(antonymWords.slice(0, 10)));
+    check(!antonymWords.includes('sister') && !antonymWords.includes('brother'), 'brother / sister removed from antonyms');
     check(await cdp.eval(`!!document.querySelector('.rel-sep.is-ant')`), 'antonym separator rendered');
 
     // ---------- 搜索 ----------
@@ -206,7 +210,7 @@ async function main() {
     await cdp.eval(`document.getElementById('relSearchClear').click()`);
     await sleep(200);
     check(await cdp.eval(`document.getElementById('relSearch').value === ''`), 'clear button empties search');
-    check(await cdp.eval(`document.querySelectorAll('.rel-card').length === 54`), 'clearing restores all relations');
+    check(await cdp.eval(`document.querySelectorAll('.rel-card').length === 50`), 'clearing restores all relations');
     check(await cdp.eval(`document.getElementById('relSearchBox').classList.contains('has-query') === false`), 'search box clear state reset');
 
     // 键盘 Escape 清空
@@ -233,7 +237,7 @@ async function main() {
         return { scrollWidth: c.scrollWidth, clientWidth: c.clientWidth };
     })()`);
     check(overflow.scrollWidth <= overflow.clientWidth + 1, 'no horizontal overflow on mobile: ' + JSON.stringify(overflow));
-    check(await cdp.eval(`document.querySelectorAll('.rel-card').length === 54`), 'mobile relations list rendered');
+    check(await cdp.eval(`document.querySelectorAll('.rel-card').length === 50`), 'mobile relations list rendered');
 
     const pageErrors = cdp.exceptions.concat(cdp.consoleLogs.filter(l => /error/i.test(l)));
     const relevant = pageErrors.filter(e => !/favicon|net::|Failed to load/i.test(e));

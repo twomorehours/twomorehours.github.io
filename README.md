@@ -131,7 +131,7 @@ selectGame(gameId) {
 - **范围可选**：每册的 Unit 1–N，或书末附录（专有名词、月份、星期、基数词、序数词）
 - **词表规模**：三至六年级上下册共 8 册、79 个单元、1280 条词条（含书末附录）
 - **发音**：预生成的英式神经语音（`en-GB-SoniaNeural`），每局音频会提前预加载；点 🔊 正常朗读、点 🐢 慢速 0.75 倍朗读；音频缺失时自动回退浏览器语音合成
-- **同义词·反义词**：汇总教材词汇中的 **19 组同义词、35 对反义词（涉及 96 个词）**，按关系聚合、不分册；支持类型筛选、中英文搜索和逐词发音
+- **同义词·反义词**：汇总教材词汇中的 **19 组同义词、31 对反义词（涉及 92 个词）**，按关系聚合、不分册；支持类型筛选、中英文搜索和逐词发音
 - **动画词典**：50 个常用词动画（位置介词 `in / on / under / behind / in front of / next to / between / over / near / across / through / along / around / past / towards / left / right`，动作 `push / pull / jump / run / walk / open / close / eat / drink / throw / catch / sit / stand / sleep / swim / read / write / sing / dance / draw / count / clap / nod / laugh / cry / think / skip / ride a bike / fly a kite / play football / play basketball / get up / brush my teeth`），点卡片或「重播动画」即可边看动画边听发音
 - **辅助功能**：键鼠操作（1–4 选答案、空格逐格输入、Enter 提交）、错题回顾、正确率与用时统计、移动端适配
 - **全对礼花**：标准 10 题全部答对时，结算页标题弹跳登场并放出礼花枪 🎉——彩带从界面左下、右下和底部中央喷射，覆盖约 2/3 的游戏界面后飘落（原生 Canvas 实现，无第三方依赖；系统开启「减少动态效果」时会减少彩带数量）
