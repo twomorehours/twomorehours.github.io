@@ -6,7 +6,7 @@ const GamesCollection = {
             id: 'word-game',
             title: '背单词游戏',
             icon: '📚',
-            description: '三至六年级教材单词：选中文、单词补全、默写，还有动画词典'
+            description: '基于沪教版（三年级起点）教材词汇：三至六年级选中文、单词补全、默写，还有动画词典'
         }
         // 未来可以在这里添加更多游戏
         // {

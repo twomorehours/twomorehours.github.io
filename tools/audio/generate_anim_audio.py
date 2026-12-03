@@ -21,10 +21,11 @@ OUT_DIR = ROOT / 'audio' / 'anims'
 VOICE = 'en-GB-SoniaNeural'
 RATE = '+0%'
 
-# 同形异音词：单独合成 read 会被读成过去式 /red/，放进句尾例句再按
-# WordBoundary 时间戳剪出来。目标词放在句尾，尾部预留只会截到句末静音。
+# 同形异音词：单独合成 read 会被读成过去式 /red/，放进逗号回声式例句
+# （"I like to read, read."）再按 WordBoundary 时间戳剪出逗号后那个词。
+# 逗号带来真实停顿、词后又只有句末静音，剪裁窗口不会带进相邻词的音。
 CARRIER_OVERRIDES = {
-    'read': {'carrier': 'I like to read.', 'target': 'read'},
+    'read': {'carrier': 'I like to read, read.', 'target': 'read'},
 }
 
 WORDS = [
@@ -95,7 +96,7 @@ async def synth_carrier(word_id: str, dst: Path):
             chunks.append(chunk['data'])
         elif chunk['type'] == 'WordBoundary':
             word = chunk['text'].strip('.,!?;:').lower()
-            if boundary is None and word == target:
+            if word == target:                      # 取最后一个（逗号后的回声词）
                 boundary = (chunk['offset'] / 1e7, chunk['duration'] / 1e7)
     if not chunks or boundary is None:
         raise RuntimeError(f'carrier cut failed for {word_id}')

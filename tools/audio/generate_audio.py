@@ -41,6 +41,8 @@ SPEECH_OVERRIDES = {
     'grandfather (grandpa)': 'grandfather, grandpa',
     'grandmother (grandma)': 'grandmother, grandma',
     'a (an)': 'a, an',
+    # 拼音地名用英文 TTS 直读会跑偏，改成音近拼写（显示文字不变）
+    "Xi'an Bell Tower": 'Shee-ahn Bell Tower',
     'there (is, are)': 'there is, there are',
     'more ... than': 'more than',
     '(be) full of': 'be full of',
@@ -58,14 +60,15 @@ SPEECH_OVERRIDES = {
 
 # Heteronyms: synthesize a carrier sentence (to fix the pronunciation), then cut
 # the target word out using edge-tts WordBoundary timestamps.
-# 目标词一律放在句尾：尾部预留的 0.2 秒只会截到句末静音，不会带进下一个词
+# 例句把目标词在逗号后重复一遍：逗号产生真实停顿，句尾后面也只有静音，
+# 剪裁窗口落在静音里就不会带进相邻词的音。取最后一个（回声）那个词。
 CARRIER_OVERRIDES = {
-    'read': {'carrier': 'I like to read.', 'target': 'read'},
-    'live': {'carrier': 'It is a nice place to live.', 'target': 'live'},
-    'use': {'carrier': 'It is easy to use.', 'target': 'use'},
-    'wind': {'carrier': 'I can feel the cold wind.', 'target': 'wind'},
-    'present': {'carrier': 'This is a birthday present.', 'target': 'present'},
-    'project': {'carrier': 'I am proud of my project.', 'target': 'project'},
+    'read': {'carrier': 'I like to read, read.', 'target': 'read'},
+    'live': {'carrier': 'It is a nice place to live, live.', 'target': 'live'},
+    'use': {'carrier': 'It is easy to use, use.', 'target': 'use'},
+    'wind': {'carrier': 'I can feel the cold wind, wind.', 'target': 'wind'},
+    'present': {'carrier': 'This is a birthday present, present.', 'target': 'present'},
+    'project': {'carrier': 'I am proud of my project, project.', 'target': 'project'},
 }
 
 
@@ -132,7 +135,7 @@ async def synth_carrier(text: str, voice: str, dst: Path):
             chunks.append(chunk['data'])
         elif chunk['type'] == 'WordBoundary':
             word = chunk['text'].strip('.,!?;:').lower()
-            if boundary is None and word == target:
+            if word == target:                      # 取最后一个（逗号后的回声词）
                 boundary = (chunk['offset'] / 1e7, chunk['duration'] / 1e7)
     if not chunks:
         raise RuntimeError('no audio for carrier: ' + carrier)
