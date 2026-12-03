@@ -6,7 +6,9 @@ const GamesCollection = {
             id: 'word-game',
             title: '背单词游戏',
             icon: '📚',
-            description: '基于沪教版（三年级起点）教材词汇：三至六年级选中文、单词补全、默写，还有动画词典'
+            description: '基于沪教版（三年级起点）教材词汇：三至六年级选中文、单词补全、默写，还有动画词典',
+            // 定位说明：用来检验学会没有，不是学新词的工具
+            note: '检验单词学会没有的闯关测验，不是学新词的工具——先跟着课本学会，再来这里过关'
         }
         // 未来可以在这里添加更多游戏
         // {
@@ -41,6 +43,7 @@ const GamesCollection = {
                 <div class="game-card-icon">${game.icon}</div>
                 <div class="game-card-title">${game.title}</div>
                 <div class="game-card-description">${game.description}</div>
+                ${game.note ? `<div class="game-card-note">${game.note}</div>` : ''}
             `;
 
             gamesGrid.appendChild(gameCard);
@@ -67,11 +70,12 @@ const GamesCollection = {
             WordGame.cleanup();
         }
         if (typeof WordAnimations !== 'undefined') WordAnimations.stop();
+        if (typeof WordRelations !== 'undefined') WordRelations.stop();
 
         this.currentGameId = null;
 
         // 隐藏背单词游戏的各个界面
-        ['wordGameStartScreen', 'wordListViewScreen', 'wordAnimScreen', 'wordGameScreen', 'wordGameResultScreen'].forEach(id => {
+        ['wordGameStartScreen', 'wordListViewScreen', 'wordRelationsScreen', 'wordAnimScreen', 'wordGameScreen', 'wordGameResultScreen'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.style.display = 'none';
         });

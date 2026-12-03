@@ -7,7 +7,7 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <link rel="stylesheet" href="css/styles.css?v=12">
+    <link rel="stylesheet" href="css/styles.css?v=15">
 </head>
 <body>
     <div class="game-container">
@@ -50,6 +50,7 @@
             <div class="word-setup-actions">
                 <button class="btn" id="wordStartGameBtn" onclick="startWordGame()">🚀 开始挑战</button>
                 <button class="btn word-btn-secondary" onclick="openWordList()">📖 单词表</button>
+                <button class="btn word-btn-secondary" onclick="openWordRelations()">🔁 同义词·反义词</button>
                 <button class="btn word-btn-secondary" onclick="openWordAnimations()">🎬 动画词典</button>
                 <button class="btn word-btn-secondary" onclick="backToGamesCollection()">← 返回游戏合集</button>
             </div>
@@ -80,6 +81,32 @@
             </div>
             <div class="word-list-meta" id="wordListMeta"></div>
             <div class="word-list-body" id="wordListBody"></div>
+            <div class="word-setup-actions">
+                <button class="btn word-btn-secondary" onclick="backToWordSetup()">← 返回背单词</button>
+                <button class="btn word-btn-secondary" onclick="backToGamesCollection()">🎮 返回游戏合集</button>
+            </div>
+        </div>
+
+        <!-- 同义词 / 反义词总表界面 -->
+        <div class="start-screen word-rel-screen" id="wordRelationsScreen" style="display: none;">
+            <h1>🔁 同义词 · 反义词</h1>
+            <p class="word-subtitle">汇总教材单词表中的同义、反义关系（不分册）</p>
+
+            <div class="rel-tabs" id="relTabs">
+                <button class="rel-tab active" data-type="all">全部</button>
+                <button class="rel-tab" data-type="synonyms">同义词 <span id="relSynCount">0</span></button>
+                <button class="rel-tab" data-type="antonyms">反义词 <span id="relAntCount">0</span></button>
+            </div>
+
+            <div class="rel-search" id="relSearchBox">
+                <span class="rel-search-icon">🔍</span>
+                <input id="relSearch" type="search" placeholder="搜索英文或中文，如 big / 大" autocomplete="off" aria-label="搜索同义词、反义词">
+                <button class="rel-search-clear" id="relSearchClear" type="button" aria-label="清除搜索">×</button>
+            </div>
+
+            <div class="rel-summary" id="relSummary"></div>
+            <div class="rel-list" id="relList"></div>
+
             <div class="word-setup-actions">
                 <button class="btn word-btn-secondary" onclick="backToWordSetup()">← 返回背单词</button>
                 <button class="btn word-btn-secondary" onclick="backToGamesCollection()">🎮 返回游戏合集</button>
@@ -208,10 +235,11 @@
     </div>
 
     <!-- 引入JavaScript模块 -->
-    <script src="js/games-collection.js?v=2"></script>
+    <script src="js/games-collection.js?v=5"></script>
     <script src="js/games/word-data.js?v=2"></script>
     <script src="js/confetti.js?v=1"></script>
-    <script src="js/games/word-game.js?v=4"></script>
+    <script src="js/games/word-game.js?v=5"></script>
+    <script src="js/games/word-relations.js?v=1"></script>
     <script src="js/games/word-animations.js?v=7"></script>
 
     <!-- 页面加载时初始化游戏合集 -->

@@ -277,7 +277,7 @@ const WordGame = {
 
     // ==================== 界面切换 ====================
     hideScreens() {
-        ['wordGameStartScreen', 'wordGameScreen', 'wordGameResultScreen', 'wordListViewScreen', 'wordAnimScreen'].forEach(id => {
+        ['wordGameStartScreen', 'wordGameScreen', 'wordGameResultScreen', 'wordListViewScreen', 'wordRelationsScreen', 'wordAnimScreen'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.style.display = 'none';
         });
@@ -286,6 +286,7 @@ const WordGame = {
     showStartScreen() {
         this.ensureIndex();
         if (typeof WordAnimations !== 'undefined') WordAnimations.stop();
+        if (typeof WordRelations !== 'undefined') WordRelations.stop();
         this.stopGameTimers();
         if (this.state && this.state.timerId) {
             clearInterval(this.state.timerId);
@@ -1149,8 +1150,8 @@ const WordGame = {
             }
         }
         const details = document.getElementById('wordResultDetails');
-        // 情绪价值：全对时结果标题弹跳登场，并在游戏界面上放礼花枪
-        const perfect = completed && total > 0 && correct === total;
+        // 情绪价值：只有标准的 10 题全部答对才放礼花枪，标题同时弹跳登场
+        const perfect = completed && total === this.QUESTIONS_PER_ROUND && correct === total;
         if (el) el.classList.toggle('is-perfect', perfect);
         if (perfect && typeof Confetti !== 'undefined') {
             setTimeout(() => Confetti.celebrate(document.querySelector('.game-container')), 260);

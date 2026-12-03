@@ -11,9 +11,13 @@ const gameSrc = fs.readFileSync(path.join(root, 'js/games/word-game.js'), 'utf8'
 const sandbox = { console };
 vm.createContext(sandbox);
 vm.runInContext(dataSrc + '\n;this.WORD_BOOKS = WORD_BOOKS;', sandbox);
+const relationSrc = fs.readFileSync(path.join(root, 'js/games/word-relations.js'), 'utf8');
+
 vm.runInContext(gameSrc + '\n;this.WordGame = WordGame;', sandbox);
+vm.runInContext(relationSrc + '\n;this.WordRelations = WordRelations;', sandbox);
 const WordGame = sandbox.WordGame;
 const WORD_BOOKS = sandbox.WORD_BOOKS;
+const WordRelations = sandbox.WordRelations;
 
 let failures = 0;
 function assert(cond, msg) {
@@ -274,6 +278,20 @@ test('spellable pool of every unit is non-empty', () => {
         const pool = u.words.filter(w => w.spellable);
         assert(pool.length > 0, b.id + ' / ' + u.label + ' has no spellable words');
     }));
+});
+
+test('synonym / antonym data refers only to vocabulary words', () => {
+    const missing = WordRelations.missingWords();
+    assert(missing.length === 0, 'missing relation words: ' + missing.join(', '));
+    const stats = WordRelations.stats();
+    assert(stats.synonyms === 19, 'expected 19 synonym groups, got ' + stats.synonyms);
+    assert(stats.antonyms === 35, 'expected 35 antonym pairs, got ' + stats.antonyms);
+    assert(stats.words === 96, 'expected 96 related words, got ' + stats.words);
+    ['synonyms', 'antonyms'].forEach(kind => {
+        WordRelations.data[kind].forEach(group => {
+            assert(Array.isArray(group.words) && group.words.length >= 2, 'relation needs >=2 words: ' + JSON.stringify(group));
+        });
+    });
 });
 
 test('grade/semester book lookup', () => {

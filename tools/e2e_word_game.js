@@ -283,6 +283,23 @@ async function main() {
     })`);
     check(result.correct === '10' && result.rate === '100%', 'choice round scored 10/10: ' + JSON.stringify(result));
     check(result.reviewItems === 10, 'review list has 10 items');
+    check(await cdp.eval(`document.getElementById('wordGameResultScreen').classList.contains('is-perfect')`), 'perfect round marks result screen');
+    await sleep(900);
+    const confetti = await cdp.eval(`(() => {
+        const canvas = document.querySelector('.confetti-canvas');
+        const stats = typeof Confetti !== 'undefined' ? Confetti.stats() : null;
+        return {
+            hasCanvas: !!canvas,
+            visible: !!canvas && canvas.style.display !== 'none',
+            active: typeof Confetti !== 'undefined' ? Confetti.active() : false,
+            count: stats ? stats.count : 0
+        };
+    })()`);
+    check(confetti.hasCanvas && confetti.visible && confetti.active, 'perfect round fires confetti cannons');
+    check(confetti.count > 100, 'confetti emits a large burst: ' + confetti.count);
+    await cdp.screenshot('18-perfect-confetti.png');
+    // 等礼花播放完，避免影响后续局
+    await waitFor(cdp, `typeof Confetti === 'undefined' || !Confetti.active()`, 9000, 'confetti finishes');
     await cdp.screenshot('03-result-choice.png');
 
     // ---------- 3. wrong answer pauses (no auto-advance) ----------
@@ -424,6 +441,9 @@ async function main() {
     })`);
     check(completionResult.correct === '9' && completionResult.total === '10', 'completion round scored 9/10: ' + JSON.stringify(completionResult));
     check(completionResult.reviewItems === 10 && completionResult.maskShown > 0, 'completion review shows masks');
+    await sleep(600);
+    check(await cdp.eval(`typeof Confetti === 'undefined' || !Confetti.active()`), 'non-perfect round does not fire confetti');
+    check(await cdp.eval(`!document.getElementById('wordGameResultScreen').classList.contains('is-perfect')`), 'non-perfect round has no is-perfect class');
     await cdp.screenshot('07-result-completion.png');
 
     // ---------- 5. dictation mode: no blank hints, whole-word input ----------

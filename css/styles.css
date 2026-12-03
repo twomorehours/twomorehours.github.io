@@ -95,6 +95,18 @@ body {
     margin-bottom: 20px;
 }
 
+/* 卡片里的定位说明（用来检验，不是用来学） */
+.game-card-note {
+    font-size: 14px;
+    line-height: 1.6;
+    color: #667eea;
+    background: #f2f4ff;
+    border: 1px solid #e2e6ff;
+    border-radius: 10px;
+    padding: 8px 14px;
+    text-align: left;
+}
+
 .game-card-tags {
     display: flex;
     flex-wrap: wrap;
@@ -1791,5 +1803,281 @@ body {
 @media (prefers-reduced-motion: reduce) {
     .word-result-screen.is-perfect h1 {
         animation: none;
+    }
+}
+
+/* ============================================================
+   同义词 / 反义词总表
+   ============================================================ */
+.word-rel-screen {
+    height: auto;
+    justify-content: flex-start;
+    padding: 8px 0 24px;
+}
+
+.word-rel-screen h1 {
+    margin-bottom: 4px;
+}
+
+.rel-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 14px 0 12px;
+}
+
+.rel-tab {
+    padding: 8px 20px;
+    font-size: 15px;
+    font-family: inherit;
+    color: #5560a8;
+    background: #fff;
+    border: 2px solid #d5d9f5;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.rel-tab span {
+    display: inline-block;
+    min-width: 20px;
+    margin-left: 4px;
+    padding: 0 6px;
+    font-size: 12px;
+    line-height: 18px;
+    color: #667eea;
+    background: #eef0ff;
+    border-radius: 9px;
+}
+
+.rel-tab:hover {
+    border-color: #667eea;
+    background: #f4f5ff;
+}
+
+.rel-tab.active {
+    color: #fff;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.35);
+}
+
+.rel-tab.active span {
+    color: #667eea;
+    background: #fff;
+}
+
+.rel-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 780px;
+    padding: 0 14px;
+    height: 46px;
+    background: #fff;
+    border: 2px solid #d5d9f5;
+    border-radius: 23px;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.rel-search:focus-within {
+    border-color: #667eea;
+    box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.12);
+}
+
+.rel-search-icon {
+    font-size: 16px;
+    opacity: 0.7;
+}
+
+.rel-search input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 15px;
+    font-family: inherit;
+    color: #3d425f;
+}
+
+.rel-search-clear {
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    border: none;
+    border-radius: 50%;
+    background: #eef0ff;
+    color: #667eea;
+    font-size: 17px;
+    line-height: 1;
+    cursor: pointer;
+    display: none;
+}
+
+.rel-search.has-query .rel-search-clear {
+    display: block;
+}
+
+.rel-summary {
+    width: 100%;
+    max-width: 780px;
+    font-size: 13px;
+    color: #7a80a8;
+    margin: 10px 0 14px;
+    text-align: left;
+}
+
+.rel-list {
+    width: 100%;
+    max-width: 780px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    text-align: left;
+    margin-bottom: 22px;
+}
+
+.rel-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 13px 16px 14px;
+    box-shadow: 0 6px 18px rgba(90, 100, 180, 0.1);
+    border-left: 5px solid #a5b4fc;
+}
+
+.rel-card.rel-ant {
+    border-left-color: #fca5a5;
+}
+
+.rel-card-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.rel-kind {
+    display: inline-block;
+    padding: 1px 9px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.rel-kind.syn {
+    color: #3730a3;
+    background: #e0e7ff;
+}
+
+.rel-kind.ant {
+    color: #991b1b;
+    background: #fee2e2;
+}
+
+.rel-note {
+    font-size: 12px;
+    color: #9aa0c0;
+}
+
+.rel-words {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.rel-word {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 7px 12px;
+    border: 2px solid #e2e5fa;
+    border-radius: 12px;
+    background: #f7f8ff;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s ease;
+}
+
+.rel-word:hover {
+    border-color: #667eea;
+    background: #eef0ff;
+    transform: translateY(-1px);
+}
+
+.rel-en {
+    font-size: 17px;
+    font-weight: bold;
+    color: #3d425f;
+}
+
+.rel-zh {
+    font-size: 12px;
+    color: #8a90b8;
+}
+
+.rel-audio {
+    font-size: 12px;
+    opacity: 0.65;
+}
+
+.rel-sep {
+    font-size: 20px;
+    font-weight: bold;
+    color: #667eea;
+    padding: 0 2px;
+}
+
+.rel-sep.is-ant {
+    color: #e04b4b;
+}
+
+.rel-empty {
+    padding: 40px 20px;
+    text-align: center;
+    color: #8a90b8;
+    background: #fff;
+    border-radius: 16px;
+    font-size: 15px;
+}
+
+@media (max-width: 768px) {
+    .word-rel-screen {
+        padding-top: 6px;
+    }
+
+    .rel-tab {
+        padding: 7px 14px;
+        font-size: 14px;
+    }
+
+    .rel-search {
+        height: 42px;
+    }
+
+    .rel-card {
+        padding: 11px 12px 12px;
+        border-left-width: 4px;
+    }
+
+    .rel-word {
+        padding: 6px 9px;
+        gap: 5px;
+    }
+
+    .rel-en {
+        font-size: 16px;
+    }
+
+    .rel-zh {
+        font-size: 11px;
+    }
+
+    .rel-summary {
+        font-size: 12px;
     }
 }
