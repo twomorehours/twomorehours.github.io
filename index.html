@@ -7,7 +7,7 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <link rel="stylesheet" href="css/styles.css?v=8">
+    <link rel="stylesheet" href="css/styles.css?v=9">
 </head>
 <body>
     <div class="game-container">
@@ -50,6 +50,7 @@
             <div class="word-setup-actions">
                 <button class="btn" id="wordStartGameBtn" onclick="startWordGame()">🚀 开始挑战</button>
                 <button class="btn word-btn-secondary" onclick="openWordList()">📖 单词表</button>
+                <button class="btn word-btn-secondary" onclick="openWordAnimations()">🎬 动画词典</button>
                 <button class="btn word-btn-secondary" onclick="backToGamesCollection()">← 返回游戏合集</button>
             </div>
         </div>
@@ -79,6 +80,106 @@
             </div>
             <div class="word-list-meta" id="wordListMeta"></div>
             <div class="word-list-body" id="wordListBody"></div>
+            <div class="word-setup-actions">
+                <button class="btn word-btn-secondary" onclick="backToWordSetup()">← 返回背单词</button>
+                <button class="btn word-btn-secondary" onclick="backToGamesCollection()">🎮 返回游戏合集</button>
+            </div>
+        </div>
+
+        <!-- 动画词典界面 -->
+        <div class="start-screen word-anim-screen" id="wordAnimScreen" style="display: none;">
+            <h1>🎬 动画词典</h1>
+            <p class="word-subtitle">看动画，记方位介词和常用动作</p>
+
+            <div class="anim-tabs" id="animTabs">
+                <button class="anim-tab active" data-cat="prep">📍 位置介词</button>
+                <button class="anim-tab" data-cat="verb">🏃 常用动作</button>
+            </div>
+
+            <div class="anim-layout">
+                <div class="anim-stage" id="animStage" data-cat="prep" data-anim="in">
+                    <div class="anim-stage-head">
+                        <span class="anim-word" id="animWord" aria-live="polite">in</span>
+                        <span class="anim-zh" id="animZh">在……里面</span>
+                        <button class="anim-speak" id="animSpeakBtn" title="听发音" aria-label="朗读单词">🔊</button>
+                    </div>
+
+                    <div class="anim-scene" id="animScene">
+                        <div class="scene-floor"></div>
+
+                        <!-- 位置介词道具：带腿的箱子和球 -->
+                        <div class="crate crate-left" id="animCrateA">
+                            <div class="crate-box"></div>
+                            <div class="crate-opening"></div>
+                            <div class="crate-front"></div>
+                            <div class="crate-leg left"></div>
+                            <div class="crate-leg right"></div>
+                        </div>
+                        <div class="crate crate-right" id="animCrateB">
+                            <div class="crate-box"></div>
+                            <div class="crate-opening"></div>
+                            <div class="crate-front"></div>
+                            <div class="crate-leg left"></div>
+                            <div class="crate-leg right"></div>
+                        </div>
+                        <div class="prep-ball" id="animBall"></div>
+                        <div class="crate-cover" id="animCrateCover"></div>
+
+                        <!-- 动作道具：小人 + 箱子/门/苹果/杯子/椅子/水/球 -->
+                        <div class="char" id="animChar">
+                            <svg viewBox="0 0 120 170" aria-hidden="true">
+                                <g class="char-body">
+                                    <circle class="char-head" cx="60" cy="30" r="16"></circle>
+                                    <circle class="char-eye" cx="54" cy="28" r="2.2"></circle>
+                                    <circle class="char-eye" cx="66" cy="28" r="2.2"></circle>
+                                    <rect class="char-torso" x="49" y="46" width="22" height="48" rx="9"></rect>
+                                    <g class="char-arm char-arm-l">
+                                        <line x1="52" y1="60" x2="30" y2="88"></line>
+                                        <circle cx="30" cy="88" r="5"></circle>
+                                    </g>
+                                    <g class="char-arm char-arm-r">
+                                        <line x1="68" y1="60" x2="90" y2="88"></line>
+                                        <circle cx="90" cy="88" r="5"></circle>
+                                    </g>
+                                    <g class="char-leg char-leg-l">
+                                        <line x1="55" y1="93" x2="46" y2="140"></line>
+                                        <ellipse cx="44" cy="143" rx="8" ry="4"></ellipse>
+                                    </g>
+                                    <g class="char-leg char-leg-r">
+                                        <line x1="65" y1="93" x2="74" y2="140"></line>
+                                        <ellipse cx="76" cy="143" rx="8" ry="4"></ellipse>
+                                    </g>
+                                </g>
+                            </svg>
+                        </div>
+
+                        <div class="verb-crate" id="animVerbCrate">
+                            <div class="crate-box"></div>
+                            <div class="crate-opening"></div>
+                            <div class="crate-front"></div>
+                        </div>
+                        <div class="prop prop-door" id="animDoor">
+                            <div class="door-frame"></div>
+                            <div class="door-panel"></div>
+                            <div class="door-handle"></div>
+                        </div>
+                        <div class="prop prop-apple" id="animApple">🍎</div>
+                        <div class="prop prop-cup" id="animCup">🥤</div>
+                        <div class="prop prop-chair" id="animChair">🪑</div>
+                        <div class="prop prop-water" id="animWater"><span></span><span></span></div>
+                        <div class="prop prop-zzz" id="animZzz">💤</div>
+                        <div class="prop prop-ball" id="animVerbBall"></div>
+                        <div class="prop prop-lines" id="animLines"><span></span><span></span><span></span></div>
+                    </div>
+
+                    <div class="anim-controls">
+                        <button class="btn word-btn-secondary anim-replay-btn" onclick="replayWordAnimation()">↻ 重播动画</button>
+                    </div>
+                </div>
+
+                <div class="anim-word-grid" id="animWordGrid"></div>
+            </div>
+
             <div class="word-setup-actions">
                 <button class="btn word-btn-secondary" onclick="backToWordSetup()">← 返回背单词</button>
                 <button class="btn word-btn-secondary" onclick="backToGamesCollection()">🎮 返回游戏合集</button>
@@ -166,6 +267,7 @@
     <script src="js/games-collection.js"></script>
     <script src="js/games/word-data.js?v=2"></script>
     <script src="js/games/word-game.js?v=3"></script>
+    <script src="js/games/word-animations.js?v=1"></script>
 
     <!-- 页面加载时初始化游戏合集 -->
     <script>

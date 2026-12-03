@@ -6,7 +6,7 @@ const GamesCollection = {
             id: 'word-game',
             title: '背单词游戏',
             icon: '📚',
-            description: '三至六年级教材单词：看英文选中文、单词补全、默写三种玩法'
+            description: '三至六年级教材单词：选中文、单词补全、默写，还有动画词典'
         }
         // 未来可以在这里添加更多游戏
         // {
@@ -66,11 +66,12 @@ const GamesCollection = {
         if (this.currentGameId === 'word-game') {
             WordGame.cleanup();
         }
+        if (typeof WordAnimations !== 'undefined') WordAnimations.stop();
 
         this.currentGameId = null;
 
         // 隐藏背单词游戏的各个界面
-        ['wordGameStartScreen', 'wordListViewScreen', 'wordGameScreen', 'wordGameResultScreen'].forEach(id => {
+        ['wordGameStartScreen', 'wordListViewScreen', 'wordAnimScreen', 'wordGameScreen', 'wordGameResultScreen'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.style.display = 'none';
         });

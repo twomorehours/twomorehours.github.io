@@ -277,7 +277,7 @@ const WordGame = {
 
     // ==================== 界面切换 ====================
     hideScreens() {
-        ['wordGameStartScreen', 'wordGameScreen', 'wordGameResultScreen', 'wordListViewScreen'].forEach(id => {
+        ['wordGameStartScreen', 'wordGameScreen', 'wordGameResultScreen', 'wordListViewScreen', 'wordAnimScreen'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.style.display = 'none';
         });
@@ -285,6 +285,7 @@ const WordGame = {
 
     showStartScreen() {
         this.ensureIndex();
+        if (typeof WordAnimations !== 'undefined') WordAnimations.stop();
         this.stopGameTimers();
         if (this.state && this.state.timerId) {
             clearInterval(this.state.timerId);

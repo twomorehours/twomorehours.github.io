@@ -11,13 +11,15 @@ twomorehours.github.io/
 ├── favicon-32.png                      # 网站图标（PNG 回退）
 ├── apple-touch-icon.png                # iOS 主屏图标（180×180）
 ├── audio/
-│   └── words/                          # 预生成的单词/短语发音（mp3，约 1100 条）
+│   ├── words/                          # 预生成的单词/短语发音（mp3，约 1100 条）
+│   └── anims/                          # 动画词典的 24 条发音（mp3）
 ├── css/
 │   └── styles.css                      # 全局样式文件
 ├── js/
 │   ├── games-collection.js             # 游戏合集管理器
 │   └── games/
 │       ├── word-game.js                # 背单词游戏模块
+│       ├── word-animations.js          # 动画词典（位置介词/常用动作）
 │       └── word-data.js                # 沪教版三至六年级单词数据
 └── README.md                           # 项目说明文档
 ```
@@ -127,6 +129,7 @@ selectGame(gameId) {
 - **范围可选**：每册的 Unit 1–N，或书末附录（专有名词、月份、星期、基数词、序数词）
 - **词表规模**：三至六年级上下册共 8 册、79 个单元、1280 条词条（含书末附录）
 - **发音**：预生成的英式神经语音（`en-GB-SoniaNeural`），每局音频会提前预加载；点 🔊 正常朗读、点 🐢 慢速 0.75 倍朗读；音频缺失时自动回退浏览器语音合成
+- **动画词典**：24 个常用词动画（位置介词 `in / on / under / behind / in front of / next to / between / over / near`，动作 `push / pull / jump / run / walk / open / close / eat / drink / throw / catch / sit / stand / sleep / swim`），点卡片或「重播动画」即可边看动画边听发音
 - **辅助功能**：键鼠操作（1–4 选答案、空格逐格输入、Enter 提交）、错题回顾、正确率与用时统计、移动端适配
 
 ## 技术栈
@@ -158,6 +161,8 @@ JavaScript采用模块化设计，每个游戏都是独立的模块，通过游�
 # 2) 生成发音音频（Edge 神经语音，需要 pip install edge-tts；会跳过已存在的文件）
 /tmp/edgevenv/bin/python tools/audio/generate_audio.py
 #    → audio/words/*.mp3 + tools/audio/manifest.json
+/tmp/edgevenv/bin/python tools/audio/generate_anim_audio.py
+#    → audio/anims/*.mp3（动画词典 24 条）
 
 # 3) 把校对数据 + 音频路径合并为 js/games/word-data.js
 /opt/homebrew/bin/python3 tools/build_word_data.py
