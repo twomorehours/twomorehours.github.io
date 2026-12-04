@@ -1,5 +1,5 @@
 // End-to-end test for the animated picture dictionary (Chrome DevTools Protocol).
-// Covers: categories, SVG scene rendering, all 56 words, fuzzy search, audio,
+// Covers: categories, SVG scene rendering, all 66 words, fuzzy search, audio,
 // keyboard search, replay, navigation and mobile layout.
 // Usage: node tools/e2e_word_anim.js
 const fs = require('fs');
@@ -125,10 +125,11 @@ async function main() {
     check(await cdp.eval(`typeof WORD_ANIMATION_DATA === 'object'`), 'animation data available');
     const counts = await cdp.eval(`({ prep: WORD_ANIMATION_DATA.prep.length, verb: WORD_ANIMATION_DATA.verb.length })`);
     check(counts.prep === 17, '17 positional prepositions: ' + counts.prep);
-    check(counts.verb === 39, '39 action verbs: ' + counts.verb);
-    const newIds = ['come', 'put', 'take-a-photo', 'look-at', 'wash-my-face', 'do-exercise'];
+    check(counts.verb === 49, '49 action verbs: ' + counts.verb);
+    const newIds = ['come', 'put', 'take-a-photo', 'look-at', 'wash-my-face', 'do-exercise',
+        'go-out', 'see', 'watch-tv', 'talk', 'say', 'ask', 'answer', 'row-a-boat', 'tell-a-story', 'look-at-the-blackboard'];
     const newPresent = await cdp.eval(`(${JSON.stringify(newIds)}).every(id => WORD_ANIMATION_DATA.verb.some(x => x.id === id))`);
-    check(newPresent, 'six new action animations present: ' + newIds.join(', '));
+    check(newPresent, 'all new action animations present: ' + newIds.join(', '));
     const newFrames = await cdp.eval(`(() => {
         const out = {};
         for (const id of ${JSON.stringify(newIds)}) {
@@ -193,7 +194,7 @@ async function main() {
     const audioStatuses = await cdp.eval(`Promise.all([...WORD_ANIMATION_DATA.prep, ...WORD_ANIMATION_DATA.verb].map(item =>
         fetch('audio/anims/' + item.id + '.mp3').then(r => r.status).catch(() => 0)
     ))`);
-    check(audioStatuses.length === 56 && audioStatuses.every(s => s === 200), 'all 56 animation audio files are served');
+    check(audioStatuses.length === 66 && audioStatuses.every(s => s === 200), 'all 66 animation audio files are served');
 
     // 重播
     await cdp.eval(`replayWordAnimation()`);
@@ -258,7 +259,7 @@ async function main() {
     await cdp.eval(`document.getElementById('animSearchClear').click()`);
     await sleep(250);
     check(await cdp.eval(`document.getElementById('animSearch').value === ''`), 'clear button empties search input');
-    check(await cdp.eval(`document.querySelectorAll('.anim-word-card').length === 39`), 'clearing search restores the verb list');
+    check(await cdp.eval(`document.querySelectorAll('.anim-word-card').length === 49`), 'clearing search restores the verb list');
     check(await cdp.eval(`document.getElementById('animSearchSummary').textContent === ''`), 'search summary cleared');
 
     // 键盘：Enter 选中第一个结果，Escape 清除
@@ -273,7 +274,7 @@ async function main() {
     // ---------- 动作分类 + 逐个切换 ----------
     await cdp.eval(`document.querySelector('.anim-tab[data-cat="verb"]').click()`);
     await sleep(400);
-    check(await cdp.eval(`document.querySelectorAll('.anim-word-card').length === 39`), 'verb grid has 39 cards');
+    check(await cdp.eval(`document.querySelectorAll('.anim-word-card').length === 49`), 'verb grid has 49 cards');
     check(await cdp.eval(`document.getElementById('animWord').textContent === 'push'`), 'verb category starts with push');
     check(await cdp.eval(`document.getElementById('animStage').dataset.cat === 'verb'`), 'stage switches to verb category');
     check(await cdp.eval(`document.getElementById('animStage').dataset.anim === 'push'`), 'stage data-anim = push');
@@ -287,7 +288,7 @@ async function main() {
         }
         return 'ok';
     })()`);
-    check(verbSwitch === 'ok', 'all 39 action words can be selected and rendered');
+    check(verbSwitch === 'ok', 'all 49 action words can be selected and rendered');
     await cdp.eval(`WordAnimations.selectWord('push', { playSound: false })`);
     await sleep(300);
     await cdp.screenshot('61-anim-verb.png');

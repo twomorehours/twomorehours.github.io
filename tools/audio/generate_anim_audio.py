@@ -89,6 +89,17 @@ WORDS = [
     ('look-at', 'look at'),
     ('wash-my-face', 'wash my face'),
     ('do-exercise', 'do exercise'),
+    # 新增动作（第四批）
+    ('go-out', 'go out'),
+    ('see', 'see'),
+    ('watch-tv', 'watch TV'),
+    ('talk', 'talk'),
+    ('say', 'say'),
+    ('ask', 'ask'),
+    ('answer', 'answer'),
+    ('row-a-boat', 'row a boat'),
+    ('tell-a-story', 'tell a story'),
+    ('look-at-the-blackboard', 'look at the blackboard'),
 ]
 
 

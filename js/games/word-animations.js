@@ -59,7 +59,17 @@ const WORD_ANIMATION_DATA = {
         { id: 'take-a-photo', en: 'take a photo', zh: '拍照', kw: ['照相', '照片'] },
         { id: 'look-at', en: 'look at', zh: '看；看向', kw: ['看着', '瞧'] },
         { id: 'wash-my-face', en: 'wash my face', zh: '洗脸', kw: ['洗手', '洗脸'] },
-        { id: 'do-exercise', en: 'do exercise', zh: '锻炼', kw: ['做运动', '运动'] }
+        { id: 'do-exercise', en: 'do exercise', zh: '锻炼', kw: ['做运动', '运动'] },
+        { id: 'go-out', en: 'go out', zh: '出去', kw: ['出门', '外出'] },
+        { id: 'see', en: 'see', zh: '看见', kw: ['看到', '见到'] },
+        { id: 'watch-tv', en: 'watch TV', zh: '看电视', kw: ['电视'] },
+        { id: 'talk', en: 'talk', zh: '交谈；谈论', kw: ['聊天', '说话'] },
+        { id: 'say', en: 'say', zh: '说', kw: ['说出', '讲话'] },
+        { id: 'ask', en: 'ask', zh: '问', kw: ['提问', '询问'] },
+        { id: 'answer', en: 'answer', zh: '回答', kw: ['答案', '答复'] },
+        { id: 'row-a-boat', en: 'row a boat', zh: '划船', kw: ['划桨', '小船'] },
+        { id: 'tell-a-story', en: 'tell a story', zh: '讲故事', kw: ['故事', '讲述'] },
+        { id: 'look-at-the-blackboard', en: 'look at the blackboard', zh: '看黑板', kw: ['黑板', '看'] }
     ]
 };
 
@@ -261,10 +271,16 @@ const WordAnimScene = (function () {
         buildButterfly();
         buildWashBasin();
         buildMat();
+        buildTV();
+        buildBoat();
+        buildBlackboard();
+        buildFriend();
+        buildRainbow();
         buildRoad();
         buildTrail();
         buildLog();
         buildFx();
+        buildBubbles();
         built = true;
     }
 
@@ -923,6 +939,123 @@ const WordAnimScene = (function () {
     function buildMat() {
         R.mat = el('rect', { x: 130, y: 205, width: 150, height: 9, rx: 4, fill: '#a7f3d0', stroke: '#34d399', 'stroke-width': 2 }, R.ground);
         PARTS.mat = [R.mat];
+    }
+
+    // ---------- 电视机（watch TV） ----------
+    function buildTV() {
+        const back = g(R.propsBack), front = g(R.propsFront);
+        // 电视柜
+        el('rect', { x: 50, y: 168, width: 122, height: 8, rx: 3, fill: '#c98d4f', stroke: OUTLINE, 'stroke-width': 2.2 }, back);
+        el('rect', { x: 62, y: 176, width: 8, height: 36, fill: '#8a5a33', stroke: OUTLINE, 'stroke-width': 2 }, back);
+        el('rect', { x: 152, y: 176, width: 8, height: 36, fill: '#8a5a33', stroke: OUTLINE, 'stroke-width': 2 }, back);
+        // 电视外壳
+        el('rect', { x: 52, y: 82, width: 118, height: 88, rx: 8, fill: '#334155', stroke: OUTLINE, 'stroke-width': 3 }, back);
+        el('rect', { x: 60, y: 90, width: 96, height: 72, rx: 3, fill: '#1e293b' }, back);
+        el('path', { d: 'M92 82 L80 62 M116 82 L128 62', fill: 'none', stroke: '#94a3b8', 'stroke-width': 3, 'stroke-linecap': 'round' }, back);
+        el('circle', { cx: 163, cy: 108, r: 4, fill: '#94a3b8' }, back);
+        el('circle', { cx: 163, cy: 126, r: 4, fill: '#94a3b8' }, back);
+        // 屏幕内容
+        R.tvScreen = el('rect', { x: 62, y: 92, width: 92, height: 68, rx: 2, fill: '#bae6fd' }, front);
+        R.tvSun = el('circle', { cx: 84, cy: 112, r: 9, fill: '#facc15' }, front);
+        R.tvHill = el('path', { d: 'M62 150 Q88 130 114 150 L114 160 L62 160 Z', fill: '#86efac' }, front);
+        R.tvStar = el('path', { d: 'M122 106 L125 114 L133 114 L127 119 L129 127 L122 122 L115 127 L117 119 L111 114 L119 114 Z',
+            fill: '#fde68a', stroke: '#f59e0b', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }, front);
+        PARTS.tv = [back, front];
+    }
+
+    // ---------- 小木船（row a boat） ----------
+    function buildBoat() {
+        const back = g(R.propsBack), front = g(R.propsFront);
+        el('path', { d: 'M138 164 Q200 192 262 164 L252 154 L148 154 Z', fill: '#92400e', stroke: OUTLINE, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }, back);
+        el('rect', { x: 166, y: 154, width: 68, height: 6, rx: 2, fill: '#c98d4f', stroke: OUTLINE, 'stroke-width': 2 }, back);
+        el('rect', { x: 146, y: 158, width: 9, height: 12, rx: 2, fill: '#8a5a33', stroke: OUTLINE, 'stroke-width': 1.8 }, back);
+        el('rect', { x: 246, y: 158, width: 9, height: 12, rx: 2, fill: '#8a5a33', stroke: OUTLINE, 'stroke-width': 1.8 }, back);
+        el('path', { d: 'M134 164 Q200 206 266 164 L254 156 Q200 186 146 156 Z', fill: '#b45309', stroke: OUTLINE, 'stroke-width': 3, 'stroke-linejoin': 'round' }, front);
+        el('path', { d: 'M134 164 Q200 206 266 164', fill: 'none', stroke: '#f59e0b', 'stroke-width': 4, 'stroke-linecap': 'round' }, front);
+        R.boatBack = back;
+        R.boatFront = front;
+        R.oars = [0, 1].map(() => {
+            const o = g(front);
+            el('line', { x1: 0, y1: 0, x2: 54, y2: 18, stroke: '#8b5e34', 'stroke-width': 5, 'stroke-linecap': 'round' }, o);
+            el('ellipse', { cx: 56, cy: 19, rx: 10, ry: 4.5, fill: '#d97706', stroke: OUTLINE, 'stroke-width': 2 }, o);
+            return o;
+        });
+        PARTS.boat = [back, front];
+    }
+
+    // ---------- 黑板（look at the blackboard） ----------
+    function buildBlackboard() {
+        const back = g(R.propsBack), front = g(R.propsFront);
+        el('rect', { x: 52, y: 150, width: 8, height: 62, fill: '#8a5a33', stroke: OUTLINE, 'stroke-width': 2.4 }, back);
+        el('rect', { x: 174, y: 150, width: 8, height: 62, fill: '#8a5a33', stroke: OUTLINE, 'stroke-width': 2.4 }, back);
+        el('rect', { x: 36, y: 54, width: 160, height: 102, rx: 4, fill: '#8a5a33', stroke: OUTLINE, 'stroke-width': 3 }, back);
+        el('rect', { x: 44, y: 62, width: 144, height: 86, rx: 2, fill: '#2f5d50' }, back);
+        el('rect', { x: 40, y: 156, width: 152, height: 7, rx: 2, fill: '#c98d4f', stroke: OUTLINE, 'stroke-width': 2.2 }, back);
+        R.chalk = g(front);
+        R.chalkStar = el('path', { d: 'M116 78 L121 92 L136 92 L124 101 L129 115 L116 106 L103 115 L108 101 L96 92 L111 92 Z',
+            fill: 'none', stroke: '#f8fafc', 'stroke-width': 3.2, 'stroke-linejoin': 'round',
+            pathLength: 100, 'stroke-dasharray': 100, 'stroke-dashoffset': 100, opacity: 0 }, R.chalk);
+        R.chalkText = el('text', { x: 116, y: 140, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700,
+            fill: '#f8fafc', 'font-family': '-apple-system, sans-serif', opacity: 0, text: 'A B C' }, R.chalk);
+        PARTS.blackboard = [back, front];
+    }
+
+    // ---------- 对话小伙伴（talk） ----------
+    function buildFriend() {
+        const f = g(R.propsFront, { transform: 'translate(320 212)' });
+        // 朝左的小伙伴，和主角面对面聊天
+        el('circle', { r: 16, cx: 0, cy: -110, fill: '#ffd7b5', stroke: OUTLINE, 'stroke-width': 3 }, f);
+        el('path', { d: 'M-16 -116 Q-17 -131 0 -131 Q17 -131 16 -116 Q8 -123 0 -122 Q-8 -123 -16 -116 Z',
+            fill: '#6b4423', stroke: OUTLINE, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }, f);
+        el('circle', { cx: -7, cy: -111, r: 2.2, fill: '#3d425f' }, f);
+        el('circle', { cx: -13, cy: -111, r: 2.1, fill: '#3d425f' }, f);
+        el('path', { d: 'M-12 -103 Q-8 -99 -3 -103', fill: 'none', stroke: OUTLINE, 'stroke-width': 2.2, 'stroke-linecap': 'round' }, f);
+        el('rect', { x: -14, y: -94, width: 28, height: 49, rx: 10, fill: '#f59e0b', stroke: OUTLINE, 'stroke-width': 3 }, f);
+        el('line', { x1: -12, y1: -82, x2: -24, y2: -48, stroke: OUTLINE, 'stroke-width': 5.5, 'stroke-linecap': 'round' }, f);
+        el('line', { x1: 12, y1: -82, x2: 24, y2: -48, stroke: OUTLINE, 'stroke-width': 5.5, 'stroke-linecap': 'round' }, f);
+        el('circle', { cx: -25, cy: -46, r: 5, fill: '#ffd7b5', stroke: OUTLINE, 'stroke-width': 2 }, f);
+        el('circle', { cx: 25, cy: -46, r: 5, fill: '#ffd7b5', stroke: OUTLINE, 'stroke-width': 2 }, f);
+        el('line', { x1: -6, y1: -45, x2: -10, y2: -2, stroke: '#4a539e', 'stroke-width': 7, 'stroke-linecap': 'round' }, f);
+        el('line', { x1: 6, y1: -45, x2: 10, y2: -2, stroke: '#4a539e', 'stroke-width': 7, 'stroke-linecap': 'round' }, f);
+        el('ellipse', { cx: -12, cy: -1, rx: 8, ry: 4, fill: '#e04b4b', stroke: OUTLINE, 'stroke-width': 2 }, f);
+        el('ellipse', { cx: 12, cy: -1, rx: 8, ry: 4, fill: '#e04b4b', stroke: OUTLINE, 'stroke-width': 2 }, f);
+        R.friend = f;
+        PARTS.friend = [f];
+    }
+
+    // ---------- 彩虹（see） ----------
+    function buildRainbow() {
+        const r = g(R.sky, { opacity: 0 });
+        const colors = ['#ef4444', '#f59e0b', '#facc15', '#22c55e', '#3b82f6', '#8b5cf6'];
+        colors.forEach((c, i) => {
+            const rad = 178 - i * 7;
+            el('path', { d: `M${200 - rad} 210 A${rad} ${rad} 0 0 1 ${200 + rad} 210`,
+                fill: 'none', stroke: c, 'stroke-width': 6, 'stroke-linecap': 'round', opacity: 0.9 }, r);
+        });
+        R.rainbow = r;
+        PARTS.rainbow = [r];
+    }
+
+    // ---------- 对话气泡（say / talk / ask / answer / tell a story） ----------
+    function buildBubbles() {
+        const make = () => {
+            const b = g(R.fx);
+            el('path', { d: 'M-44 -24 Q-44 -38 -30 -38 L30 -38 Q44 -38 44 -24 L44 -8 Q44 6 30 6 L2 6 L-8 20 L-4 6 L-30 6 Q-44 6 -44 -8 Z',
+                fill: '#fff', stroke: OUTLINE, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }, b);
+            const text = el('text', { x: 0, y: -13, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700,
+                fill: '#3d425f', 'font-family': '-apple-system, sans-serif' }, b);
+            return { root: b, text };
+        };
+        R.bubbleA = make();
+        R.bubbleB = make();
+        PARTS.bubbleA = [R.bubbleA.root];
+        PARTS.bubbleB = [R.bubbleB.root];
+    }
+    function bubbleAt(b, x, y, s, text, size = 15, opacity = 1) {
+        set(b.root, 'transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(2)})`);
+        b.text.textContent = text;
+        set(b.text, 'font-size', size);
+        fade(b.root, opacity);
     }
 
     // ---------- 小马路（across）：一条向远处延伸的路，小人从左横穿到右 ----------
@@ -2107,6 +2240,157 @@ const WordAnimScene = (function () {
             dust(t, 0.8, 200, GROUND);
             dust(t, 1.75, 200, GROUND);
             sparkleFx(t, 2.6, 3.3, 200, 72);
+        } },
+        'go-out': { dur: 3.2, hold: 0.8, parts: ['char', 'door'], frame(t) {
+            // 门先打开，小人从屋里走出去，一直走到画面外
+            const k = easeInOut(clamp(t / 0.7, 0, 1));
+            setDoor(52 * k);
+            const p = STAND(120);
+            p.face = 'open';
+            if (t < 0.8) {
+                p.x = 120;
+                setPose(p);
+            } else {
+                const u = easeInOut(clamp((t - 0.8) / 1.6, 0, 1));
+                p.x = lerp(140, 430, u);
+                gait(p, t, 0.52, 24, 36, 14, 12, 2);
+                p.face = 'happy';
+                setPose(p);
+            }
+        } },
+        'see': { dur: 3.6, hold: 0.8, parts: ['char', 'rainbow'], frame(t) {
+            // 雨过天晴，彩虹慢慢出现，小人抬头看见，惊喜地笑
+            const appear = easeInOut(clamp((t - 0.25) / 1.1, 0, 1));
+            const sc = 0.78 + 0.22 * appear;
+            set(R.rainbow, 'transform', `translate(200 210) scale(${sc.toFixed(3)}) translate(-200 -210)`);
+            fade(R.rainbow, appear * 0.95);
+            const p = STAND(200);
+            p.face = t < 1.0 ? 'o' : (t > 2.35 ? 'happy' : 'open');
+            p.head = -10 * appear + 2 * Math.sin(t * 2.2);
+            p.lean = -2 * appear;
+            setPose(p);
+            if (t > 0.85 && t < 2.15) {
+                aimWorld(p, true, p.x + 12, HIP_Y - 58);
+                setPose(p);
+            }
+            sparkleFx(t, 2.45, 3.35, 292, 92);
+        } },
+        'watch-tv': { dur: 3.6, hold: 0.8, parts: ['char', 'chair', 'tv'], frame(t) {
+            // 坐在椅子上看电视，屏幕里的太阳、小山和星星动起来
+            const p = SIT(244);
+            p.face = t > 2.5 ? 'happy' : 'open';
+            p.head = 2 + 1.5 * Math.sin(t * 2.2);
+            p.lean = 4;
+            setPose(p);
+            const colors = ['#bae6fd', '#bfdbfe', '#c7d2fe', '#fde68a', '#bae6fd'];
+            set(R.tvScreen, 'fill', colors[Math.floor(t * 4) % colors.length]);
+            set(R.tvSun, 'transform', `translate(0 ${(2.5 * Math.sin(t * 2.4)).toFixed(1)})`);
+            set(R.tvHill, 'transform', `translate(0 ${(1.2 * Math.cos(t * 2)).toFixed(1)})`);
+            set(R.tvStar, 'transform', `translate(${(6 * Math.sin(t * 2.6)).toFixed(1)} ${(-4 * Math.cos(t * 2.6)).toFixed(1)}) rotate(${(18 * Math.sin(t * 3)).toFixed(1)})`);
+        } },
+        'talk': { dur: 3.8, hold: 0.8, parts: ['char', 'friend', 'bubbleA', 'bubbleB'], frame(t) {
+            // 两个小伙伴面对面聊天，轮流冒出对话气泡
+            const p = STAND(140);
+            p.face = 'happy';
+            p.head = 2;
+            setPose(p);
+            const gest = t < 1.3 || (t > 2.3 && t < 3.2);
+            if (gest) {
+                aimWorld(p, true, 194, HIP_Y - 48);
+                setPose(p);
+            }
+            set(R.friend, 'transform', `translate(320 ${(212 + 2 * Math.sin(t * 3)).toFixed(1)})`);
+            const aOn = (t > 0.3 && t < 1.25) || (t > 2.35 && t < 3.25);
+            const bOn = t > 1.35 && t < 2.25;
+            const popA = aOn ? 0.85 + 0.05 * Math.sin(t * 5) : 0.85;
+            const popB = bOn ? 0.85 + 0.05 * Math.sin(t * 5) : 0.85;
+            bubbleAt(R.bubbleA, 130, 66, popA, 'Hello!', 15, aOn ? 1 : 0);
+            bubbleAt(R.bubbleB, 306, 72, popB, 'Hi!', 15, bOn ? 1 : 0);
+        } },
+        'say': { dur: 3.0, hold: 0.9, parts: ['char', 'bubbleA'], frame(t) {
+            // 开口说话，头顶冒出对话气泡，手做一个说话的手势
+            const p = STAND(168);
+            const pop = easeOutBack(clamp((t - 0.25) / 0.35, 0, 1));
+            p.face = 'happy';
+            p.head = 2;
+            p.lean = 3;
+            setPose(p);
+            aimWorld(p, true, p.x + 32, HIP_Y - 42, clamp((t - 0.15) / 0.4, 0, 1));
+            setPose(p);
+            bubbleAt(R.bubbleA, 205, 66, 0.55 + 0.45 * pop, 'Hello!', 16, t > 0.2 ? 1 : 0);
+        } },
+        'ask': { dur: 3.2, hold: 0.8, parts: ['char', 'bubbleA'], frame(t) {
+            // 好奇地歪头，举起一只手，冒出一个大大的问号
+            const p = STAND(170);
+            p.face = t > 2.4 ? 'happy' : 'think';
+            p.head = 7 + 2 * Math.sin(t * 2);
+            p.lean = 4;
+            setPose(p);
+            aimWorld(p, true, p.x + 12, HIP_Y - 62, clamp((t - 0.15) / 0.4, 0, 1));
+            setPose(p);
+            const pop = easeOutBack(clamp((t - 0.3) / 0.35, 0, 1));
+            bubbleAt(R.bubbleA, 212, 62, 0.55 + 0.45 * pop, '?', 28, t > 0.25 ? 1 : 0);
+        } },
+        'answer': { dur: 3.2, hold: 0.8, parts: ['char', 'bubbleA'], frame(t) {
+            // 自信地举手回答，冒出一个带感叹号的回答气泡
+            const p = STAND(170);
+            p.face = 'happy';
+            p.head = -2;
+            p.lean = 2;
+            setPose(p);
+            aimWorld(p, true, p.x + 28, HIP_Y - 78, clamp((t - 0.2) / 0.45, 0, 1));
+            setPose(p);
+            const pop = easeOutBack(clamp((t - 0.35) / 0.35, 0, 1));
+            bubbleAt(R.bubbleA, 212, 62, 0.55 + 0.45 * pop, 'Yes!', 18, t > 0.3 ? 1 : 0);
+            sparkleFx(t, 2.35, 3.1, 212, 86);
+        } },
+        'row-a-boat': { dur: 3.8, hold: 0.4, parts: ['char', 'boat', 'water'], frame(t, tc) {
+            // 坐在小木船上划桨：船身随水面轻轻起伏，两支船桨交替划水
+            setWater(tc);
+            const bob = 1.6 * Math.sin(t * 2.4);
+            set(R.boatBack, 'transform', `translate(0 ${bob.toFixed(1)})`);
+            set(R.boatFront, 'transform', `translate(0 ${bob.toFixed(1)})`);
+            const p = { ...STAND(200), y: 150 + bob, lean: 8, lF: [76, 76], lB: [66, 86], face: 'happy' };
+            const swing = Math.sin(t * 3.1);
+            p.aF = [42 + 26 * swing, 18];
+            p.aB = [42 - 26 * swing, 18];
+            setPose(p);
+            const angle = 22 + 24 * Math.sin(t * 3.1);
+            set(R.oars[0], 'transform', `translate(148 ${(164 + bob).toFixed(1)}) scale(-1 1) rotate(${angle.toFixed(1)})`);
+            set(R.oars[1], 'transform', `translate(252 ${(164 + bob).toFixed(1)}) rotate(${(-angle).toFixed(1)})`);
+            splash(t, 130, 176);
+            splash(t, 270, 176);
+        } },
+        'tell-a-story': { dur: 3.8, hold: 0.8, parts: ['char', 'book', 'bubbleA'], frame(t) {
+            // 捧着一本故事书，一边比划一边讲，头顶冒出故事气泡
+            const p = STAND(150);
+            p.face = 'happy';
+            p.head = 3;
+            p.lean = 4;
+            setPose(p);
+            const h = handWorld(p, true);
+            set(R.book, 'transform', `translate(${(h[0] - 8).toFixed(1)} ${(h[1] + 5).toFixed(1)}) rotate(-16)`);
+            aimWorld(p, true, h[0] - 2, h[1] + 7);
+            aimWorld(p, false, p.x + 34, HIP_Y - 42, clamp((t - 0.2) / 0.5, 0, 1));
+            setPose(p);
+            const pop = easeOutBack(clamp((t - 0.35) / 0.4, 0, 1));
+            bubbleAt(R.bubbleA, 205, 62, 0.62 + 0.38 * pop, 'Once...', 13, t > 0.3 ? 1 : 0);
+            sparkleFx(t, 2.6, 3.4, 236, 82);
+        } },
+        'look-at-the-blackboard': { dur: 3.6, hold: 0.8, parts: ['char', 'blackboard'], frame(t) {
+            // 面向黑板，抬头认真看，黑板上的星星和字母逐渐写出来
+            const p = STAND(252, -1);
+            p.face = t > 2.8 ? 'happy' : 'open';
+            p.head = -8 - 1.5 * Math.sin(t * 1.8);
+            p.lean = -2;
+            setPose(p);
+            aimWorld(p, true, 156, 110, clamp((t - 0.2) / 0.6, 0, 1));
+            setPose(p);
+            const draw = clamp((t - 0.7) / 1.35, 0, 1);
+            set(R.chalkStar, 'stroke-dashoffset', (100 * (1 - draw)).toFixed(1));
+            fade(R.chalkStar, draw > 0 ? 0.95 : 0);
+            fade(R.chalkText, clamp((t - 2.0) / 0.45, 0, 1));
+            sparkleFx(t, 2.7, 3.4, 128, 100);
         } }
     };
 
@@ -2138,6 +2422,12 @@ const WordAnimScene = (function () {
             .forEach(n => set(n, 'transform', 'translate(-999 -999)'));
         fade(R.cameraFlash, 0);
         fade(R.washStream, 0);
+        fade(R.rainbow, 0);
+        fade(R.bubbleA.root, 0);
+        fade(R.bubbleB.root, 0);
+        set(R.chalkStar, 'stroke-dashoffset', 100);
+        fade(R.chalkStar, 0);
+        fade(R.chalkText, 0);
         [R.ballShadow, R.fball.sh, R.bball.sh].forEach(n => fade(n, 0));
         boxAt(0); box2At(0); setDoor(0); setCrate(262);
     }
