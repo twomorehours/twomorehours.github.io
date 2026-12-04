@@ -974,10 +974,16 @@ const WordAnimScene = (function () {
         el('path', { d: 'M134 164 Q200 206 266 164', fill: 'none', stroke: '#f59e0b', 'stroke-width': 4, 'stroke-linecap': 'round' }, front);
         R.boatBack = back;
         R.boatFront = front;
-        R.oars = [0, 1].map(() => {
+        // 船桨的局部原点在桨架（支点）：handle 朝船内，blade 朝船外
+        R.oarPivots = [[150, 166], [250, 166]];
+        R.oarHandles = [[34, -32], [-34, -32]];
+        R.oars = [-1, 1].map(side => {
             const o = g(front);
-            el('line', { x1: 0, y1: 0, x2: 54, y2: 18, stroke: '#8b5e34', 'stroke-width': 5, 'stroke-linecap': 'round' }, o);
-            el('ellipse', { cx: 56, cy: 19, rx: 10, ry: 4.5, fill: '#d97706', stroke: OUTLINE, 'stroke-width': 2 }, o);
+            const hx = -side * 34, hy = -32;
+            const bx = side * 58, by = 24;
+            el('line', { x1: hx, y1: hy, x2: bx, y2: by, stroke: '#8b5e34', 'stroke-width': 5, 'stroke-linecap': 'round' }, o);
+            el('circle', { cx: hx, cy: hy, r: 4.2, fill: '#8a5a33', stroke: OUTLINE, 'stroke-width': 1.8 }, o);
+            el('ellipse', { cx: bx, cy: by, rx: 12, ry: 4.8, fill: '#d97706', stroke: OUTLINE, 'stroke-width': 2 }, o);
             return o;
         });
         PARTS.boat = [back, front];
@@ -2352,14 +2358,22 @@ const WordAnimScene = (function () {
             set(R.boatFront, 'transform', `translate(0 ${bob.toFixed(1)})`);
             const p = { ...STAND(200), y: 150 + bob, lean: 8, lF: [76, 76], lB: [66, 86], face: 'happy' };
             const swing = Math.sin(t * 3.1);
-            p.aF = [42 + 26 * swing, 18];
-            p.aB = [42 - 26 * swing, 18];
+            const angles = [14 * swing, -14 * swing];
+            // 船桨绕桨架摆动，手跟着桨柄走，真正“握在桨上”
+            R.oars.forEach((oar, i) => {
+                set(oar, 'transform', `translate(${R.oarPivots[i][0]} ${(R.oarPivots[i][1] + bob).toFixed(1)}) rotate(${angles[i].toFixed(1)})`);
+            });
+            const handle = i => {
+                const [x, y] = rot(R.oarHandles[i][0], R.oarHandles[i][1], angles[i]);
+                return [R.oarPivots[i][0] + x, R.oarPivots[i][1] + bob + y];
+            };
+            const hL = handle(0), hR = handle(1);
             setPose(p);
-            const angle = 22 + 24 * Math.sin(t * 3.1);
-            set(R.oars[0], 'transform', `translate(148 ${(164 + bob).toFixed(1)}) scale(-1 1) rotate(${angle.toFixed(1)})`);
-            set(R.oars[1], 'transform', `translate(252 ${(164 + bob).toFixed(1)}) rotate(${(-angle).toFixed(1)})`);
-            splash(t, 130, 176);
-            splash(t, 270, 176);
+            aimWorld(p, false, hL[0], hL[1]);
+            aimWorld(p, true, hR[0], hR[1]);
+            setPose(p);
+            splash(t, 112, 184);
+            splash(t, 288, 184);
         } },
         'tell-a-story': { dur: 3.8, hold: 0.8, parts: ['char', 'book', 'bubbleA'], frame(t) {
             // 捧着一本故事书，一边比划一边讲，头顶冒出故事气泡
