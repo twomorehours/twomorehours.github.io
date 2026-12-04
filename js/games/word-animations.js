@@ -1044,18 +1044,22 @@ const WordAnimScene = (function () {
 
     // ---------- 对话气泡（say / talk / ask / answer / tell a story） ----------
     function buildBubbles() {
-        const make = () => {
+        const make = (wide = false) => {
             const b = g(R.fx);
-            el('path', { d: 'M-44 -24 Q-44 -38 -30 -38 L30 -38 Q44 -38 44 -24 L44 -8 Q44 6 30 6 L2 6 L-8 20 L-4 6 L-30 6 Q-44 6 -44 -8 Z',
-                fill: '#fff', stroke: OUTLINE, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }, b);
-            const text = el('text', { x: 0, y: -13, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700,
+            const d = wide
+                ? 'M-72 -26 Q-72 -42 -56 -42 L56 -42 Q72 -42 72 -26 L72 -8 Q72 8 56 8 L2 8 L-8 24 L-4 8 L-56 8 Q-72 8 -72 -8 Z'
+                : 'M-44 -24 Q-44 -38 -30 -38 L30 -38 Q44 -38 44 -24 L44 -8 Q44 6 30 6 L2 6 L-8 20 L-4 6 L-30 6 Q-44 6 -44 -8 Z';
+            el('path', { d, fill: '#fff', stroke: OUTLINE, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }, b);
+            const text = el('text', { x: 0, y: wide ? -15 : -13, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700,
                 fill: '#3d425f', 'font-family': '-apple-system, sans-serif' }, b);
             return { root: b, text };
         };
         R.bubbleA = make();
         R.bubbleB = make();
+        R.storyBubble = make(true);
         PARTS.bubbleA = [R.bubbleA.root];
         PARTS.bubbleB = [R.bubbleB.root];
+        PARTS.storyBubble = [R.storyBubble.root];
     }
     function bubbleAt(b, x, y, s, text, size = 15, opacity = 1) {
         set(b.root, 'transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(2)})`);
@@ -2247,32 +2251,46 @@ const WordAnimScene = (function () {
             dust(t, 1.75, 200, GROUND);
             sparkleFx(t, 2.6, 3.3, 200, 72);
         } },
-        'go-out': { dur: 3.8, hold: 0.8, parts: ['char', 'door'], frame(t) {
-            // 门从里面打开，小人从门洞里走出来，走到屋外，门在身后关上
-            const open = easeInOut(clamp(t / 0.65, 0, 1));
-            setDoor(52 * open);
-            const p = STAND(286, -1);          // 从门洞里出来，面朝屋外（左）
-            if (t < 0.55) {
-                p.x = 286;
+        'go-out': { dur: 4.2, hold: 0.8, parts: ['char', 'door'], frame(t) {
+            // 走到门口 → 拉开门 → 从门里走出去（进入门洞后隐去），门在身后关上
+            const T_WALK = 1.7, T_OPEN = 2.5, T_GO = 3.5;
+            const p = STAND(100);
+            set(R.body, 'opacity', 1);
+            set(R.charShadow, 'opacity', 1);
+            if (t < T_WALK) {
+                // 从屋里走到门前，门还是关着的
+                const u = easeInOut(t / T_WALK);
+                p.x = lerp(100, 235, u);
+                gait(p, t, 0.55, 24, 36, 14, 12, 2);
                 p.face = 'open';
                 setPose(p);
-                set(R.body, 'opacity', open.toFixed(2));
-                set(R.charShadow, 'opacity', (0.25 * open).toFixed(2));
-            } else if (t < 2.25) {
-                const u = easeInOut(clamp((t - 0.55) / 1.7, 0, 1));
-                p.x = lerp(286, 128, u);
-                gait(p, t, 0.52, 24, 36, 14, 12, 2);
+                setDoor(0);
+            } else if (t < T_OPEN) {
+                // 站在门边，伸手抓住把手，把门拉开
+                p.x = 235;
+                p.face = 'open';
+                p.lean = 3;
+                setPose(p);
+                const u = easeInOut(clamp((t - T_WALK) / (T_OPEN - T_WALK), 0, 1));
+                const d = setDoor(52 * u);
+                aimWorld(p, true, d.hxp, d.hyp);
+                setPose(p);
+            } else if (t < T_GO) {
+                // 门已打开，走出去；走进门洞后逐渐隐去
+                const u = easeInOut(clamp((t - T_OPEN) / (T_GO - T_OPEN), 0, 1));
+                p.x = lerp(235, 370, u);
+                gait(p, t, 0.5, 24, 36, 14, 12, 2);
                 p.face = 'happy';
                 setPose(p);
-                set(R.body, 'opacity', 1);
-                set(R.charShadow, 'opacity', 1);
+                setDoor(52);
+                const away = clamp((p.x - 280) / 60, 0, 1);
+                set(R.body, 'opacity', (1 - away).toFixed(2));
+                set(R.charShadow, 'opacity', (1 - away).toFixed(2));
             } else {
-                p.x = 128;
-                p.face = 'happy';
-                setPose(p);
-                set(R.body, 'opacity', 1);
-                set(R.charShadow, 'opacity', 1);
-                const close = easeInOut(clamp((t - 2.55) / 0.7, 0, 1));
+                // 人已经在门外，门缓缓关上
+                set(R.body, 'opacity', 0);
+                set(R.charShadow, 'opacity', 0);
+                const close = easeInOut(clamp((t - T_GO) / 0.6, 0, 1));
                 setDoor(52 * (1 - close));
             }
         } },
@@ -2322,8 +2340,8 @@ const WordAnimScene = (function () {
             const bOn = t > 1.35 && t < 2.25;
             const popA = aOn ? 0.85 + 0.05 * Math.sin(t * 5) : 0.85;
             const popB = bOn ? 0.85 + 0.05 * Math.sin(t * 5) : 0.85;
-            bubbleAt(R.bubbleA, 130, 66, popA, 'Hello!', 15, aOn ? 1 : 0);
-            bubbleAt(R.bubbleB, 306, 72, popB, 'Hi!', 15, bOn ? 1 : 0);
+            bubbleAt(R.bubbleA, 130, 66, popA, "Let's play!", 13, aOn ? 1 : 0);
+            bubbleAt(R.bubbleB, 306, 72, popB, 'Good idea!', 13, bOn ? 1 : 0);
         } },
         'say': { dur: 3.0, hold: 0.9, parts: ['char', 'bubbleA'], frame(t) {
             // 开口说话，头顶冒出对话气泡，手做一个说话的手势
@@ -2335,9 +2353,9 @@ const WordAnimScene = (function () {
             setPose(p);
             aimWorld(p, true, p.x + 32, HIP_Y - 42, clamp((t - 0.15) / 0.4, 0, 1));
             setPose(p);
-            bubbleAt(R.bubbleA, 205, 66, 0.55 + 0.45 * pop, 'Hello!', 16, t > 0.2 ? 1 : 0);
+            bubbleAt(R.bubbleA, 205, 66, 0.55 + 0.45 * pop, "I'm happy!", 14, t > 0.2 ? 1 : 0);
         } },
-        'ask': { dur: 3.2, hold: 0.8, parts: ['char', 'bubbleA'], frame(t) {
+        'ask': { dur: 3.2, hold: 0.8, parts: ['char', 'storyBubble'], frame(t) {
             // 好奇地歪头，举起一只手，冒出一个大大的问号
             const p = STAND(170);
             p.face = t > 2.4 ? 'happy' : 'think';
@@ -2347,7 +2365,7 @@ const WordAnimScene = (function () {
             aimWorld(p, true, p.x + 12, HIP_Y - 62, clamp((t - 0.15) / 0.4, 0, 1));
             setPose(p);
             const pop = easeOutBack(clamp((t - 0.3) / 0.35, 0, 1));
-            bubbleAt(R.bubbleA, 212, 62, 0.55 + 0.45 * pop, '?', 28, t > 0.25 ? 1 : 0);
+            bubbleAt(R.storyBubble, 212, 58, 0.62 + 0.38 * pop, 'Can you help me?', 12.5, t > 0.25 ? 1 : 0);
         } },
         'answer': { dur: 3.2, hold: 0.8, parts: ['char', 'bubbleA'], frame(t) {
             // 自信地举手回答，冒出一个带感叹号的回答气泡
@@ -2387,7 +2405,7 @@ const WordAnimScene = (function () {
             splash(t, 112, 184);
             splash(t, 288, 184);
         } },
-        'tell-a-story': { dur: 3.8, hold: 0.8, parts: ['char', 'book', 'bubbleA'], frame(t) {
+        'tell-a-story': { dur: 3.8, hold: 0.8, parts: ['char', 'book', 'storyBubble'], frame(t) {
             // 捧着一本故事书，一边比划一边讲，头顶冒出故事气泡
             const p = STAND(150);
             p.face = 'happy';
@@ -2400,7 +2418,7 @@ const WordAnimScene = (function () {
             aimWorld(p, false, p.x + 34, HIP_Y - 42, clamp((t - 0.2) / 0.5, 0, 1));
             setPose(p);
             const pop = easeOutBack(clamp((t - 0.35) / 0.4, 0, 1));
-            bubbleAt(R.bubbleA, 205, 62, 0.62 + 0.38 * pop, 'Once...', 13, t > 0.3 ? 1 : 0);
+            bubbleAt(R.storyBubble, 210, 58, 0.62 + 0.38 * pop, 'Once upon a time...', 13, t > 0.3 ? 1 : 0);
             sparkleFx(t, 2.6, 3.4, 236, 82);
         } },
         'look-at-the-blackboard': { dur: 3.6, hold: 0.8, parts: ['char', 'blackboard'], frame(t) {
@@ -2453,6 +2471,7 @@ const WordAnimScene = (function () {
         fade(R.rainbow, 0);
         fade(R.bubbleA.root, 0);
         fade(R.bubbleB.root, 0);
+        fade(R.storyBubble.root, 0);
         set(R.chalkStar, 'stroke-dashoffset', 100);
         fade(R.chalkStar, 0);
         fade(R.chalkText, 0);
