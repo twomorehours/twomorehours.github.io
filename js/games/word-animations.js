@@ -59,7 +59,7 @@ const WORD_ANIMATION_DATA = {
         { id: 'take-a-photo', en: 'take a photo', zh: '拍照', kw: ['照相', '照片'] },
         { id: 'look-at', en: 'look at', zh: '看；看向', kw: ['看着', '瞧'] },
         { id: 'wash-my-face', en: 'wash my face', zh: '洗脸', kw: ['洗手', '洗脸'] },
-        { id: 'do-exercise', en: 'do exercise', zh: '锻炼', kw: ['做运动', '运动'] },
+        { id: 'do-exercise', en: 'do exercise', zh: '锻炼', kw: ['做运动', '运动', '仰卧起坐'] },
         { id: 'go-out', en: 'go out', zh: '出去', kw: ['出门', '外出'] },
         { id: 'see', en: 'see', zh: '看见', kw: ['看到', '见到'] },
         { id: 'watch-tv', en: 'watch TV', zh: '看电视', kw: ['电视'] },
@@ -2233,23 +2233,29 @@ const WordAnimScene = (function () {
             }
             sparkleFx(t, 2.9, 3.5, face[0], face[1] - 10);
         } },
-        'do-exercise': { dur: 3.6, hold: 0.8, parts: ['char', 'mat'], frame(t) {
-            // 站在运动垫上做两组开合跳：下蹲 → 起跳张臂 → 落地，最后伸臂庆祝
-            const base = STAND(200);
-            const up = { ...base, y: HIP_Y - 30, aF: [168, 6], aB: [168, 6], lF: [30, 0], lB: [-30, 0], face: 'effort' };
-            const land = { ...base, y: HIP_Y, aF: [10, 8], aB: [-10, 8], lF: [12, 0], lB: [-12, 0], face: 'happy' };
+        'do-exercise': { dur: 4.0, hold: 0.8, parts: ['char', 'mat'], frame(t) {
+            // 躺在运动垫上做仰卧起坐：手抱头，上身抬起 → 躺下，连续做三个
+            // rot=-90 为平躺，rot=0 为坐起；膝盖始终弯曲
+            const LY = { ...STAND(200), y: 192, rot: -90, face: 'effort', lean: 0,
+                aF: [112, 74], aB: [104, 78], lF: [74, 78], lB: [62, 92] };
+            const UP = { ...STAND(200), y: 200, rot: -18, face: 'effort', lean: 12,
+                aF: [138, 82], aB: [130, 86], lF: [90, 90], lB: [80, 100] };
+            const DOWN = { ...LY, face: 'happy' };
             const p = poseAt(t, [
-                [0, base], [0.45, up], [0.78, land], [1.0, base],
-                [1.4, up], [1.72, land], [1.95, base],
-                [2.45, { ...base, aF: [168, 6], aB: [158, 10], face: 'happy' }],
-                [3.0, { ...base, aF: [168, 6], aB: [158, 10], face: 'happy' }],
-                [3.35, base]
+                [0, DOWN], [0.5, UP], [1.05, LY], [1.25, LY],
+                [1.75, UP], [2.3, LY], [2.5, LY],
+                [3.0, UP], [3.5, LY]
             ]);
-            p.head = -4 * Math.sin(clamp(t / 1.1, 0, 1) * Math.PI);
+            p.head = 4 * Math.sin(t * 4);
             setPose(p);
-            dust(t, 0.8, 200, GROUND);
-            dust(t, 1.75, 200, GROUND);
-            sparkleFx(t, 2.6, 3.3, 200, 72);
+            // 双脚始终踩在运动垫上，屁股不离开垫面
+            aimLegWorld(p, true, 238, 207);
+            aimLegWorld(p, false, 224, 207);
+            setPose(p);
+            dust(t, 0.55, 200, GROUND);
+            dust(t, 1.8, 200, GROUND);
+            dust(t, 3.05, 200, GROUND);
+            sparkleFx(t, 2.7, 3.5, 200, 100);
         } },
         'go-out': { dur: 4.2, hold: 0.8, parts: ['char', 'door'], frame(t) {
             // 走到门口 → 拉开门 → 从门里走出去（进入门洞后隐去），门在身后关上
