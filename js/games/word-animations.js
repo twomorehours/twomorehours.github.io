@@ -2247,21 +2247,33 @@ const WordAnimScene = (function () {
             dust(t, 1.75, 200, GROUND);
             sparkleFx(t, 2.6, 3.3, 200, 72);
         } },
-        'go-out': { dur: 3.2, hold: 0.8, parts: ['char', 'door'], frame(t) {
-            // 门先打开，小人从屋里走出去，一直走到画面外
-            const k = easeInOut(clamp(t / 0.7, 0, 1));
-            setDoor(52 * k);
-            const p = STAND(120);
-            p.face = 'open';
-            if (t < 0.8) {
-                p.x = 120;
+        'go-out': { dur: 3.8, hold: 0.8, parts: ['char', 'door'], frame(t) {
+            // 门从里面打开，小人从门洞里走出来，走到屋外，门在身后关上
+            const open = easeInOut(clamp(t / 0.65, 0, 1));
+            setDoor(52 * open);
+            const p = STAND(286, -1);          // 从门洞里出来，面朝屋外（左）
+            if (t < 0.55) {
+                p.x = 286;
+                p.face = 'open';
                 setPose(p);
-            } else {
-                const u = easeInOut(clamp((t - 0.8) / 1.6, 0, 1));
-                p.x = lerp(140, 430, u);
+                set(R.body, 'opacity', open.toFixed(2));
+                set(R.charShadow, 'opacity', (0.25 * open).toFixed(2));
+            } else if (t < 2.25) {
+                const u = easeInOut(clamp((t - 0.55) / 1.7, 0, 1));
+                p.x = lerp(286, 128, u);
                 gait(p, t, 0.52, 24, 36, 14, 12, 2);
                 p.face = 'happy';
                 setPose(p);
+                set(R.body, 'opacity', 1);
+                set(R.charShadow, 'opacity', 1);
+            } else {
+                p.x = 128;
+                p.face = 'happy';
+                setPose(p);
+                set(R.body, 'opacity', 1);
+                set(R.charShadow, 'opacity', 1);
+                const close = easeInOut(clamp((t - 2.55) / 0.7, 0, 1));
+                setDoor(52 * (1 - close));
             }
         } },
         'see': { dur: 3.6, hold: 0.8, parts: ['char', 'rainbow'], frame(t) {
@@ -2422,6 +2434,8 @@ const WordAnimScene = (function () {
             ...R.notes, ...R.numbers, ...R.burst, ...R.tears, ...R.dots, ...R.has, ...R.foam, ...R.sparks
         ].forEach(n => fade(n, 0));
         show(R.handF, true);
+        set(R.body, 'opacity', 1);
+        set(R.charShadow, 'opacity', 1);
         set(R.mouth, 'ry', 2.6);
         fade(R.blanket, 0);
         set(R.rope, 'd', '');
