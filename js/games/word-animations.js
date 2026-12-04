@@ -53,7 +53,13 @@ const WORD_ANIMATION_DATA = {
         { id: 'play-football', en: 'play football', zh: '踢足球', kw: ['足球'] },
         { id: 'play-basketball', en: 'play basketball', zh: '打篮球', kw: ['篮球', '投篮'] },
         { id: 'get-up', en: 'get up', zh: '起床', kw: ['起来', '醒来'] },
-        { id: 'brush-my-teeth', en: 'brush my teeth', zh: '刷牙', kw: ['牙刷'] }
+        { id: 'brush-my-teeth', en: 'brush my teeth', zh: '刷牙', kw: ['牙刷'] },
+        { id: 'come', en: 'come', zh: '来', kw: ['过来', '到来'] },
+        { id: 'put', en: 'put', zh: '放', kw: ['放下', '放进'] },
+        { id: 'take-a-photo', en: 'take a photo', zh: '拍照', kw: ['照相', '照片'] },
+        { id: 'look-at', en: 'look at', zh: '看；看向', kw: ['看着', '瞧'] },
+        { id: 'wash-my-face', en: 'wash my face', zh: '洗脸', kw: ['洗手', '洗脸'] },
+        { id: 'do-exercise', en: 'do exercise', zh: '锻炼', kw: ['做运动', '运动'] }
     ]
 };
 
@@ -251,6 +257,10 @@ const WordAnimScene = (function () {
         buildBalls();
         buildHoop();
         buildToothbrush();
+        buildCamera();
+        buildButterfly();
+        buildWashBasin();
+        buildMat();
         buildRoad();
         buildTrail();
         buildLog();
@@ -842,6 +852,79 @@ const WordAnimScene = (function () {
         PARTS.toothbrush = [tb];
     }
 
+    // ---------- 照相机（take a photo） ----------
+    function buildCamera() {
+        const c = g(R.propsFront);
+        el('rect', { x: -22, y: -12, width: 36, height: 24, rx: 5, fill: '#3d425f', stroke: OUTLINE, 'stroke-width': 2.2 }, c);
+        el('rect', { x: -16, y: -18, width: 13, height: 6, rx: 2, fill: '#ffe08a', stroke: OUTLINE, 'stroke-width': 1.6 }, c);
+        el('circle', { cx: -8, cy: -5, r: 2.4, fill: '#ef4444' }, c);
+        el('rect', { x: 13, y: -9, width: 10, height: 18, rx: 3, fill: '#64748b', stroke: OUTLINE, 'stroke-width': 2 }, c);
+        el('circle', { cx: 21, cy: 0, r: 7.5, fill: '#bfdbfe', stroke: OUTLINE, 'stroke-width': 2 }, c);
+        el('circle', { cx: 21, cy: 0, r: 4.4, fill: '#1e3a5f' }, c);
+        el('circle', { cx: 18.5, cy: -2.5, r: 1.5, fill: '#fff', opacity: 0.7 }, c);
+        R.camera = c;
+        PARTS.camera = [c];
+    }
+    function cameraAt(x, y, rot = 0) {
+        set(R.camera, 'transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)})`);
+    }
+
+    // ---------- 蝴蝶（look at） ----------
+    // 原点在身体中心，翅膀分组可以沿 x 方向收缩，表现扇动
+    function buildButterfly() {
+        const b = g(R.propsFront);
+        const wingL = g(b), wingR = g(b);
+        const wing = (parent, dir) => {
+            el('path', { d: `M0 -2 Q${-24 * dir} -20 ${-20 * dir} 1 Q${-17 * dir} 14 ${-2 * dir} 6 Z`,
+                fill: '#f9a8d4', stroke: OUTLINE, 'stroke-width': 1.8, 'stroke-linejoin': 'round' }, parent);
+            el('path', { d: `M0 3 Q${-17 * dir} 15 ${-8 * dir} 18 Q${-2 * dir} 18 ${-1 * dir} 8 Z`,
+                fill: '#fbcfe8', stroke: OUTLINE, 'stroke-width': 1.6, 'stroke-linejoin': 'round' }, parent);
+            el('circle', { cx: -10 * dir, cy: 2, r: 2.4, fill: '#ec4899', opacity: 0.65 }, parent);
+        };
+        wing(wingL, -1); wing(wingR, 1);
+        el('ellipse', { cx: 0, cy: 0, rx: 2.2, ry: 8.5, fill: '#4b3a2f', stroke: OUTLINE, 'stroke-width': 1.4 }, b);
+        el('path', { d: 'M0 -8 Q-4 -15 -8 -17 M0 -8 Q4 -15 8 -17', fill: 'none', stroke: OUTLINE, 'stroke-width': 1.6, 'stroke-linecap': 'round' }, b);
+        el('circle', { cx: -8, cy: -17, r: 1.6, fill: '#4b3a2f' }, b);
+        el('circle', { cx: 8, cy: -17, r: 1.6, fill: '#4b3a2f' }, b);
+        R.butterfly = b;
+        R.bfWingL = wingL;
+        R.bfWingR = wingR;
+        PARTS.butterfly = [b];
+    }
+    function butterflyAt(x, y, flap = 1, s = 1) {
+        set(R.butterfly, 'transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(2)})`);
+        set(R.bfWingL, 'transform', `scale(${flap.toFixed(2)} 1)`);
+        set(R.bfWingR, 'transform', `scale(${flap.toFixed(2)} 1)`);
+    }
+
+    // ---------- 洗脸盆（wash my face） ----------
+    function buildWashBasin() {
+        const back = g(R.propsBack), front = g(R.propsFront);
+        // 盆架
+        el('rect', { x: 254, y: 194, width: 14, height: 18, rx: 2, fill: '#b8864f', stroke: OUTLINE, 'stroke-width': 2.2 }, back);
+        el('rect', { x: 244, y: 190, width: 34, height: 5, rx: 2, fill: '#c9955a', stroke: OUTLINE, 'stroke-width': 2 }, back);
+        // 盆身
+        el('path', { d: 'M216 178 Q218 204 260 204 Q302 204 304 178 Z', fill: '#bfdbfe', stroke: OUTLINE, 'stroke-width': 2.6, 'stroke-linejoin': 'round' }, back);
+        el('ellipse', { cx: 260, cy: 178, rx: 44, ry: 16, fill: '#e0f2fe', stroke: OUTLINE, 'stroke-width': 3 }, back);
+        // 水龙头
+        el('path', { d: 'M300 176 L300 122 Q300 110 288 110 L278 110', fill: 'none', stroke: '#64748b', 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, back);
+        el('path', { d: 'M300 176 L300 122 Q300 110 288 110 L278 110', fill: 'none', stroke: '#cbd5e1', 'stroke-width': 2.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, back);
+        el('path', { d: 'M278 110 L278 120', fill: 'none', stroke: '#64748b', 'stroke-width': 6, 'stroke-linecap': 'round' }, back);
+        // 水面、水流、搭在盆边的毛巾
+        R.washWater = el('ellipse', { cx: 260, cy: 178, rx: 39, ry: 12, fill: '#7cc4f5', opacity: 0.85 }, front);
+        R.washStream = el('path', { d: 'M278 120 Q280 150 274 176', fill: 'none', stroke: '#7cc4f5', 'stroke-width': 4, 'stroke-linecap': 'round', opacity: 0 }, front);
+        const towel = g(front);
+        el('path', { d: 'M214 168 L227 166 L229 202 L216 204 Z', fill: '#f9a8d4', stroke: OUTLINE, 'stroke-width': 2, 'stroke-linejoin': 'round' }, towel);
+        el('path', { d: 'M219 171 L222 199 M224 170 L226 201', fill: 'none', stroke: '#f472b6', 'stroke-width': 1.4, 'stroke-linecap': 'round' }, towel);
+        PARTS.washBasin = [back, front];
+    }
+
+    // ---------- 运动垫（do exercise） ----------
+    function buildMat() {
+        R.mat = el('rect', { x: 130, y: 205, width: 150, height: 9, rx: 4, fill: '#a7f3d0', stroke: '#34d399', 'stroke-width': 2 }, R.ground);
+        PARTS.mat = [R.mat];
+    }
+
     // ---------- 小马路（across）：一条向远处延伸的路，小人从左横穿到右 ----------
     function buildRoad() {
         const r = g(R.ground);
@@ -937,6 +1020,8 @@ const WordAnimScene = (function () {
             d: 'M0 -7 L1.8 -1.8 L7 0 L1.8 1.8 L0 7 L-1.8 1.8 L-7 0 L-1.8 -1.8 Z',
             fill: '#ffd66b', stroke: '#f59e0b', 'stroke-width': 1, opacity: 0
         }, R.fx));
+        // 拍照时的白色闪光
+        R.cameraFlash = el('rect', { x: 0, y: 0, width: W, height: H, fill: '#fff', opacity: 0 }, R.fx);
     }
     const fade = (n, o) => set(n, 'opacity', Math.max(0, o).toFixed(2));
     const fx1 = (n, x, y, o, s = 1) => {
@@ -1880,6 +1965,148 @@ const WordAnimScene = (function () {
             set(R.toothbrush, 'transform', `translate(${tx.toFixed(1)} ${ty.toFixed(1)})`);
             foamFx(t, m[0] + 3, m[1] + 2, 0.55, 2.55);
             sparkleFx(t, 2.7, 3.4, m[0] + 4, m[1] - 4);
+        } },
+        'come': { dur: 3.2, hold: 0.8, parts: ['char'], frame(t) {
+            // 小人从左边走过来，停稳后伸手招呼“过来”
+            const WALK = 1.45;
+            const p = STAND(30);
+            if (t < WALK) {
+                const u = clamp(t / WALK, 0, 1);
+                p.x = lerp(24, 150, easeOut(u));
+                gait(p, t, 0.55, 24, 36, 16, 12, 2.2);
+                p.face = 'happy';
+                setPose(p);
+            } else {
+                const wt = t - WALK;
+                p.x = 150;
+                p.face = 'happy';
+                p.head = 3 * Math.sin(wt * 4);
+                setPose(p);
+                const hx = p.x + 38 + 8 * Math.sin(wt * 6);
+                const hy = HIP_Y - 42 + 5 * Math.cos(wt * 6);
+                aimWorld(p, true, hx, hy);
+                setPose(p);
+                dust(t, WALK, 150, GROUND);
+            }
+        } },
+        'put': { dur: 3.4, hold: 0.8, parts: ['char', 'box', 'apple'], setup() { boxOpen(true); boxAt(0); }, frame(t) {
+            // 手里拿着苹果 → 俯身把苹果放进箱子 → 松手落进箱子 → 直起身笑
+            const p = STAND(156);
+            const lift = easeInOut(clamp(t / 0.85, 0, 1));
+            const back = easeInOut(clamp((t - 1.95) / 0.55, 0, 1));
+            p.lean = 3 + 13 * lift * (1 - back);
+            p.head = 2 + 9 * lift * (1 - back);
+            p.face = t > 2.1 ? 'happy' : (t > 0.35 ? 'effort' : 'open');
+            setPose(p);
+            const rest = handWorld(p, true);
+            let tx, ty;
+            if (t < 1.25) {
+                tx = lerp(rest[0], BOX_CENTER - 4, lift);
+                ty = lerp(rest[1], 126, lift);
+            } else if (t < 1.9) {
+                tx = BOX_CENTER - 4; ty = 126;
+            } else {
+                tx = lerp(BOX_CENTER - 4, rest[0], back);
+                ty = lerp(126, rest[1], back);
+            }
+            aimWorld(p, true, tx, ty);
+            setPose(p);
+            const h = handWorld(p, true);
+            if (t < 1.55) {
+                set(R.apple, 'transform', `translate(${(h[0] + 2).toFixed(1)} ${(h[1] - 7).toFixed(1)}) rotate(${(-10 * lift).toFixed(0)})`);
+            } else {
+                const u = clamp((t - 1.55) / 0.45, 0, 1);
+                const y = lerp(126, 146, easeIn(u)) - 10 * Math.sin(u * Math.PI);
+                set(R.apple, 'transform', `translate(${BOX_CENTER} ${y.toFixed(1)}) scale(0.95)`);
+                if (u >= 1) dust(t, 2.0, BOX_CENTER, 150);
+            }
+            sparkleFx(t, 2.35, 3.05, BOX_CENTER, 136);
+        } },
+        'take-a-photo': { dur: 3.4, hold: 0.8, parts: ['char', 'camera'], frame(t) {
+            // 举起相机对准前方 → 闪光灯咔嚓 → 放下相机，满意地笑
+            const p = STAND(146);
+            const raise = easeInOut(clamp(t / 0.7, 0, 1));
+            const lower = easeInOut(clamp((t - 2.45) / 0.55, 0, 1));
+            const u = raise * (1 - lower);
+            p.face = t > 1.55 ? 'happy' : 'open';
+            p.head = -3 * u;
+            p.lean = 2 * u;
+            const rest = handLocal(p, true);
+            const tx = lerp(rest[0], 20, u), ty = lerp(rest[1], -58, u);
+            aim(p, true, tx, ty);
+            aim(p, false, lerp(-12, -4, u), lerp(-8, -51, u));
+            setPose(p);
+            const h = handWorld(p, true);
+            const cx = h[0] + 15, cy = h[1] - 2;
+            cameraAt(cx, cy, -5 * u);
+            const lensX = cx + 21, lensY = cy;
+            const flash = t >= 1.35 && t <= 1.7 ? Math.sin(clamp((t - 1.35) / 0.35, 0, 1) * Math.PI) : 0;
+            fade(R.cameraFlash, flash * 0.45);
+            burst(t, 1.35, lensX, lensY);
+            sparkleFx(t, 2.2, 3.0, cx, cy - 12);
+        } },
+        'look-at': { dur: 3.6, hold: 0.8, parts: ['char', 'butterfly'], frame(t) {
+            // 蝴蝶飞进画面，小人抬头伸手指着蝴蝶看
+            const p = STAND(150);
+            const u = clamp(t / 1.0, 0, 1);
+            const bx = lerp(420, 286, easeOut(u)) + Math.sin(t * 2.4) * 10;
+            const by = lerp(70, 112, easeInOut(u)) + Math.sin(t * 3.1) * 8;
+            butterflyAt(bx, by, 0.38 + 0.62 * Math.abs(Math.sin(t * 9)), 1.35);
+            p.face = t < 0.6 ? 'o' : (t > 2.8 ? 'happy' : 'open');
+            p.head = -10 * u + 2 * Math.sin(t * 3);
+            setPose(p);
+            aimWorld(p, true, bx, by, clamp(t / 0.9, 0, 1));
+            setPose(p);
+            sparkleFx(t, 2.7, 3.4, bx, by);
+        } },
+        'wash-my-face': { dur: 3.6, hold: 0.8, parts: ['char', 'washBasin'], frame(t) {
+            // 站在洗脸盆前，双手捧水搓脸，水龙头流水、溅起水花，洗完抬头笑
+            const p = STAND(192);
+            const wash = t > 0.55 && t < 2.7;
+            p.lean = kf(t, [[0, 0], [0.55, 16], [2.6, 16], [3.1, 0]]);
+            p.head = kf(t, [[0, 0], [0.7, 12], [2.5, 12], [3.0, 0]]) + (wash ? 3 * Math.sin(t * 10) : 0);
+            p.face = t > 2.7 ? 'happy' : (wash ? 'closed' : 'open');
+            setPose(p);
+            const face = headWorld(p, 6, -8);
+            const restF = handWorld(p, true), restB = handWorld(p, false);
+            if (wash) {
+                const wig = t * 14;
+                aimWorld(p, true, face[0] + 4 + 3 * Math.sin(wig), face[1] + 3 + 2 * Math.cos(wig));
+                aimWorld(p, false, face[0] - 4 + 3 * Math.cos(wig), face[1] + 5 + 2 * Math.sin(wig));
+            } else if (t <= 0.55) {
+                const u = easeInOut(t / 0.55);
+                aimWorld(p, true, lerp(restF[0], face[0] + 4, u), lerp(restF[1], face[1] + 3, u));
+                aimWorld(p, false, lerp(restB[0], face[0] - 4, u), lerp(restB[1], face[1] + 5, u));
+            } else {
+                const u = easeInOut(clamp((t - 2.7) / 0.5, 0, 1));
+                aimWorld(p, true, lerp(face[0] + 4, restF[0], u), lerp(face[1] + 3, restF[1], u));
+                aimWorld(p, false, lerp(face[0] - 4, restB[0], u), lerp(face[1] + 5, restB[1], u));
+            }
+            setPose(p);
+            fade(R.washStream, wash ? 0.85 : 0);
+            if (wash) {
+                foamFx(t, face[0], face[1], 0.55, 2.7);
+                splash(t, 260, 174);
+            }
+            sparkleFx(t, 2.9, 3.5, face[0], face[1] - 10);
+        } },
+        'do-exercise': { dur: 3.6, hold: 0.8, parts: ['char', 'mat'], frame(t) {
+            // 站在运动垫上做两组开合跳：下蹲 → 起跳张臂 → 落地，最后伸臂庆祝
+            const base = STAND(200);
+            const up = { ...base, y: HIP_Y - 30, aF: [168, 6], aB: [168, 6], lF: [30, 0], lB: [-30, 0], face: 'effort' };
+            const land = { ...base, y: HIP_Y, aF: [10, 8], aB: [-10, 8], lF: [12, 0], lB: [-12, 0], face: 'happy' };
+            const p = poseAt(t, [
+                [0, base], [0.45, up], [0.78, land], [1.0, base],
+                [1.4, up], [1.72, land], [1.95, base],
+                [2.45, { ...base, aF: [168, 6], aB: [158, 10], face: 'happy' }],
+                [3.0, { ...base, aF: [168, 6], aB: [158, 10], face: 'happy' }],
+                [3.35, base]
+            ]);
+            p.head = -4 * Math.sin(clamp(t / 1.1, 0, 1) * Math.PI);
+            setPose(p);
+            dust(t, 0.8, 200, GROUND);
+            dust(t, 1.75, 200, GROUND);
+            sparkleFx(t, 2.6, 3.3, 200, 72);
         } }
     };
 
@@ -1906,8 +2133,11 @@ const WordAnimScene = (function () {
         R.writeLines.forEach(l => set(l, 'stroke-dashoffset', 100));
         set(R.sunCircle, 'stroke-dashoffset', 100);
         R.sunRays.forEach(r => set(r, 'stroke-dashoffset', 100));
-        [R.apple, R.cup, R.ball, R.pencil, R.brush, R.toothbrush, R.book, R.kite, R.fball.root, R.bball.root]
+        [R.apple, R.cup, R.ball, R.pencil, R.brush, R.toothbrush, R.book, R.kite, R.fball.root, R.bball.root,
+            R.camera, R.butterfly]
             .forEach(n => set(n, 'transform', 'translate(-999 -999)'));
+        fade(R.cameraFlash, 0);
+        fade(R.washStream, 0);
         [R.ballShadow, R.fball.sh, R.bball.sh].forEach(n => fade(n, 0));
         boxAt(0); box2At(0); setDoor(0); setCrate(262);
     }

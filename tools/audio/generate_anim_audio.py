@@ -82,6 +82,13 @@ WORDS = [
     ('play-basketball', 'play basketball'),
     ('get-up', 'get up'),
     ('brush-my-teeth', 'brush my teeth'),
+    # 新增动作（第三批）
+    ('come', 'come'),
+    ('put', 'put'),
+    ('take-a-photo', 'take a photo'),
+    ('look-at', 'look at'),
+    ('wash-my-face', 'wash my face'),
+    ('do-exercise', 'do exercise'),
 ]
 
 
