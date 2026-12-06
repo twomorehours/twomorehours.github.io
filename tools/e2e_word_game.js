@@ -229,6 +229,15 @@ async function main() {
     check(await cdp.eval(`document.getElementById('wordGameScreen').style.display === 'block'`), 'game screen visible');
     check(await cdp.eval(`document.querySelectorAll('#wordOptions .word-option').length === 4`), '4 options rendered');
     check(await cdp.eval(`document.getElementById('wordSpellArea').style.display === 'none'`), 'spell area hidden in choice mode');
+    // 题目出现后应自动播放该单词
+    await sleep(260);
+    const autoPlay = await cdp.eval(`(() => {
+        const q = WordGame.state.questions[WordGame.state.index];
+        const el = WordGame._audioEl;
+        return { expected: q.entry.audio, src: el ? el.src : '', rate: el ? el.playbackRate : 0 };
+    })()`);
+    check(autoPlay.src.endsWith(autoPlay.expected), 'question auto-plays pronunciation: ' + JSON.stringify(autoPlay));
+    check(autoPlay.rate === 1, 'auto pronunciation uses normal speed');
     await cdp.screenshot('02-choice-question.png');
 
     // 发音：预生成神经语音 + 慢速按钮 + 数据覆盖
@@ -272,6 +281,15 @@ async function main() {
         // 自动跳题（最后一题跳结果页）
         await waitFor(cdp, `document.getElementById('wordGameResultScreen').style.display === 'flex' || (WordGame.state && WordGame.state.index === ${i + 1})`,
             4000, `auto advance after choice Q${i + 1}`);
+        if (i === 0) {
+            await sleep(300);
+            const nextAuto = await cdp.eval(`(() => {
+                if (!WordGame.state) return null;
+                const q = WordGame.state.questions[WordGame.state.index];
+                return { expected: q.entry.audio, src: WordGame._audioEl ? WordGame._audioEl.src : '' };
+            })()`);
+            check(nextAuto && nextAuto.src.endsWith(nextAuto.expected), 'next question auto-plays its pronunciation');
+        }
     }
     await sleep(300);
     check(await cdp.eval(`document.getElementById('wordGameResultScreen').style.display === 'flex'`), 'result screen visible after auto-advance');

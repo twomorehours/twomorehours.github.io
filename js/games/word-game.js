@@ -40,6 +40,7 @@ const WordGame = {
     _listEntries: [],
     _advanceTimer: null,
     _autoSubmitTimer: null,
+    _autoPlayTimer: null,
     _slotInputs: [],
 
     // ==================== 数据准备 ====================
@@ -652,6 +653,28 @@ const WordGame = {
             clearTimeout(this._autoSubmitTimer);
             this._autoSubmitTimer = null;
         }
+        this.cancelAutoPlay();
+    },
+
+    // 每题出现后自动朗读该单词（正常速度）
+    scheduleAutoPlay(q) {
+        this.cancelAutoPlay();
+        if (!q || !q.entry || !this.state) return;
+        const index = this.state.index;
+        this._autoPlayTimer = setTimeout(() => {
+            this._autoPlayTimer = null;
+            if (!this.state || this.state.index !== index || this.state.answered) return;
+            const cur = this.state.questions[this.state.index];
+            if (!cur || cur !== q) return;
+            this.playEntry(q.entry, false);
+        }, 220);
+    },
+
+    cancelAutoPlay() {
+        if (this._autoPlayTimer) {
+            clearTimeout(this._autoPlayTimer);
+            this._autoPlayTimer = null;
+        }
     },
 
     scheduleAutoAdvance() {
@@ -738,6 +761,7 @@ const WordGame = {
         this.stopGameTimers();
         const q = st.questions[st.index];
         st.answered = false;
+        this.scheduleAutoPlay(q);
 
         const idxEl = document.getElementById('wordQIndex');
         if (idxEl) idxEl.textContent = st.index + 1;
@@ -765,11 +789,17 @@ const WordGame = {
         if (q.entry) {
             if (speakBtn) {
                 speakBtn.style.display = 'inline-flex';
-                speakBtn.onclick = () => this.playEntry(q.entry, false);
+                speakBtn.onclick = () => {
+                    this.cancelAutoPlay();
+                    this.playEntry(q.entry, false);
+                };
             }
             if (slowBtn) {
                 slowBtn.style.display = 'inline-flex';
-                slowBtn.onclick = () => this.playEntry(q.entry, true);
+                slowBtn.onclick = () => {
+                    this.cancelAutoPlay();
+                    this.playEntry(q.entry, true);
+                };
             }
         }
 
@@ -1001,6 +1031,28 @@ const WordGame = {
         if (this._autoSubmitTimer) {
             clearTimeout(this._autoSubmitTimer);
             this._autoSubmitTimer = null;
+        }
+        this.cancelAutoPlay();
+    },
+
+    // 每题出现后自动朗读该单词（正常速度）
+    scheduleAutoPlay(q) {
+        this.cancelAutoPlay();
+        if (!q || !q.entry || !this.state) return;
+        const index = this.state.index;
+        this._autoPlayTimer = setTimeout(() => {
+            this._autoPlayTimer = null;
+            if (!this.state || this.state.index !== index || this.state.answered) return;
+            const cur = this.state.questions[this.state.index];
+            if (!cur || cur !== q) return;
+            this.playEntry(q.entry, false);
+        }, 220);
+    },
+
+    cancelAutoPlay() {
+        if (this._autoPlayTimer) {
+            clearTimeout(this._autoPlayTimer);
+            this._autoPlayTimer = null;
         }
     },
 
