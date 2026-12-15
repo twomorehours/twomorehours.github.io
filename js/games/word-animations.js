@@ -167,8 +167,8 @@ const WordAnimScene = (function () {
         x, y: HIP_Y, rot: 0, facing, lean: 0, head: 0,
         aF: [10, 8], aB: [-10, 8], lF: [3, 0], lB: [-3, 0], face: 'open'
     });
-    // 坐在椅子上的姿态：背朝右、面朝左，大腿放平、小腿垂下，屁股落在座面上
-    const SIT = (x = 244) => ({ ...STAND(x, -1), y: 181, lean: 6, lF: [90, 90], lB: [82, 98] });
+    // 坐在椅子上的姿态：背朝右、面朝左，大腿放平、小腿垂下，屁股落在座面上、鞋底也踩到地面
+    const SIT = (x = 244) => plant({ ...STAND(x, -1), lean: 6, lF: [90, 90], lB: [86, 80] });
 
     // 步态：两腿反相，手臂与同侧腿反向。t 为时间，period 为一个步态周期
     function gait(p, t, period, A, B, armA, armBend, bob) {
@@ -178,7 +178,27 @@ const WordAnimScene = (function () {
         p.lB = [-A * s, B * Math.max(0, -c)];
         p.aF = [-armA * s, armBend];
         p.aB = [armA * s, armBend];
-        p.y -= bob * Math.abs(c);
+        plant(p);          // 鞋底贴地：身体跟着腿的角度自然起伏（bob 参数已由 plant 取代）
+    }
+
+    // 鞋底（椭圆 + 描边前的中心线）到髋关节的垂直距离。腿的旋转约定同 setPose：
+    // 大腿 rotate(-l[0])，小腿相对再 rotate(l[1])，鞋再随小腿旋转。
+    function soleBottom(p, front) {
+        const L = front ? p.lF : p.lB;
+        const a = L[0] * Math.PI / 180, b = L[1] * Math.PI / 180;
+        const ay = TH * Math.cos(a) + SH * Math.cos(a - b);
+        const r = -a + b;
+        const cy = 3 * Math.sin(r) - 3 * Math.cos(r);
+        const ry = Math.sqrt(Math.pow(8.5 * Math.sin(r), 2) + Math.pow(4.5 * Math.cos(r), 2));
+        return ay + cy + ry;
+    }
+
+    // 按鞋底最高（最低？取两只脚里更靠下的那只）把姿态落到地面。gy 不传时用 p.gy（路径 / 绕圈的地面线），
+    // 再往下 1.5px 就是站立时的鞋底基线，与 STAND 一致。
+    function plant(p, gy) {
+        const floor = gy == null ? (p.gy == null ? GROUND : p.gy) + 1.5 : gy;
+        p.y = floor - Math.max(soleBottom(p, true), soleBottom(p, false));
+        return p;
     }
 
     // 在两个姿态之间按比例混合（表情、朝向这类离散字段取前一个的）
@@ -1296,7 +1316,13 @@ const WordAnimScene = (function () {
         const p = STAND();
         const dy = d.hyp - (HIP_Y + SHOULDER_Y);                 // 把手比肩高多少
         p.x = d.hxp - (Math.sqrt(Math.max(0, 46 * 46 - dy * dy)) - 2);
-        if (t > 0.6 && t < 2.0) gait(p, t, 0.5, 20, 34, 0, 10, 2);
+        // 门把手带人右移约 31px：1 步（步幅 112·sin16.1°=31px）跨 1.4s，脚不打滑
+        if (t > 0.6 && t < 2.0) gait(p, (t - 0.6) + 0.7, 2.8, 16.1, 34, 0, 10, 2);
+        else if (t >= 2.0 && t < 2.25) {
+            // 收步：从最后一步的跨步姿态并回站姿
+            const e = easeInOut((t - 2.0) / 0.25);
+            p.lF = [lerp(-16.1, 3, e), 0]; p.lB = [lerp(16.1, -3, e), 0];
+        }
         p.face = t > 2.0 ? 'happy' : 'open';
         setPose(p);
         aimWorld(p, true, d.hxp, d.hyp);
@@ -1386,7 +1412,7 @@ const WordAnimScene = (function () {
             // 一条向远处延伸的马路，小人从画面左侧一路横穿到右侧（横穿马路）
             const u = clamp(t / 2.2, 0, 1);
             const p = STAND(lerp(26, 374, u));
-            gait(p, t, 0.5, 22, 36, 14, 12, 2.5);
+            gait(p, t, 0.53, 22, 36, 14, 12, 2.5);        // 步幅速度和横穿速度对齐，脚下不打滑
             p.face = 'open';
             setPose(p);
             // 走到马路上时带一点速度线，强调「正在穿过」
@@ -1406,7 +1432,7 @@ const WordAnimScene = (function () {
             const [px, py] = trailPoint(u);
             const p = STAND(px);
             p.gy = py; p.y = py - 56;
-            gait(p, t, 0.55, 22, 34, 16, 12, 2.5);
+            gait(p, t, 0.72, 22, 34, 16, 12, 2.5);        // 步幅速度和沿路走的速度对齐
             setPose(p);
         } },
         'around': { dur: 4.0, hold: 0.6, parts: ['char', 'box'], setup() { boxOpen(false); boxAt(0); }, frame(t) {
@@ -1416,7 +1442,10 @@ const WordAnimScene = (function () {
             const p = STAND(cx);
             p.gy = cy; p.y = cy - 56;
             p.facing = Math.sin(a) < 0 ? 1 : -1;          // 后半圈向右走，前半圈向左走
-            gait(p, t, 0.62, 16, 26, 10, 8, 2);
+            // 沿椭圆弧长推进步态相位：长轴两端走得快，拐弯处自然放慢，脚不打滑
+            let arc = 0;
+            for (let i = 0; i < 18; i++) { const u = a * (i + 0.5) / 18; arc += Math.hypot(95 * Math.sin(u), 15 * Math.cos(u)); }
+            gait(p, arc * (a / 18) / (224 * Math.sin(16 * Math.PI / 180)), 1, 16, 26, 10, 8, 2);
             setPose(p);
             const layer = Math.sin(a) < 0 ? R.behind : R.char;
             if (R.body.parentNode !== layer) layer.appendChild(R.body);
@@ -1426,7 +1455,7 @@ const WordAnimScene = (function () {
             // 小人从箱子跟前一路跑过去，不停留，径直跑出画面
             const p = STAND(lerp(-30, 430, clamp(t / 2.0, 0, 1)));
             p.lean = 10;
-            gait(p, t, 0.34, 34, 56, 26, 34, 4);
+            gait(p, t, 0.544, 34, 56, 26, 34, 4);         // 步幅速度和跑过去的速度对齐
             setPose(p);
             if (p.x > 90 && p.x < 330) speedLines(t, p.x - 54, p.y + 30);
             else R.speedLines.forEach(l => fade(l, 0));
@@ -1482,14 +1511,18 @@ const WordAnimScene = (function () {
             const ready = easeInOut(clamp((t - 1.3) / 0.5, 0, 1)), push = easeInOut(clamp((t - 1.8) / 1.2, 0, 1)), relax = easeInOut(clamp((t - 3.1) / 0.6, 0, 1));
             if (t < 1.3) {
                 p.x = lerp(110, 202, t / 1.3);
-                gait(p, t, 0.5, 24, 40, 16, 12, 2.5);
+                // 2 步走完 92px（每步 45.6px），步速 70.8px/s 与位移一致
+                gait(p, t + 0.325, 1.3, 24.25, 40, 16, 12, 2.5);
             } else {
                 cx += 54 * push; p.x = 202 + 54 * push;
                 const k = ready * (1 - relax);
-                p.lean = 24 * k; p.y = HIP_Y + 10 * k;
-                p.lF = [lerp(3, 34, k), 6 * k]; p.lB = [lerp(-3, -30, k), 10 * k];
+                p.lean = 24 * k;
+                // 从步态末帧（前脚在前 24.25°）接上俯身站稳，不瞬移
+                p.lF = [lerp(24.25, 34, k), 6 * k]; p.lB = [lerp(-24.25, -30, k), 10 * k];
+                p.aF = [lerp(-16, 10, k), lerp(12, 8, k)]; p.aB = [lerp(16, -10, k), lerp(12, 8, k)];
                 p.face = relax > 0.5 ? 'happy' : 'effort';
                 if (t > 1.8 && t < 3.0) { const s = Math.sin((t - 1.8) * 9); p.lF[0] += 8 * s; p.lB[0] -= 6 * s; }
+                plant(p);
                 setPose(p);
                 aimWorld(p, true, cx - 5, 146, k); aimWorld(p, false, cx - 3, 161, k);
             }
@@ -1506,6 +1539,7 @@ const WordAnimScene = (function () {
             p.lF = [lerp(3, 28, k), 4 * k]; p.lB = [lerp(-3, -24, k), 28 * k];
             p.face = relax > 0.5 ? 'happy' : 'effort';
             if (t > 1.0 && t < 2.3) { const s = Math.sin((t - 1.0) * 8); p.lF[0] += 8 * s; p.lB[0] -= 8 * s; }
+            plant(p);
             setPose(p);
             // 手伸向身后的绳端（拉紧后绳端贴着箱子左侧）
             aimWorld(p, true, p.x + 24, 120, grab); aimWorld(p, false, p.x + 28, 126, grab);
@@ -1525,18 +1559,18 @@ const WordAnimScene = (function () {
             if (t > 0.55 && t < 1.3) { const u = (t - 0.55) / 0.75; p.y = HIP_Y - 4 * 48 * u * (1 - u); }
             setPose(p); dust(t, 1.3, x, 208);
         } },
-        'run': { dur: 1.6, hold: 0, parts: ['char'], frame(t) {
+        'run': { dur: 1.5, hold: 0, parts: ['char'], frame(t) {
             // 身体前倾、大步快频，地面向后滚动
             const p = STAND(150);
             p.lean = 15; p.y = HIP_Y + 3; p.face = 'happy';
-            gait(p, t, 0.4, 42, 80, 40, 90, 4);
-            setPose(p); scroll(250, t); speedLines(t, p.x, 106);
+            gait(p, t, 0.5, 36.5, 80, 40, 90, 4);         // 步幅速度和地面滚动速度一致
+            setPose(p); scroll(266.7, t); speedLines(t, p.x, 106);
         } },
         'walk': { dur: 4.0, hold: 0, parts: ['char'], frame(t) {
             // 身体直立、小步慢频
             const p = STAND(150);
             p.lean = 3; p.face = 'happy';
-            gait(p, t, 0.8, 24, 40, 16, 12, 2.5);
+            gait(p, t, 0.8, 21, 40, 16, 12, 2.5);         // 步幅速度和地面滚动速度一致
             setPose(p); scroll(100, t);
         } },
         'open': { dur: 3.2, hold: 1.0, parts: ['char', 'door'], frame(t) { doorFrame(t, true); } },
@@ -1579,11 +1613,12 @@ const WordAnimScene = (function () {
         'throw': { dur: 3.0, hold: 0.8, parts: ['char', 'ball'], frame(t) {
             // 手里拿着球 → 引臂 → 挥臂出手，球沿抛物线飞出去落地弹一下
             const x = 150, TR = 0.62;
-            const WIND = { ...STAND(x), lean: -12, aF: [-128, 82], aB: [26, 30], lF: [-16, 0], lB: [14, 6], head: -6 };
-            const RELEASE = { ...STAND(x), lean: 18, aF: [118, 12], aB: [-30, 30], lF: [30, 2], lB: [-22, 22], head: -4, face: 'effort' };
-            const FOLLOW = { ...STAND(x), lean: 12, aF: [60, 20], aB: [-20, 20], lF: [30, 2], lB: [-22, 22] };
+            const WIND = plant({ ...STAND(x), lean: -12, aF: [-128, 82], aB: [26, 30], lF: [-16, 0], lB: [14, 6], head: -6 });
+            const RELEASE = plant({ ...STAND(x), lean: 18, aF: [118, 12], aB: [-30, 30], lF: [30, 2], lB: [-22, 22], head: -4, face: 'effort' });
+            const FOLLOW = plant({ ...STAND(x), lean: 12, aF: [60, 20], aB: [-20, 20], lF: [30, 2], lB: [-22, 22] });
             const keys = [[0, STAND(x)], [0.45, WIND], [TR, RELEASE], [1.1, FOLLOW], [1.8, { ...STAND(x), face: 'happy' }]];
             const p = poseAt(t, keys);
+            plant(p);                 // 投球全程双脚踩实地面
             setPose(p);
             if (t < TR) {
                 const h = handWorld(p, true);
@@ -1629,8 +1664,9 @@ const WordAnimScene = (function () {
         'sit': { dur: 2.8, hold: 1.0, parts: ['char', 'chair'], frame(t) {
             // 背对椅子站稳 → 屈膝下坐 → 大腿放平、小腿垂下，稳稳坐在座面上
             const S = STAND(244, -1);
-            const SEAT = { ...S, y: 181, lean: 6, lF: [90, 90], lB: [82, 98], face: 'happy' };
+            const SEAT = { ...SIT(244), face: 'happy' };
             const p = poseAt(t, [[0, S], [0.35, { ...S, lean: 12, lF: [20, 30], lB: [-10, 20] }], [1.3, SEAT], [1.5, { ...SEAT, y: 184 }], [1.7, SEAT]]);
+            plant(p);
             setPose(p);
             // 双手先向前找平衡，再落到膝盖上
             const rest = handLocal(S, true);
@@ -1641,9 +1677,10 @@ const WordAnimScene = (function () {
         'stand': { dur: 2.8, hold: 1.0, parts: ['char', 'chair'], frame(t) {
             // 坐着 → 手撑膝盖身体前倾 → 腿伸直站起来 → 举起双臂伸个懒腰
             const S = STAND(244, -1);
-            const SEAT = { ...S, y: 181, lean: 6, lF: [90, 90], lB: [82, 98], face: 'happy' };
+            const SEAT = { ...SIT(244), face: 'happy' };
             const p = poseAt(t, [[0, SEAT], [0.4, { ...SEAT, lean: 30, face: 'open' }], [1.2, { ...S, lean: 8 }],
                 [1.5, S], [2.0, { ...S, aF: [175, 0], aB: [175, 0], face: 'happy' }], [2.6, { ...S, face: 'happy' }]]);
+            plant(p);
             setPose(p);
             const u = kf(t, [[0, 1], [1.4, 1], [1.6, 0]]);
             aim(p, true, kf(t, [[0, 26], [1.0, 32], [1.4, 20]]), kf(t, [[0, -4], [1.0, 0], [1.4, -10]]), u);
@@ -1656,11 +1693,13 @@ const WordAnimScene = (function () {
             if (t < 1.1) {
                 p = STAND();
                 p.x = lerp(40, 190, t / 1.1);
-                gait(p, t, 0.5, 24, 40, 16, 12, 2.5);
+                // 1.5 个周期 3 步走完 150px（每步 50px），136px/s
+                gait(p, t + 0.1833, 0.7333, 26.5, 40, 16, 12, 2.5);
             } else {
                 const YAWN = { ...STAND(190), head: -10, face: 'o' };
                 const LIE = { ...STAND(190), y: 191, rot: -90, face: 'closed' };
-                p = poseAt(t, [[1.1, STAND(190)], [1.5, YAWN], [1.9, YAWN], [2.6, LIE], [4.6, LIE]]);
+                const WALK_END = { ...STAND(190), lF: [-26.5, 0], lB: [26.5, 0], aF: [16, 12], aB: [-16, 12] };
+                p = poseAt(t, [[1.1, WALK_END], [1.32, STAND(190)], [1.5, YAWN], [1.9, YAWN], [2.6, LIE], [4.6, LIE]]);
                 if (t > 1.9 && t < 2.6) { const v = Math.sin((t - 1.9) / 0.7 * Math.PI); p.lF = [50 * v, 60 * v]; p.lB = [40 * v, 70 * v]; }
                 if (t > 2.6) p.sy = 1 + 0.04 * Math.sin((t - 2.6) * 3);     // 呼吸
             }
@@ -1825,8 +1864,11 @@ const WordAnimScene = (function () {
             else if (t < 1.35) p = groove;
             else if (t < 2.05) {
                 const u = (t - 1.35) / 0.7;
-                p = { ...STAND(x), y: HIP_Y - 10 * Math.sin(u * Math.PI), aF: [132, 20], aB: [-122, 20], lF: [10, 20], lB: [-8, 12], face: 'happy' };
+                const spin = { ...STAND(x), y: HIP_Y - 10 * Math.sin(u * Math.PI), aF: [132, 20], aB: [-122, 20], lF: [10, 20], lB: [-8, 12], face: 'happy' };
                 const c = Math.cos(u * TAU);
+                // 起转/收势分别用 0.32s / 0.25s 混入混出，避免手臂和躯干在一帧内瞬移
+                const w = easeInOut(clamp((t - 1.35) / 0.32, 0, 1)) * (1 - easeInOut(clamp((t - 1.8) / 0.25, 0, 1)));
+                p = mixPose(groove, spin, w);
                 p.sx = (c >= 0 ? 1 : -1) * Math.max(0.08, Math.abs(c));
             } else if (t < 2.8) p = groove;
             else if (t < 3.25) p = mixPose(groove, finish, easeOut(clamp((t - 2.8) / 0.28, 0, 1)));
@@ -1897,7 +1939,8 @@ const WordAnimScene = (function () {
             const shake = Math.sin(t * 18) * on;
             p.lean = -7 * on + 2.5 * shake;
             p.head = -15 * on + 4.5 * shake;
-            p.y = HIP_Y + 2 * Math.abs(shake);
+            p.lF = [3, 24 * Math.abs(shake)]; p.lB = [-3, 22 * Math.abs(shake)];   // 笑得膝盖微屈，鞋不离地
+            plant(p);
             p.face = on > 0.35 ? 'laugh' : 'happy';
             setPose(p);
             aim(p, true, 13, -15, on);
@@ -1911,7 +1954,8 @@ const WordAnimScene = (function () {
             const sob = Math.sin(t * 8);
             p.lean = 8 + 1.5 * sob;
             p.head = 15 + 2.5 * sob;
-            p.y = HIP_Y + 1.2 * Math.abs(sob);
+            p.lF = [3, 18 * Math.abs(sob)]; p.lB = [-3, 16 * Math.abs(sob)];
+            plant(p);
             p.face = 'cry';
             setPose(p);
             const wipe = kf(t, [[1.15, 0], [1.45, 1], [2.35, 1], [2.7, 0]]);
@@ -1982,7 +2026,7 @@ const WordAnimScene = (function () {
             // 小跑着抬头放风筝，线随风微垂，风筝在高空起伏摇摆（3.2 秒无缝循环）
             const a = (t / 3.2) * TAU;
             const p = STAND(125);
-            gait(p, t, 0.8, 22, 34, 18, 14, 3);
+            gait(p, t, 0.8, 26.5, 34, 18, 14, 3);         // 步幅速度和地面滚动速度一致
             p.lean = 10;
             p.head = -18 + 3 * Math.sin(a * 2);
             p.face = 'happy';
@@ -2002,7 +2046,8 @@ const WordAnimScene = (function () {
             let p;
             if (t < 0.75) {
                 p = STAND(lerp(112, 204, t / 0.75));
-                gait(p, t, 0.36, 36, 62, 42, 54, 5);
+                // 2 步跑完 92px（每步 45.6px），步速 122.7px/s
+                gait(p, t + 0.1875, 0.75, 24.25, 62, 42, 54, 5);
                 p.lean = 14;
             } else {
                 const PLANT = { ...STAND(204), lean: 6, aF: [24, 24], aB: [-20, 20], lF: [-10, 20], lB: [10, 6] };
@@ -2010,7 +2055,8 @@ const WordAnimScene = (function () {
                 const HIT = { ...STAND(206), lean: 10, aF: [-22, 26], aB: [36, 24], lF: [34, 6], lB: [-10, 6], head: 4, face: 'effort' };
                 const FOLLOW = { ...STAND(208), lean: 6, aF: [-32, 24], aB: [44, 22], lF: [58, 10], lB: [-12, 6], head: -6, face: 'happy' };
                 const DONE = { ...STAND(208), face: 'happy' };
-                p = poseAt(t, [[0.75, PLANT], [1.05, WIND], [TC, HIT], [1.46, FOLLOW], [2.1, DONE], [3.2, DONE]]);
+                const WALK_END = { ...STAND(204), lean: 14, aF: [-42, 54], aB: [42, 54], lF: [24.25, 0], lB: [-24.25, 0] };
+                p = poseAt(t, [[0.75, WALK_END], [0.92, PLANT], [1.05, WIND], [TC, HIT], [1.46, FOLLOW], [2.1, DONE], [3.2, DONE]]);
             }
             setPose(p);
             if (t < TC) {
@@ -2028,7 +2074,7 @@ const WordAnimScene = (function () {
         'play-basketball': { dur: 3.6, hold: 0.8, parts: ['char', 'bball', 'hoop'], frame(t) {
             // 原地拍球 3 下 → 下蹲蓄力跳投 → 篮球划出高抛物线空心入网
             const x = 178, TR = 1.9, gy = GROUND - 12;
-            const CROUCH = { ...STAND(x), y: 166, lean: 14, lF: [24, 48], lB: [16, 44], aF: [42, 46], aB: [36, 48], head: -8 };
+            const CROUCH = plant({ ...STAND(x), lean: 20, lF: [80, 140], lB: [70, 135], aF: [42, 46], aB: [36, 48], head: -8 });
             const JUMP = { ...STAND(x), y: 126, lean: 4, lF: [-6, 16], lB: [-12, 20], aF: [148, 12], aB: [140, 18], head: -14, face: 'effort' };
             const LAND = { ...STAND(x), head: -10, face: 'happy' };
             let p;
@@ -2036,9 +2082,10 @@ const WordAnimScene = (function () {
                 const ph = (t % 0.5) / 0.5, s = ph < 0.5 ? ph * 2 : (1 - ph) * 2;
                 const by = 136 + (gy - 136) * s * s;
                 p = STAND(x);
-                p.y = HIP_Y + 4 * s;
                 p.lean = 8;
                 p.head = 8;
+                p.lF = [3 + 17 * s, 46 * s]; p.lB = [-3 + 13 * s, 42 * s];   // 拍球时膝盖跟着一屈一伸
+                plant(p);
                 setPose(p);
                 aimWorld(p, true, x + 28, Math.min(by - 12, 162));
                 setPose(p);
@@ -2047,6 +2094,7 @@ const WordAnimScene = (function () {
             }
             const keys = [[1.5, STAND(x)], [1.7, CROUCH], [TR, JUMP], [2.25, LAND], [3.6, LAND]];
             p = poseAt(t, keys);
+            if (t < 1.7) plant(p);
             setPose(p);
             if (t < TR) {
                 const h = handWorld(p, true);
@@ -2071,17 +2119,19 @@ const WordAnimScene = (function () {
             }
         } },
         'get-up': { dur: 3.4, hold: 0.8, parts: ['char', 'bed', 'blanket'], frame(t) {
-            // 躺在床上醒来 → 掀开被子坐起 → 站起身举起双臂伸大懒腰
+            // 躺在床上醒来 → 掀开被子坐起 → 蜷腿挪到床沿、双脚落地 → 站起身举起双臂伸大懒腰
             const LIE = { ...STAND(190), y: 191, rot: -90, face: 'closed' };
             const WAKE = { ...LIE, face: 'open' };
             const SIT_BED = { ...STAND(190), y: 196, rot: 0, lean: 6, lF: [90, 4], lB: [82, 8], aF: [28, 22], aB: [-20, 12], face: 'open' };
-            const RISE = { ...STAND(190), y: 174, lean: 24, lF: [36, 46], lB: [24, 42], aF: [36, 20], aB: [20, 20], face: 'open' };
-            const STRETCH = { ...STAND(190), lean: -6, head: -12, aF: [168, 8], aB: [158, 12], face: 'happy' };
-            const DONE = { ...STAND(190), face: 'happy' };
-            const p = poseAt(t, [[0, LIE], [0.42, WAKE], [1.15, SIT_BED], [1.65, RISE], [2.1, STAND(190)], [2.68, STRETCH], [3.2, DONE], [3.4, DONE]]);
+            const TUCK = plant({ ...STAND(242), lean: 28, lF: [85, 135], lB: [78, 128], aF: [42, 26], aB: [30, 20], head: 6, face: 'open' });
+            const RISE = plant({ ...STAND(292), lean: 26, lF: [60, 110], lB: [55, 105], aF: [36, 22], aB: [24, 18], head: 4, face: 'open' });
+            const STRETCH = { ...STAND(322), lean: -6, head: -12, aF: [168, 8], aB: [158, 12], face: 'happy' };
+            const DONE = { ...STAND(322), face: 'happy' };
+            const p = poseAt(t, [[0, LIE], [0.42, WAKE], [1.15, SIT_BED], [1.5, TUCK], [1.8, RISE], [2.2, STAND(322)], [2.68, STRETCH], [3.2, DONE], [3.4, DONE]]);
+            if (t > 1.2) plant(p);      // 蜷腿之后鞋底始终贴地，不再沉进地里
             setPose(p);
             fade(R.blanket, 1 - easeInOut(clamp((t - 0.45) / 0.48, 0, 1)));
-            sparkleFx(t, 2.35, 3.35, 190, 74);
+            sparkleFx(t, 2.35, 3.35, 322, 74);
         } },
         'brush-my-teeth': { dur: 3.4, hold: 0.8, parts: ['char', 'toothbrush'], frame(t) {
             // 拿起牙刷来回刷牙，嘴边鼓腮起泡泡，刷完露出闪亮笑容
@@ -2114,20 +2164,21 @@ const WordAnimScene = (function () {
             const WALK = 1.45;
             const p = STAND(30);
             if (t < WALK) {
-                const u = clamp(t / WALK, 0, 1);
-                p.x = lerp(24, 150, easeOut(u));
-                gait(p, t, 0.55, 24, 36, 16, 12, 2.2);
+                p.x = lerp(24, 150, t / WALK);
+                // 3 步匀速走完 126px（每步 42px），86.9px/s
+                gait(p, t + 0.2417, 0.9667, 22, 36, 16, 12, 2.2);
                 p.face = 'happy';
                 setPose(p);
             } else {
                 const wt = t - WALK;
-                p.x = 150;
+                const WALK_END = { ...STAND(150), lF: [-22, 0], lB: [22, 0], aF: [16, 12], aB: [-16, 12] };
+                Object.assign(p, poseAt(t, [[WALK, WALK_END], [WALK + 0.25, STAND(150)]]));
                 p.face = 'happy';
                 p.head = 3 * Math.sin(wt * 4);
                 setPose(p);
                 const hx = p.x + 38 + 8 * Math.sin(wt * 6);
                 const hy = HIP_Y - 42 + 5 * Math.cos(wt * 6);
-                aimWorld(p, true, hx, hy);
+                aimWorld(p, true, hx, hy, easeInOut(clamp(wt / 0.22, 0, 1)));
                 setPose(p);
                 dust(t, WALK, 150, GROUND);
             }
@@ -2267,28 +2318,44 @@ const WordAnimScene = (function () {
                 // 从屋里走到门前，门还是关着的
                 const u = easeInOut(t / T_WALK);
                 p.x = lerp(100, 235, u);
-                gait(p, t, 0.55, 24, 36, 14, 12, 2);
+                // 3 步走完 135px（每步 45px），平均 79.4px/s
+                gait(p, t + 0.2833, 1.1333, 23.7, 36, 14, 12, 2);
                 p.face = 'open';
                 setPose(p);
                 setDoor(0);
             } else if (t < T_OPEN) {
                 // 站在门边，伸手抓住把手，把门拉开
                 p.x = 235;
-                p.face = 'open';
-                p.lean = 3;
+                const WALK_END = { ...STAND(235), lF: [-23.7, 0], lB: [23.7, 0], aF: [14, 12], aB: [-14, 12] };
+                Object.assign(p, poseAt(t, [[T_WALK, WALK_END], [T_WALK + 0.25, { ...STAND(235), lean: 3 }]]));
                 setPose(p);
                 const u = easeInOut(clamp((t - T_WALK) / (T_OPEN - T_WALK), 0, 1));
                 const d = setDoor(52 * u);
-                aimWorld(p, true, d.hxp, d.hyp);
+                // 先摆着手走近，再抬手搭上把手
+                aimWorld(p, true, d.hxp, d.hyp, easeInOut(clamp((t - T_WALK) / 0.3, 0, 1)));
                 setPose(p);
             } else if (t < T_GO) {
                 // 门已打开，走出去；走进门洞后逐渐隐去
                 const u = easeInOut(clamp((t - T_OPEN) / (T_GO - T_OPEN), 0, 1));
                 p.x = lerp(235, 370, u);
-                gait(p, t, 0.5, 24, 36, 14, 12, 2);
+                // 3 步跑出门（每步 45px），平均 135px/s
+                gait(p, (t - T_OPEN) + 0.1667, 0.6667, 23.7, 36, 14, 12, 2);
                 p.face = 'happy';
+                // 起脚瞬间把步态从站姿混进来，避免腿瞬移 20°
+                const settle = easeInOut(clamp((t - T_OPEN) / 0.2, 0, 1));
+                p.lF = [lerp(3, p.lF[0], settle), p.lF[1] * settle];
+                p.lB = [lerp(-3, p.lB[0], settle), p.lB[1] * settle];
+                p.lean = lerp(3, 0, settle);
+                p.aB = [lerp(-10, p.aB[0], settle), lerp(8, p.aB[1], settle)];
                 setPose(p);
                 setDoor(52);
+                // 松手：扶着把手的胳膊慢慢放下，接回摆臂
+                const hold = 1 - easeInOut(clamp((t - T_OPEN) / 0.3, 0, 1));
+                if (hold > 0) {
+                    const d = setDoor(52);
+                    aimWorld(p, true, d.hxp, d.hyp, hold);
+                    setPose(p);
+                }
                 const away = clamp((p.x - 280) / 60, 0, 1);
                 set(R.body, 'opacity', (1 - away).toFixed(2));
                 set(R.charShadow, 'opacity', (1 - away).toFixed(2));
