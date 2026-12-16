@@ -69,7 +69,9 @@ const WORD_ANIMATION_DATA = {
         { id: 'answer', en: 'answer', zh: '回答', kw: ['答案', '答复'] },
         { id: 'row-a-boat', en: 'row a boat', zh: '划船', kw: ['划桨', '小船'] },
         { id: 'tell-a-story', en: 'tell a story', zh: '讲故事', kw: ['故事', '讲述'] },
-        { id: 'look-at-the-blackboard', en: 'look at the blackboard', zh: '看黑板', kw: ['黑板', '看'] }
+        { id: 'look-at-the-blackboard', en: 'look at the blackboard', zh: '看黑板', kw: ['黑板', '看'] },
+        { id: 'blow', en: 'blow', zh: '吹', kw: ['吹气', '吹灭', '吹蜡烛', '生日'] },
+        { id: 'carry', en: 'carry', zh: '搬；提；拿', kw: ['搬', '提', '拿', '抱', '搬运', '背'] }
     ]
 };
 
@@ -299,6 +301,8 @@ const WordAnimScene = (function () {
         buildRoad();
         buildTrail();
         buildLog();
+        buildCake();
+        buildParcel();
         buildFx();
         buildBubbles();
         built = true;
@@ -1120,6 +1124,69 @@ const WordAnimScene = (function () {
         el('ellipse', { cx: 176, cy: 197.5, rx: 4.2, ry: 14.5, fill: '#3d2611', stroke: '#8a5a33', 'stroke-width': 2 }, lg);
         el('ellipse', { cx: 244, cy: 197.5, rx: 4.2, ry: 14.5, fill: '#3d2611', stroke: '#8a5a33', 'stroke-width': 2 }, lg);
         PARTS.log = [lg];
+    }
+
+    // ---------- 生日蛋糕（blow）：小圆桌 + 蛋糕 + 三根点着的蜡烛 ----------
+    const CANDLE_X = [192, 206, 220];
+    const CANDLE_TOP = 93;            // 烛芯顶端 / 火焰底部
+    function buildCake() {
+        const root = g(R.propsBack);
+        R.cakeShadow = shadow(R.shadows, 206, 42, 6, 0.13);
+        // 小圆桌：底座、桌柱、带厚度的桌面
+        el('ellipse', { cx: 206, cy: 207, rx: 24, ry: 5.5, fill: '#c9955a', stroke: OUTLINE, 'stroke-width': 2.5 }, root);
+        el('rect', { x: 201, y: 152, width: 10, height: 54, fill: '#c9955a', stroke: OUTLINE, 'stroke-width': 2.5 }, root);
+        el('path', { d: 'M159 150 v5 a47 10 0 0 0 94 0 v-5 z', fill: '#c9955a', stroke: OUTLINE, 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, root);
+        el('ellipse', { cx: 206, cy: 150, rx: 47, ry: 10, fill: '#e6bb80', stroke: OUTLINE, 'stroke-width': 2.5 }, root);
+        // 盘子
+        el('ellipse', { cx: 206, cy: 145, rx: 35, ry: 6.5, fill: '#fff', stroke: OUTLINE, 'stroke-width': 2.5 }, root);
+        // 蛋糕体（粉色）+ 奶油沿边往下滴
+        el('rect', { x: 178, y: 114, width: 56, height: 32, rx: 8, fill: '#f6b3c6', stroke: OUTLINE, 'stroke-width': 2.6 }, root);
+        let drip = 'M178 114';
+        for (let k = 0; k < 5; k++) {
+            const w = 56 / 5, drop = [5, 9, 4, 8, 6][k];
+            drip += ` q ${(w * 0.22).toFixed(1)} ${drop} ${(w * 0.5).toFixed(1)} ${(drop * 0.62).toFixed(1)}` +
+                ` q ${(w * 0.28).toFixed(1)} ${(-drop * 0.5).toFixed(1)} ${(w * 0.5).toFixed(1)} ${(-drop * 0.62).toFixed(1)}`;
+        }
+        drip += ' L234 106 L178 106 Z';
+        el('path', { d: drip, fill: '#fff6e5', stroke: OUTLINE, 'stroke-width': 2.4, 'stroke-linejoin': 'round' }, root);
+        el('ellipse', { cx: 206, cy: 114, rx: 28, ry: 6, fill: '#fff6e5', stroke: OUTLINE, 'stroke-width': 2.4 }, root);
+        // 彩色糖针
+        [[190, 128, -25, '#fff'], [204, 136, 15, '#ffe066'], [216, 126, 30, '#7cc4f5'], [226, 138, -18, '#fff'], [184, 139, 12, '#a78bfa']]
+            .forEach(([x, y, a, c]) => el('rect', { x: x - 2.6, y: y - 1.2, width: 5.2, height: 2.4, rx: 1.2, fill: c,
+                transform: `rotate(${a} ${x} ${y})` }, root));
+        // 三根蜡烛 + 火苗（火苗单独成组，方便被吹歪）
+        R.flames = CANDLE_X.map((cx, i) => {
+            el('rect', { x: cx - 3.3, y: 98, width: 6.6, height: 18, rx: 2.8, fill: ['#7cc4f5', '#f6a5c0', '#a78bfa'][i],
+                stroke: OUTLINE, 'stroke-width': 2.2 }, root);
+            el('rect', { x: cx - 3.3, y: 103.5, width: 6.6, height: 2.2, fill: '#fff', opacity: 0.6 }, root);
+            el('rect', { x: cx - 3.3, y: 109, width: 6.6, height: 2.2, fill: '#fff', opacity: 0.6 }, root);
+            el('line', { x1: cx, y1: 98, x2: cx, y2: 93, stroke: '#4b3a2f', 'stroke-width': 1.8, 'stroke-linecap': 'round' }, root);
+            const fg = g(root, { transform: `translate(${cx} ${CANDLE_TOP})` });
+            el('circle', { cx: 0, cy: -8, r: 12, fill: '#ffd66b', opacity: 0.28 }, fg);
+            el('path', { d: 'M0 0 C-4.2 -3.5 -5 -8.5 -1.8 -13 C-0.6 -15 0.2 -17 0 -19 C3.8 -15 5.5 -9 3 -4.5 C2 -2 1 0 0 0 Z', fill: '#ff9d1c' }, fg);
+            el('path', { d: 'M0 -3 C-2.2 -5 -2.5 -8 0 -12.5 C2.5 -8 2.2 -5 0 -3 Z', fill: '#ffe45e' }, fg);
+            return fg;
+        });
+        // 吹出的气流 + 熄灭后的青烟（特效层，由 blow 帧函数驱动）
+        R.wind = [0, 1, 2].map(() => el('path', { fill: 'none', stroke: '#8fb2dc', 'stroke-width': 3,
+            'stroke-linecap': 'round', 'stroke-dasharray': '8 14', opacity: 0 }, R.fx));
+        R.smoke = [0, 1, 2].map(() => el('path', { fill: 'none', stroke: '#aab4c4', 'stroke-width': 2.2,
+            'stroke-linecap': 'round', opacity: 0 }, R.fx));
+        PARTS.cake = [root, R.cakeShadow];
+    }
+
+    // ---------- 纸箱（carry）：可以被抱起来搬走的小包裹，原点在箱子中心 ----------
+    function buildParcel() {
+        const b = g(R.propsFront);
+        el('rect', { x: -22, y: -16, width: 44, height: 32, rx: 3.5, fill: '#e5bd83', stroke: OUTLINE, 'stroke-width': 2.6 }, b);
+        el('path', { d: 'M-22 -7 H22', stroke: OUTLINE, 'stroke-width': 2, opacity: 0.7 }, b);
+        el('rect', { x: -4.5, y: -16, width: 9, height: 32, fill: '#f6e3bd', opacity: 0.9 }, b);
+        el('rect', { x: -4.5, y: -16, width: 9, height: 32, fill: 'none', stroke: '#c9a468', 'stroke-width': 1.5 }, b);
+        el('rect', { x: -19, y: 1, width: 14, height: 10, rx: 1.5, fill: '#fff8ea', stroke: '#c9a468', 'stroke-width': 1.4 }, b);
+        el('path', { d: 'M-16 4 H-8 M-16 7.5 H-11', stroke: '#a98d64', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, b);
+        R.parcel = b;
+        R.parcelShadow = shadow(R.shadows, 0, 24, 5, 0.16);
+        PARTS.parcel = [b, R.parcelShadow];
     }
 
     // ---------- 特效：速度线 / Zzz / 尘土 / 球的轨迹 / 虚线提示 / 水花 / 音符等 ----------
@@ -2508,6 +2575,142 @@ const WordAnimScene = (function () {
             fade(R.chalkStar, draw > 0 ? 0.95 : 0);
             fade(R.chalkText, clamp((t - 2.0) / 0.45, 0, 1));
             sparkleFx(t, 2.7, 3.4, 128, 100);
+        } },
+        'blow': { dur: 4.2, hold: 0.8, parts: ['char', 'cake'], frame(t) {
+            // 生日蛋糕上三根蜡烛亮着：闭眼许愿 → 凑近吹气 → 火苗被吹歪、依次熄灭 → 青烟升起 → 笑
+            const p = STAND(128);
+            p.lean = kf(t, [[0, 0], [0.55, 0], [0.95, 2], [1.3, 14], [2.55, 14], [2.85, 0], [4.2, 0]]);
+            p.head = kf(t, [[0, 0], [0.55, 0], [0.95, 7], [1.3, 2], [4.2, 2]]);
+            p.face = t < 0.5 ? 'open' : t < 1.3 ? 'closed' : t < 2.6 ? 'o' : 'happy';
+            setPose(p);
+            // 许愿时双手在胸前合拢；吹气时手轻轻搭在桌沿
+            const wish = clamp((t - 0.5) / 0.25, 0, 1) * (1 - clamp((t - 1.1) / 0.25, 0, 1));
+            if (wish > 0) {
+                aimWorld(p, true, p.x + 13, p.y - 36, wish);
+                aimWorld(p, false, p.x + 17, p.y - 37, wish);
+            }
+            const leanHands = clamp((t - 1.2) / 0.3, 0, 1) * (1 - clamp((t - 2.55) / 0.3, 0, 1));
+            if (leanHands > 0) {
+                aimWorld(p, true, 168, 142, leanHands);
+                aimWorld(p, false, 172, 143, leanHands);
+            }
+            setPose(p);
+
+            const BLOW0 = 1.45, BLOW1 = 2.55;
+            const OUT = [2.02, 2.2, 2.38];
+            R.flames.forEach((fg, i) => {
+                const ex = OUT[i];
+                let ang = 3 * Math.sin(t * 7 + i * 1.4);
+                let sx = 0.96 + 0.05 * Math.sin(t * 9 + i * 2), sy = 0.96 + 0.07 * Math.sin(t * 11 + i);
+                if (t >= BLOW0) {
+                    const k = clamp((t - BLOW0) / 0.22, 0, 1);
+                    ang = lerp(ang, 24 + 11 * Math.sin(t * 27 + i * 2.1), k);
+                    sx = lerp(sx, 0.84, k); sy = lerp(sy, 0.98, k);
+                }
+                if (t > ex - 0.18 && t <= ex) {
+                    const k = clamp((t - (ex - 0.18)) / 0.18, 0, 1);
+                    sy *= 1 - 0.85 * k; sx *= 1 - 0.35 * k;
+                }
+                fade(fg, t > ex ? 0 : 1);
+                set(fg, 'transform', `translate(${CANDLE_X[i]} ${CANDLE_TOP}) rotate(${ang.toFixed(1)}) scale(${sx.toFixed(2)} ${sy.toFixed(2)})`);
+                // 熄灭后的一缕青烟
+                const age = t - ex, sm = R.smoke[i];
+                if (age > 0 && age < 1.3) {
+                    const q = age / 1.3, h = 34 * easeOut(q);
+                    let d = '';
+                    for (let k = 0; k <= 6; k++) {
+                        const s = k / 6;
+                        const sxk = CANDLE_X[i] + Math.sin(s * 5.2 + age * 4.5 + i * 1.3) * (1.5 + 5 * s);
+                        const syk = CANDLE_TOP - 1 - h * s;
+                        d += (k ? ' L' : 'M') + sxk.toFixed(1) + ' ' + syk.toFixed(1);
+                    }
+                    set(sm, 'd', d);
+                    fade(sm, 0.75 * Math.sin(Math.min(1, q * 2.5) * Math.PI * 0.5) * (1 - q));
+                } else fade(sm, 0);
+            });
+            // 从嘴边吹向蜡烛的三股气流
+            const bm = headWorld(p, 9, -8.5);
+            const wu = Math.min(clamp((t - BLOW0) / 0.13, 0, 1), clamp((BLOW1 - t) / 0.15, 0, 1));
+            R.wind.forEach((w, i) => {
+                if (wu <= 0) { fade(w, 0); return; }
+                const tx = CANDLE_X[i], ty = CANDLE_TOP - 5;
+                set(w, 'd', `M${bm[0].toFixed(1)} ${(bm[1] + (i - 1) * 1.8).toFixed(1)} Q${(bm[0] + (tx - bm[0]) * 0.45).toFixed(1)} ${(bm[1] - 8 + i * 5).toFixed(1)} ${tx} ${ty}`);
+                set(w, 'stroke-dashoffset', (-((t * 220) % 22)).toFixed(1));
+                fade(w, 0.85 * wu);
+            });
+            sparkleFx(t, 2.9, 3.7, 206, 84);
+        } },
+        'carry': { dur: 5.4, hold: 0.8, parts: ['char', 'parcel'], frame(t) {
+            // 弯腰抱起地上的纸箱 → 抱着走两步 → 俯身轻轻放下 → 直起身来
+            const X0 = 95, X1 = 195;
+            const BC1 = X0 + 14, BC2 = X1 + 37;          // 抱在胸前的箱子中心 x、放下后的箱子中心 x
+            const GROUND_BOX = { x: 141, y: 196 };
+            const BEND = plant({ ...STAND(X0), lean: 46, lF: [86, 136], lB: [79, 129], head: 10 });
+            aimWorld(BEND, true, GROUND_BOX.x + 22, GROUND_BOX.y - 10);
+            aimWorld(BEND, false, GROUND_BOX.x - 22, GROUND_BOX.y - 10);
+            const BEND2 = plant({ ...STAND(X1), lean: 46, lF: [86, 136], lB: [79, 129], head: 10 });
+            aimWorld(BEND2, true, BC2 + 22, 186);
+            aimWorld(BEND2, false, BC2 - 22, 186);
+            const HOLD = { ...STAND(X0), lean: -3, head: 2 };
+            let p, box;
+            if (t < 0.35) {
+                p = { ...STAND(X0), lean: 2, head: 6 };
+                box = { ...GROUND_BOX };
+            } else if (t < 0.95) {
+                const u = easeInOut((t - 0.35) / 0.6);
+                p = mixPose({ ...STAND(X0), lean: 2, head: 6 }, BEND, u); plant(p);
+                box = { ...GROUND_BOX };
+            } else if (t < 1.15) {
+                p = { ...BEND };
+                box = { ...GROUND_BOX };
+            } else if (t < 1.75) {
+                const u = easeInOut((t - 1.15) / 0.6);
+                p = mixPose(BEND, HOLD, u); plant(p);
+                box = { x: lerp(GROUND_BOX.x, BC1, u), y: lerp(GROUND_BOX.y, 134, u) };
+                aimWorld(p, true, box.x + 20, box.y - 6);
+                aimWorld(p, false, box.x - 20, box.y - 6);
+            } else if (t < 2.0) {
+                p = { ...HOLD };
+                box = { x: p.x + 14, y: p.y - 22 };
+                aimWorld(p, true, box.x + 20, box.y - 6);
+                aimWorld(p, false, box.x - 20, box.y - 6);
+            } else if (t < 3.6) {
+                const w = (t - 2.0) / 1.6;
+                p = { ...HOLD, x: lerp(X0, X1, w) };
+                gait(p, t - 2.0, 1.6, 26.5, 40, 16, 12, 0);
+                const inU = clamp((t - 2.0) / 0.18, 0, 1);
+                if (inU < 1) { const a = { ...HOLD, x: p.x }; plant(a); p = mixPose(a, p, easeInOut(inU)); plant(p); }
+                box = { x: p.x + 14, y: p.y - 22 };
+                aimWorld(p, true, box.x + 20, box.y - 6);
+                aimWorld(p, false, box.x - 20, box.y - 6);
+            } else if (t < 3.85) {
+                const u = easeInOut((t - 3.6) / 0.25);
+                const g0 = { ...HOLD, x: X1 }; gait(g0, 0, 1.6, 26.5, 40, 16, 12, 0);
+                p = mixPose(g0, { ...HOLD, x: X1 }, u); plant(p);
+                box = { x: p.x + 14, y: p.y - 22 };
+                aimWorld(p, true, box.x + 20, box.y - 6);
+                aimWorld(p, false, box.x - 20, box.y - 6);
+            } else if (t < 4.45) {
+                const u = easeInOut((t - 3.85) / 0.6);
+                p = mixPose({ ...HOLD, x: X1 }, BEND2, u); plant(p);
+                box = { x: lerp(X1 + 14, BC2, u), y: lerp(134, GROUND_BOX.y, u) };
+                aimWorld(p, true, box.x + 20, box.y - 6);
+                aimWorld(p, false, box.x - 20, box.y - 6);
+            } else if (t < 4.95) {
+                const u = easeInOut((t - 4.45) / 0.5);
+                p = mixPose(BEND2, { ...STAND(X1), face: 'happy' }, u); plant(p);
+                box = { x: BC2, y: GROUND_BOX.y };
+            } else {
+                p = { ...STAND(X1), face: 'happy' };
+                box = { x: BC2, y: GROUND_BOX.y };
+            }
+            if (t >= 2.0 && t < 4.45) p.face = 'happy';
+            if (t >= 4.85) p.face = 'happy';
+            setPose(p);
+            set(R.parcel, 'transform', `translate(${box.x.toFixed(1)} ${box.y.toFixed(1)})`);
+            const sh = Math.max(0.6, 1 - (GROUND_BOX.y - box.y) / 200);
+            set(R.parcelShadow, 'transform', `translate(${box.x.toFixed(1)} 0) scale(${sh.toFixed(2)} 1)`);
+            if (t >= 4.45) dust(t, 4.45, BC2, 208);
         } }
     };
 
@@ -2522,7 +2725,7 @@ const WordAnimScene = (function () {
         if (R.body.parentNode !== R.char) R.char.appendChild(R.body);   // around 会把小人挪到箱子后面的图层
         [R.guide, R.handFx, R.bulb, R.bookPage, R.sunFill, R.orbit, R.arrow, R.focus,
             ...R.zzz, ...R.speedLines, ...R.dust, ...R.trail, ...R.splash,
-            ...R.notes, ...R.numbers, ...R.burst, ...R.tears, ...R.dots, ...R.has, ...R.foam, ...R.sparks
+            ...R.notes, ...R.numbers, ...R.burst, ...R.tears, ...R.dots, ...R.has, ...R.foam, ...R.sparks, ...R.wind, ...R.smoke
         ].forEach(n => fade(n, 0));
         show(R.handF, true);
         set(R.body, 'opacity', 1);

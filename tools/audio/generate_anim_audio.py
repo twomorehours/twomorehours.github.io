@@ -100,6 +100,9 @@ WORDS = [
     ('row-a-boat', 'row a boat'),
     ('tell-a-story', 'tell a story'),
     ('look-at-the-blackboard', 'look at the blackboard'),
+    # 新增动作（第五批）
+    ('blow', 'blow'),
+    ('carry', 'carry'),
 ]
 
 
