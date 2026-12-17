@@ -37,11 +37,11 @@ function test(name, fn) {
 }
 
 // ---------- data shape ----------
-test('word data loads and has 8 books', () => {
+test('word data loads and has 10 books', () => {
     assert(Array.isArray(WORD_BOOKS), 'WORD_BOOKS should be array');
-    assert(WORD_BOOKS.length === 8, 'expected 8 books, got ' + WORD_BOOKS.length);
+    assert(WORD_BOOKS.length === 10, 'expected 10 books, got ' + WORD_BOOKS.length);
     const ids = WORD_BOOKS.map(b => b.id).join(',');
-    assert(ids === '3a,3b,4a,4b,5a,5b,6a,6b', 'book ids order: ' + ids);
+    assert(ids === '3a,3b,4a,4b,5a,5b,6a,6b,7a,7b', 'book ids order: ' + ids);
 });
 
 test('every book has grade/semester/title and non-empty units', () => {
@@ -300,7 +300,7 @@ test('synonym / antonym data refers only to vocabulary words', () => {
 });
 
 test('grade/semester book lookup', () => {
-    [3, 4, 5, 6].forEach(g => ['上', '下'].forEach(s => {
+    [3, 4, 5, 6, 7].forEach(g => ['上', '下'].forEach(s => {
         const b = WordGame.getBook(g, s);
         assert(b && b.grade === g && b.semester === s, 'missing book ' + g + s);
     }));

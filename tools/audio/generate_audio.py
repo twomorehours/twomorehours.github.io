@@ -56,6 +56,11 @@ SPEECH_OVERRIDES = {
     '(be) kind to ...': 'be kind to',
     'get ... in': 'get in',
     'praise ... for ...': 'praise someone for something',
+    # 七年级新增：省略号占位的短语按自然说法朗读
+    'get ... ready for': 'get ready for',
+    'provide ... with ...': 'provide someone with something',
+    'add ... to...': 'add something to something',
+    'play a role in ...': 'play a role in',
 }
 
 # Heteronyms: synthesize a carrier sentence (to fix the pronunciation), then cut

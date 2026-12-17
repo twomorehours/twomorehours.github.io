@@ -1,4 +1,4 @@
-// 背单词游戏模块（沪教版小学英语 三至六年级）
+// 背单词游戏模块（沪教版英语 三至六年级 + 七上/七下）
 const WordGame = {
     // ==================== 常量 ====================
     QUESTIONS_PER_ROUND: 10,
@@ -352,7 +352,7 @@ const WordGame = {
             state.scopeId = 'all';
         }
 
-        const cnNums = { 1: '一', 2: '二', 3: '三', 4: '四', 5: '五', 6: '六' };
+        const cnNums = { 1: '一', 2: '二', 3: '三', 4: '四', 5: '五', 6: '六', 7: '七' };
         const gradeBox = document.getElementById('wordListGradeOptions');
         if (gradeBox) {
             gradeBox.innerHTML = this.getGrades().map(g =>
@@ -524,7 +524,7 @@ const WordGame = {
         // 年级
         const gradeBox = document.getElementById('wordGradeOptions');
         if (gradeBox) {
-            const cnNums = { 1: '一', 2: '二', 3: '三', 4: '四', 5: '五', 6: '六' };
+            const cnNums = { 1: '一', 2: '二', 3: '三', 4: '四', 5: '五', 6: '六', 7: '七' };
             gradeBox.innerHTML = this.getGrades().map(g =>
                 `<button class="word-chip ${g === setup.grade ? 'active' : ''}" data-grade="${g}">${cnNums[g] || g}年级</button>`
             ).join('');

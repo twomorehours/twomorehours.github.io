@@ -141,9 +141,9 @@ async function main() {
 
     // ---------- 1. collection & setup UI ----------
     check(await cdp.eval(`typeof WordGame === 'object'`), 'WordGame global available');
-    check(await cdp.eval(`WORD_BOOKS.length === 8`), 'WORD_BOOKS data available (8 books)');
+    check(await cdp.eval(`WORD_BOOKS.length === 10`), 'WORD_BOOKS data available (10 books)');
     check(await cdp.eval(`document.getElementById('wordGameStartScreen').style.display === 'flex'`), 'setup screen visible');
-    check(await cdp.eval(`document.querySelectorAll('#wordGradeOptions .word-chip').length === 4`), '4 grade chips');
+    check(await cdp.eval(`document.querySelectorAll('#wordGradeOptions .word-chip').length === 5`), '5 grade chips');
     check(await cdp.eval(`document.querySelectorAll('#wordSemesterOptions .word-chip').length === 2`), '2 semester chips');
     check(await cdp.eval(`document.querySelectorAll('#wordModeOptions .word-mode-card').length === 3`), '3 mode cards');
     check(await cdp.eval(`document.getElementById('wordDifficultyBlock').style.display === 'none'`), 'difficulty hidden in choice mode');
@@ -154,7 +154,7 @@ async function main() {
     await sleep(350);
     check(await cdp.eval(`document.getElementById('wordListViewScreen').style.display === 'flex'`), 'word list screen visible');
     check(await cdp.eval(`document.getElementById('wordGameStartScreen').style.display === 'none'`), 'setup hidden when word list open');
-    check(await cdp.eval(`document.querySelectorAll('#wordListGradeOptions .word-chip').length === 4`), 'word list: 4 grade chips');
+    check(await cdp.eval(`document.querySelectorAll('#wordListGradeOptions .word-chip').length === 5`), 'word list: 5 grade chips');
     check(await cdp.eval(`document.querySelectorAll('#wordListSemesterOptions .word-chip').length === 2`), 'word list: 2 semester chips');
     const listInfo = await cdp.eval(`(() => ({
         meta: document.getElementById('wordListMeta').textContent,
@@ -216,6 +216,27 @@ async function main() {
     }))()`);
     check(/附录·专有名词/.test(appendixList.meta) && appendixList.rows === 6, 'word list appendix scope: ' + JSON.stringify(appendixList));
     void appendixList;
+
+    // 七年级下册单词表
+    await cdp.eval(`(() => {
+        const g = [...document.querySelectorAll('#wordListGradeOptions .word-chip')].find(b => b.dataset.grade === '7');
+        g.click();
+    })()`);
+    await sleep(200);
+    await cdp.eval(`(() => {
+        const s = [...document.querySelectorAll('#wordListSemesterOptions .word-chip')].find(b => b.dataset.sem === '下');
+        s.click();
+    })()`);
+    await sleep(200);
+    const grade7List = await cdp.eval(`(() => ({
+        meta: document.getElementById('wordListMeta').textContent,
+        rows: document.querySelectorAll('#wordListBody .word-list-row').length,
+        units: document.querySelectorAll('#wordListBody .word-list-unit').length,
+        hasDolphin: [...document.querySelectorAll('#wordListBody .word-list-en')].some(e => e.textContent === 'dolphin')
+    }))()`);
+    check(/七年级下册/.test(grade7List.meta) && /共 299 条/.test(grade7List.meta), '7b word list meta: ' + grade7List.meta);
+    check(grade7List.rows === 299 && grade7List.units === 8, '7b word list renders 299 entries in 8 units: ' + JSON.stringify(grade7List));
+    check(grade7List.hasDolphin, '7b word list includes new words (dolphin)');
 
     // 返回背单词设置
     await cdp.eval(`backToWordSetup()`);
@@ -586,6 +607,43 @@ async function main() {
     const scopeText = await cdp.eval(`document.getElementById('wordGameScope').textContent`);
     check(/附录·专有名词/.test(scopeText), 'answer header shows appendix prefix: ' + scopeText);
     check(await cdp.eval(`Number(document.getElementById('wordQTotal').textContent) === 6`), 'small appendix scope gives 6 questions');
+    await cdp.eval(`quitWordGame()`);
+    await sleep(250);
+
+    // ---------- 7b. grade 7 term 2 selectable and playable ----------
+    await cdp.eval(`backToWordSetup()`);
+    await sleep(250);
+    await cdp.eval(`(() => {
+        const g = [...document.querySelectorAll('#wordGradeOptions .word-chip')].find(b => b.dataset.grade === '7');
+        g.click();
+    })()`);
+    await sleep(120);
+    await cdp.eval(`(() => {
+        const s = [...document.querySelectorAll('#wordSemesterOptions .word-chip')].find(b => b.dataset.sem === '下');
+        s.click();
+    })()`);
+    await sleep(150);
+    await cdp.eval(`(() => {
+        const scope = [...document.querySelectorAll('#wordUnitOptions .word-chip')].find(b => b.dataset.scope === 'all');
+        scope.click();
+    })()`);
+    await sleep(150);
+    const setup7 = await cdp.eval(`(() => ({
+        book: WordGame.currentBook().id,
+        unitChips: document.querySelectorAll('#wordUnitOptions .word-chip').length,
+        allText: (document.querySelector('#wordUnitOptions [data-scope="all"]') || {}).textContent || '',
+        summary: document.getElementById('wordSetupSummary').textContent
+    }))()`);
+    check(setup7.book === '7b' && setup7.unitChips === 9 && /299/.test(setup7.allText), 'grade 7 term 2 selectable in setup: ' + JSON.stringify(setup7));
+    await cdp.eval(`startWordGame()`);
+    await sleep(400);
+    const grade7Round = await cdp.eval(`(() => ({
+        total: Number(document.getElementById('wordQTotal').textContent),
+        scope: document.getElementById('wordGameScope').textContent,
+        all7b: WordGame.state.questions.every(q => q.entry.bookId === '7b')
+    }))()`);
+    check(grade7Round.total === 10 && grade7Round.all7b, '7b round draws 10 questions from 7b: ' + JSON.stringify(grade7Round));
+    check(/七年级下册/.test(grade7Round.scope), '7b round header shows 七年级下册: ' + grade7Round.scope);
     await cdp.eval(`quitWordGame()`);
     await sleep(250);
     await cdp.eval(`backToGamesCollection()`);

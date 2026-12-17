@@ -62,7 +62,8 @@ if __name__ == '__main__':
         en_issues = []
         zh_issues = []
         for u in b['units']:
-            for en, zh in u['words']:
+            for item in u['words']:
+                en, zh = item[0], item[1]
                 n += 1
                 for tok in english_unknown(en):
                     en_issues.append((en, zh, tok))
@@ -85,7 +86,8 @@ if __name__ == '__main__':
     for b in books:
         seen = {}
         for u in b['units']:
-            for en, zh in u['words']:
+            for item in u['words']:
+                en, zh = item[0], item[1]
                 k = (en.lower(), zh)
                 seen.setdefault(k, []).append(u['label'])
         dups = {k: v for k, v in seen.items() if len(v) > 1}

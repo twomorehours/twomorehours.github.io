@@ -14,7 +14,7 @@ REVIEW = SRC / 'review'
 OUT = ROOT / 'js' / 'games' / 'word-data.js'
 AUDIO_MANIFEST = ROOT / 'tools' / 'audio' / 'manifest.json'
 
-BOOK_ORDER = ['3a', '3b', '4a', '4b', '5a', '5b', '6a', '6b']
+BOOK_ORDER = ['3a', '3b', '4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b']
 APPENDIX_LABELS = {
     'proper': '专有名词',
     'months': '月份',
@@ -121,7 +121,7 @@ def main():
 
     payload = json.dumps(books, ensure_ascii=False, separators=(',', ':'))
     js = (
-        '// 沪教版小学英语单词表（三至六年级上下册）\n'
+        '// 沪教版英语单词表（小学三至六年级 + 初中七上/七下）\n'
         '// 依据教材 word-list PDF 整理，经视觉校对。\n'
         '// 数据结构：books[].units[] -> {id,label,words:[[english, chinese, audioPath], ...]}\n'
         '// appendix=true 的单元为书末附录（专有名词/月份/星期/数字/序数词）。\n'
