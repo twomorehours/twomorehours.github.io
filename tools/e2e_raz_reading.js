@@ -193,6 +193,22 @@ async function main() {
     check(played.length === 2 && /\/audio\/raz\/[0-9a-f]{16}\.mp3$/.test(played[1].src),
         'aa new word play uses audio/raz clip: ' + JSON.stringify(played));
 
+    // ---------- 3c. whole-line pronunciation buttons ----------
+    check(await cdp.eval(`document.querySelectorAll('#razApp .raz-line-play').length === 8`), '8 line pronunciation buttons on aa01');
+    check(await cdp.eval(`document.querySelector('#razApp .raz-line-play').getAttribute('aria-label').includes('The dog.')`), 'line play button has aria-label');
+    check(await cdp.eval(`RAZ_LEVELS.every(lv => lv.books.every(b => b.lines.every(l => typeof l.audio === 'string' && l.audio.startsWith('audio/raz-lines/'))))`), 'all levels and books carry line audio paths');
+    await cdp.eval(`window.__played = []`);
+    await cdp.eval(`document.querySelector('#razApp .raz-line-play').click()`);
+    await sleep(120);
+    played = await cdp.eval(`window.__played`);
+    check(played.length === 1 && /\/audio\/raz-lines\/[0-9a-f]{16}\.mp3$/.test(played[0].src) && played[0].rate === 1,
+        'line play uses audio/raz-lines clip: ' + JSON.stringify(played));
+    check(await cdp.eval(`document.querySelector('#razApp .raz-line[data-li="0"]').classList.contains('is-playing')`), 'playing line gets highlighted');
+    check(await cdp.eval(`document.querySelector('#razApp .raz-line-play[data-li="0"]').textContent === '⏸'`), 'playing line button shows pause');
+    await cdp.eval(`RazReading.stopAudio()`);
+    await sleep(60);
+    check(await cdp.eval(`document.querySelectorAll('#razApp .raz-line.is-playing').length === 0 && document.querySelector('#razApp .raz-line-play[data-li="0"]').textContent === '🔊'`), 'stopAudio clears line playing state');
+
     // ---------- 4. translation toggle ----------
     await cdp.eval(`document.querySelector('#razApp [data-raz=toggle-zh]').click()`);
     await sleep(150);

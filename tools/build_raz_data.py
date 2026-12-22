@@ -8,6 +8,8 @@ RAZ 绘本阅读数据：aa 级 100 本、A 级 99 本、B 级 99 本、C 级 10
 构建时给每个重点词汇挂上发音路径（w["audio"]）：
   - 沪教版词表里已有的词复用 tools/audio/manifest.json 里的 audio/words 发音
   - RAZ 新增的词取自 tools/audio/raz-manifest.json（audio/raz，见 generate_raz_audio.py）
+并给每行原文挂上整行朗读路径（l["audio"]）：
+  - 取自 tools/audio/raz-line-manifest.json（audio/raz-lines，见 generate_raz_line_audio.py）
 """
 import json
 from pathlib import Path
@@ -17,6 +19,7 @@ SRC = ROOT / 'word-lists-src' / 'raz' / 'raz-data.json'
 OUT = ROOT / 'js' / 'games' / 'raz-data.js'
 WORD_MANIFEST = ROOT / 'tools' / 'audio' / 'manifest.json'
 RAZ_MANIFEST = ROOT / 'tools' / 'audio' / 'raz-manifest.json'
+LINE_MANIFEST = ROOT / 'tools' / 'audio' / 'raz-line-manifest.json'
 
 # 级别的展示顺序与各自的书目数
 LEVEL_SPECS = [('aa', 100), ('A', 99), ('B', 99), ('C', 102), ('D', 90)]
@@ -70,23 +73,44 @@ def attach_audio(level):
     return total
 
 
+def attach_line_audio(levels):
+    """按 raz-line-manifest 给每行原文挂上整行朗读的 audio 路径并校验文件存在。"""
+    manifest = json.loads(LINE_MANIFEST.read_text(encoding='utf-8'))
+    total = 0
+    for level in levels:
+        for b in level['books']:
+            for l in b['lines']:
+                rel = manifest.get(l['en'])
+                assert rel, f'{b["id"]} line missing audio: {l["en"]}'
+                assert rel.startswith('audio/raz-lines/'), f'bad line audio path: {rel}'
+                assert (ROOT / rel).is_file(), f'missing line audio file: {rel}'
+                l['audio'] = rel
+                total += 1
+    expected = sum(len(b['lines']) for level in levels for b in level['books'])
+    assert total == expected, f'line audio count mismatch: {total} != {expected}'
+    return total
+
+
 def main():
     data = json.loads(SRC.read_text(encoding='utf-8'))
     levels = validate(data)
     for level in levels:
         attach_audio(level)
+    line_audio = attach_line_audio(levels)
     payload = json.dumps(data['levels'], ensure_ascii=False, separators=(',', ':'))
     js = (
         '// RAZ 绘本阅读数据：aa 级 100 本、A 级 99 本、B 级 99 本、C 级 102 本（原文 / 译文 / 重点词汇）+ D 级 90 本（另附重点短语与句型解析）\n'
         '// 原文为 RAZ aa / A / B / C / D 级 PDF 绘本（逐页校准；同一页的多句合并为一行，见 tools/raz_page_groups.json）；译文与词汇、短语解析为本站整理。\n'
         '// 数据结构：RAZ_LEVELS[] -> {id,name,intro,books[]}；\n'
         '// book -> {id,level,no,emoji,title,titleZh,wordCount,lexile,lines[],words[],phrases[]}；\n'
-        '// lines[] -> {en,zh}；words[] -> {en,pos,zh,note?,audio}；phrases[] -> {en,zh,note}（仅 D 级有内容，其余级别为 []）。\n'
+        '// lines[] -> {en,zh,audio}；words[] -> {en,pos,zh,note?,audio}；phrases[] -> {en,zh,note}（仅 D 级有内容，其余级别为 []）。\n'
+        '// lines[].audio = audio/raz-lines/<hash>.mp3（整行原文的预生成朗读）；words[].audio = audio/words 或 audio/raz。\n'
         f'const RAZ_LEVELS = {payload};\n'
     )
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(js, encoding='utf-8')
     print('wrote', OUT, f'({OUT.stat().st_size / 1024:.1f} KB)')
+    print('line audio fields:', line_audio)
     for level in levels:
         books = level['books']
         extra = ' | phrases: ' + str(sum(len(b['phrases']) for b in books)) if level['id'] == 'D' else ''

@@ -2853,6 +2853,55 @@ body {
     background: #f8f9ff;
 }
 
+.raz-line-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.raz-line-head .raz-line-en {
+    flex: 1;
+    min-width: 0;
+}
+
+.raz-line-play {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    margin-top: 1px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1.5px solid #d5d9f5;
+    background: #eef0ff;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+}
+
+.raz-line-play:hover {
+    border-color: #667eea;
+    background: #e2e6ff;
+    transform: translateY(-1px);
+}
+
+.raz-line-play:active {
+    transform: scale(0.94);
+}
+
+.raz-line.is-playing {
+    background: #f2f4ff;
+}
+
+.raz-line.is-playing .raz-line-play {
+    border-color: #667eea;
+    background: #667eea;
+    color: #fff;
+}
+
 .raz-screen .raz-line-en {
     font-size: 19px;
     font-weight: 600;
@@ -3149,6 +3198,16 @@ body {
 
     .raz-line {
         padding: 8px 7px;
+    }
+
+    .raz-line-head {
+        gap: 6px;
+    }
+
+    .raz-line-play {
+        width: 26px;
+        height: 26px;
+        font-size: 12px;
     }
 
     .raz-word-grid {

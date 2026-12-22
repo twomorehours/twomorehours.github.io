@@ -189,6 +189,22 @@ test('every phrase has en, zh and a note', () => {
     });
 });
 
+test('every reading line has an existing whole-line pronunciation file (audio field)', () => {
+    const all = [];
+    allBooks().forEach(b => {
+        b.lines.forEach((l, i) => {
+            assert(typeof l.audio === 'string' && /^audio\/raz-lines\/[0-9a-f]{16}\.mp3$/.test(l.audio),
+                b.id + ' line ' + i + ' bad audio path: ' + l.audio);
+            const file = path.join(root, l.audio || '');
+            assert(fs.existsSync(file), b.id + ' line ' + i + ' missing audio file: ' + l.audio);
+            assert(fs.existsSync(file) && fs.statSync(file).size > 500, b.id + ' line ' + i + ' empty audio file');
+            all.push(l.audio);
+        });
+    });
+    assert(all.length === 4026, 'line audio fields on all 4026 entries: ' + all.length);
+    assert(new Set(all).size === 3871, 'expected 3871 unique line audio files, got ' + new Set(all).size);
+});
+
 test('no replacement chars / placeholder markers in any text', () => {
     const dump = JSON.stringify(RAZ_LEVELS);
     assert(dump.indexOf('\ufffd') === -1, 'replacement character found');
@@ -317,6 +333,8 @@ test('RazReading exposes data helpers and default state', () => {
     assert(RazReading.state.levelId === null && RazReading.state.bookId === null, 'starts on level view');
     assert(typeof RazReading.show === 'function' && typeof RazReading.render === 'function', 'methods exist');
     assert(typeof RazReading.playWord === 'function' && typeof RazReading.stopAudio === 'function', 'audio methods exist');
+    assert(typeof RazReading.playLine === 'function' && typeof RazReading.markLinePlaying === 'function', 'line-audio methods exist');
+    assert(RazReading.state.playingLine === -1, 'no line playing by default');
 });
 
 test('RazReading.level()/book() resolve by state', () => {

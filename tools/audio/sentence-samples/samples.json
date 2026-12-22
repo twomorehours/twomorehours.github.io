@@ -1,0 +1,203 @@
+{
+ "voice": "en-GB-SoniaNeural",
+ "samples": [
+  {
+   "n": 1,
+   "book": "C01",
+   "bookTitle": "What Is at the Zoo?",
+   "level": "C",
+   "line": 0,
+   "en": "Are there bears at the zoo? Yes, there are.",
+   "zh": "动物园里有熊吗？有的。",
+   "note": "一般疑问句 + 答句：rising 语调 / there are 弱读",
+   "file": "01.mp3"
+  },
+  {
+   "n": 2,
+   "book": "C01",
+   "bookTitle": "What Is at the Zoo?",
+   "level": "C",
+   "line": 4,
+   "en": "Are there lions and tigers at the zoo? Yes, there are.",
+   "zh": "动物园里有狮子和老虎吗？有的。",
+   "note": "连读：lions and tigers / at the zoo 弱读",
+   "file": "02.mp3"
+  },
+  {
+   "n": 3,
+   "book": "D01",
+   "bookTitle": "A Day for Dad",
+   "level": "D",
+   "line": 0,
+   "en": "Dad and I do things together on Father’s Day.",
+   "zh": "父亲节这天，爸爸和我一起做很多事。",
+   "note": "连读：Dad and I / Father’s Day",
+   "file": "03.mp3"
+  },
+  {
+   "n": 4,
+   "book": "B52",
+   "bookTitle": "I Read a Book",
+   "level": "B",
+   "line": 0,
+   "en": "I read with my mom.",
+   "zh": "我和妈妈一起读书。",
+   "note": "read 现在时 /riːd/（词卡用的是原形）",
+   "file": "04.mp3"
+  },
+  {
+   "n": 5,
+   "book": "B23",
+   "bookTitle": "Gobi Desert Animals",
+   "level": "B",
+   "line": 0,
+   "en": "Many animals live in the Gobi Desert.",
+   "zh": "许多动物生活在戈壁沙漠。",
+   "note": "live /lɪv/（动词）",
+   "file": "05.mp3"
+  },
+  {
+   "n": 6,
+   "book": "C99",
+   "bookTitle": "What Does the Wind Move?",
+   "level": "C",
+   "line": 7,
+   "en": "The wind moves many things. It is always moving something!",
+   "zh": "风能吹动很多东西。它总是在吹动着什么！",
+   "note": "wind /wɪnd/ + 两个句子、感叹号",
+   "file": "06.mp3"
+  },
+  {
+   "n": 7,
+   "book": "B86",
+   "bookTitle": "Where?",
+   "level": "B",
+   "line": 0,
+   "en": "“Where?” asked the little brown bear.",
+   "zh": "“在哪里呀？”棕色的小熊问道。",
+   "note": "引号对话 + 问号、said 的弱读",
+   "file": "07.mp3"
+  },
+  {
+   "n": 8,
+   "book": "C26",
+   "bookTitle": "The Woodsy Band Jam",
+   "level": "C",
+   "line": 0,
+   "en": "“Spring is here,” said Woodchuck. “Let's jam!” he said.",
+   "zh": "“春天来啦！”土拨鼠说。“我们来合奏吧！”他说。",
+   "note": "对话、逗号停顿、Let’s、感叹号",
+   "file": "08.mp3"
+  },
+  {
+   "n": 9,
+   "book": "aa93",
+   "bookTitle": "Under",
+   "level": "aa",
+   "line": 0,
+   "en": "Under the chair.",
+   "zh": "在椅子下面。",
+   "note": "the 在辅音前 /ðə/",
+   "file": "09.mp3"
+  },
+  {
+   "n": 10,
+   "book": "aa93",
+   "bookTitle": "Under",
+   "level": "aa",
+   "line": 5,
+   "en": "Under the umbrella.",
+   "zh": "在雨伞下面。",
+   "note": "the 在元音前 /ði/ + 连读",
+   "file": "10.mp3"
+  },
+  {
+   "n": 11,
+   "book": "A28",
+   "bookTitle": "I Go",
+   "level": "A",
+   "line": 4,
+   "en": "I go to the ice cream shop.",
+   "zh": "我去冰淇淋店。",
+   "note": "to the + 元音 /ði/，ice cream 连读",
+   "file": "11.mp3"
+  },
+  {
+   "n": 12,
+   "book": "D43",
+   "bookTitle": "Let's Make a Bird Feeder",
+   "level": "D",
+   "line": 1,
+   "en": "We need a pan, birdseed, fruit, and water.",
+   "zh": "我们需要一个平底锅、鸟食、水果和水。",
+   "note": "列举：A, B, C, and D 的语调",
+   "file": "12.mp3"
+  },
+  {
+   "n": 13,
+   "book": "C27",
+   "bookTitle": "Yummy, Yummy",
+   "level": "C",
+   "line": 7,
+   "en": "I don't like lima beans. Yucky, yucky.",
+   "zh": "我不喜欢利马豆。真难吃，真难吃。",
+   "note": "缩写 don’t + 感叹",
+   "file": "13.mp3"
+  },
+  {
+   "n": 14,
+   "book": "C69",
+   "bookTitle": "Winter Hats",
+   "level": "C",
+   "line": 0,
+   "en": "Winter is here! It's time to wear a winter hat.",
+   "zh": "冬天来啦！该戴冬天的帽子了。",
+   "note": "It’s + wear a 连读",
+   "file": "14.mp3"
+  },
+  {
+   "n": 15,
+   "book": "D65",
+   "bookTitle": "Swamp Music",
+   "level": "D",
+   "line": 9,
+   "en": "Snap-snap, boom-boom, sissssss, and zing-zing-zing. The whole swamp came to dance and sing.",
+   "zh": "啪嗒啪嗒，砰砰，嘶嘶嘶，还有叮叮叮。整个沼泽都来唱歌跳舞了。",
+   "note": "拟声词、长句、and 弱读",
+   "file": "15.mp3"
+  },
+  {
+   "n": 16,
+   "book": "B16",
+   "bookTitle": "What Has These Stripes",
+   "level": "B",
+   "line": 0,
+   "en": "What kind of animal has these stripes?",
+   "zh": "哪种动物有这样的条纹？",
+   "note": "Wh- 疑问句降调",
+   "file": "16.mp3"
+  },
+  {
+   "n": 17,
+   "book": "C26",
+   "bookTitle": "The Woodsy Band Jam",
+   "level": "C",
+   "line": 1,
+   "en": "Out came Elk. “I'll play my horn,” said Elk.",
+   "zh": "驼鹿出来了。“我来吹我的号角。”驼鹿说。",
+   "note": "I’ll + 引号句",
+   "file": "17.mp3"
+  },
+  {
+   "n": 18,
+   "book": "A01",
+   "bookTitle": "Pond Animals",
+   "level": "A",
+   "line": 0,
+   "en": "I see eight bugs.",
+   "zh": "我看见八只小虫子。",
+   "note": "eight bugs 连读 + 数字",
+   "file": "18.mp3"
+  }
+ ]
+}

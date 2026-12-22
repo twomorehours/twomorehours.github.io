@@ -13,7 +13,8 @@ twomorehours.github.io/
 ├── audio/
 │   ├── words/                          # 预生成的单词/短语发音（mp3，约 1670 条）
 │   ├── anims/                          # 动画词典的 68 条发音（mp3）
-│   └── raz/                            # RAZ 重点词汇新增的 1472 条发音（其余 588 个复用 words/）
+│   ├── raz/                            # RAZ 重点词汇新增的 1472 条发音（其余 588 个复用 words/）
+│   └── raz-lines/                      # RAZ 整行原文朗读（mp3，3871 条，约 62.5MB）
 ├── css/
 │   └── styles.css                      # 全局样式文件
 ├── js/
@@ -145,6 +146,7 @@ RAZ aa / A / B / C / D 级 490 本英文绘本的分级阅读：按「选级别 
 
 - **五级 490 本绘本**：aa 级 100 本（aa01《Farm Animals》→ aa100《These Are Opposites》，802 行、710 个重点词汇）；A 级 99 本（A01《Pond Animals》→ A99《This Lizard》，797 行、948 个重点词汇）；B 级 99 本（B01《Taking Care of Chase》→ B99《This Turtle》，800 行、973 个重点词汇）；C 级 102 本（C01《What Is at the Zoo?》→ C102《My Tree House》，817 行、1014 个重点词汇）；D 级 90 本（D01《A Day for Dad》→ D90《Workers》，810 行、1223 个重点词汇、358 条重点短语/句型，每本精选 2–4 条）。合计 4026 行、约 21605 词、4868 个重点词汇、358 条重点短语/句型（仅 D 级；aa / A / B / C 级不设短语）
 - **按原书页分行，一行英文一行中文**：原书同一页上的多个句子合并为一行（如 `Are there bears at the zoo? Yes, there are.`）；译文默认隐藏，点「显示译文」后再看中文，方便先自己读；每本顶部显示词数、蓝思值和行数
+- **整行原文朗读**：每行原文右侧有 🔊 按钮，点一下朗读这一整行，再点一下暂停（播放行会高亮）；整行单独合成（不是单词拼接），连读、弱读和语调更自然，音色与词汇朗读一致（`en-GB-SoniaNeural`），缺少音频时回退浏览器语音合成
 - **重点词汇**：带词性标注（n. / v. / adj. / adv. / prep. / conj. / pron. / phr. / interj. / num. / det.）和中文释义的词卡，部分附提示；每个词都有 🔊 朗读按钮（预生成神经语音，缺失时回退浏览器语音合成）
 - **重点短语·句型（仅 D 级）**：从书中挑出的重点短语或句型（每本 2–4 条，避免逐句照搬），给出中文意思和简短用法讲解（aa / A / B / C 级是单词/短语式短句，不设「重点短语 · 句型」版块）
 - **翻页与导航**：读完可点「上一本 / 下一本」连续阅读，或返回当前级别的书单重选；书单显示每本的词数与蓝思值
@@ -213,11 +215,13 @@ RAZ aa 级 100 本 + A 级 99 本 + B 级 99 本 + C 级 102 本 + D 级 90 本�
 /opt/homebrew/bin/python3 tools/build_raz_content.py   # 源数据 → word-lists-src/raz/raz-data.json
 # 重点词汇发音：词表里已有的复用 audio/words，缺的生成到 audio/raz
 /tmp/edgevenv3/bin/python tools/audio/generate_raz_audio.py  # → audio/raz/*.mp3 + tools/audio/raz-manifest.json
-/opt/homebrew/bin/python3 tools/build_raz_data.py      # → js/games/raz-data.js（给每个 word 挂上 audio 路径）
+# 整行原文朗读：去重后 3871 条 → audio/raz-lines/*.mp3 + tools/audio/raz-line-manifest.json
+/tmp/edgevenv3/bin/python tools/audio/generate_raz_line_audio.py  # 默认 8 并发；可 --concurrency N / --force
+/opt/homebrew/bin/python3 tools/build_raz_data.py      # → js/games/raz-data.js（给每个 word、line 挂上 audio 路径）
 
 node tools/test_raz_logic.js        # 数据与模块逻辑测试
 node tools/e2e_raz_reading.js       # 浏览器端 E2E（需本地静态服务 + Chrome 调试端口）
 node tools/e2e_raz_search_random.js # 搜索 + 随机选书 E2E（同上）
 ```
 
-每本书包含 `lines`（原文 + 译文，**按原书页一行**：同页多句已合并，分组见 `tools/raz_page_groups.json`）、`words`（重点词 + 词性 + 中文 + 可选 note + audio 读音路径）、`phrases`（精选的重点短语/句型 + 中文 + 讲解；D 级每本 2–4 条、共 358 条，aa / A / B / C 级为 `[]`）等字段；后续按同格式扩充其他绘本或级别即可。重点词汇共 4868 个条目、2060 个不重复词：588 个复用 `audio/words` 已有发音，1472 个新生成到 `audio/raz`（约 17MB），映射表为 `tools/audio/raz-manifest.json`。
+每本书包含 `lines`（原文 + 译文 + 整行 `audio` 路径，**按原书页一行**：同页多句已合并，分组见 `tools/raz_page_groups.json`）、`words`（重点词 + 词性 + 中文 + 可选 note + audio 读音路径）、`phrases`（精选的重点短语/句型 + 中文 + 讲解；D 级每本 2–4 条、共 358 条，aa / A / B / C 级为 `[]`）等字段；后续按同格式扩充其他绘本或级别即可。重点词汇共 4868 个条目、2060 个不重复词：588 个复用 `audio/words` 已有发音，1472 个新生成到 `audio/raz`（约 17MB），映射表为 `tools/audio/raz-manifest.json`。整行朗读：4026 行去重后 3871 条，全部新生成到 `audio/raz-lines`（约 62.5MB，约 2.8 小时音频），映射表为 `tools/audio/raz-line-manifest.json`。

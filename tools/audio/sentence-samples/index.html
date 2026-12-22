@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAZ 整行发音试听 · 18 行</title>
+<style>
+  :root { --ink:#1f2440; --muted:#6b7192; --line:#e6e8fa; --brand:#5b5bd6; --soft:#f3f4ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",system-ui,sans-serif; color:var(--ink);
+         background: linear-gradient(160deg,#eef0ff 0%,#f8f9ff 45%,#f1f6ff 100%); min-height:100vh; }
+  main { max-width: 860px; margin:0 auto; padding: 34px 18px 80px; }
+  .kicker { margin:0 0 6px; color:var(--brand); font-size:13px; font-weight:700; letter-spacing:.12em; }
+  h1 { margin:0; font-size:30px; letter-spacing:.01em; }
+  h1 span { font-size:15px; font-weight:600; color:var(--muted); background:#fff; border:1px solid var(--line); padding:3px 10px; border-radius:999px; vertical-align:middle; margin-left:6px; }
+  .lead { color:#454b6e; margin:10px 0 4px; line-height:1.6; }
+  .lead code { background:#fff; border:1px solid var(--line); border-radius:6px; padding:1px 6px; font-size:12.5px; }
+  .hint { color:var(--muted); font-size:13.5px; margin:0 0 16px; }
+  .bar { display:flex; align-items:center; gap:12px; margin:16px 0 18px; flex-wrap:wrap; }
+  button { font: inherit; cursor:pointer; }
+  #playAll { background:var(--brand); color:#fff; border:0; border-radius:12px; padding:10px 18px; font-weight:700; box-shadow:0 6px 18px rgba(91,91,214,.28); }
+  #playAll:hover { filter:brightness(1.07); }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff; }
+  .seg button { border:0; background:transparent; padding:8px 14px; color:var(--muted); font-weight:700; font-size:13.5px; }
+  .seg button.on { background:var(--soft); color:var(--brand); }
+  ol { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
+  .card { display:flex; align-items:center; gap:14px; background:#fff; border:1px solid var(--line); border-radius:16px; padding:14px 14px 14px 16px; }
+  .card.playing { border-color:#b9b8ff; box-shadow:0 0 0 3px rgba(91,91,214,.12); }
+  .num { flex:none; width:30px; height:30px; border-radius:50%; background:var(--soft); color:var(--brand); font-weight:800; font-size:12.5px; display:flex; align-items:center; justify-content:center; }
+  .card.playing .num { background:var(--brand); color:#fff; }
+  .body { flex:1; min-width:0; }
+  .meta { display:flex; align-items:baseline; gap:7px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .book { font-weight:800; color:#3d3f7a; background:#eef0ff; border-radius:5px; padding:1px 6px; }
+  .bt { font-weight:600; }
+  .tag { color:#7a6a2e; background:#fdf6d8; border-radius:5px; padding:1px 6px; }
+  .en { margin:0; font-size:18px; font-weight:650; line-height:1.45; letter-spacing:.005em; overflow-wrap:anywhere; }
+  .zh { margin:3px 0 0; color:var(--muted); font-size:13.5px; line-height:1.5; }
+  .play { flex:none; width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:var(--soft); color:var(--brand); font-size:15px; }
+  .play:hover { background:#e8e9ff; }
+  .card.playing .play { background:var(--brand); color:#fff; border-color:var(--brand); }
+  footer { margin-top:26px; color:var(--muted); font-size:12.5px; line-height:1.6; }
+  @media (max-width: 560px) { main { padding-top:22px; } h1 { font-size:24px; } .en { font-size:16px; } .play { width:38px; height:38px; } .card { gap:10px; padding:12px; } }
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">RAZ 阅读 · 句子发音试听</p>
+  <h1>整行合成试听 <span>18 行</span></h1>
+  <p class="lead">同一音色 <code>en-GB-SoniaNeural</code>，把<b>整行原文</b>交给 edge-tts 合成（不是把词卡音频拼接）。对比一下词卡里的单词发音，能听出连读、弱读、语调的差别。</p>
+  <p class="hint">点右侧 ▶ 播放 / 再点暂停；右上可切 0.75× 慢速（和词卡「🐢 慢速」同款变速）。</p>
+  <div class="bar">
+    <button id="playAll" type="button">▶ 全部连播</button>
+    <div class="seg" role="group" aria-label="播放速度">
+      <button type="button" data-rate="1" class="on">1.0×</button>
+      <button type="button" data-rate="0.75">0.75×</button>
+    </div>
+  </div>
+  <ol id="list">
+<li class="card" data-i="0">
+  <div class="num">01</div>
+  <div class="body">
+    <div class="meta"><span class="book">C01</span><span class="bt">What Is at the Zoo?</span><span class="tag">一般疑问句 + 答句：rising 语调 / there are 弱读</span></div>
+    <p class="en">Are there bears at the zoo? Yes, there are.</p>
+    <p class="zh">动物园里有熊吗？有的。</p>
+  </div>
+  <button class="play" data-i="0" aria-label="播放第 1 行">▶</button>
+</li>
+<li class="card" data-i="1">
+  <div class="num">02</div>
+  <div class="body">
+    <div class="meta"><span class="book">C01</span><span class="bt">What Is at the Zoo?</span><span class="tag">连读：lions and tigers / at the zoo 弱读</span></div>
+    <p class="en">Are there lions and tigers at the zoo? Yes, there are.</p>
+    <p class="zh">动物园里有狮子和老虎吗？有的。</p>
+  </div>
+  <button class="play" data-i="1" aria-label="播放第 2 行">▶</button>
+</li>
+<li class="card" data-i="2">
+  <div class="num">03</div>
+  <div class="body">
+    <div class="meta"><span class="book">D01</span><span class="bt">A Day for Dad</span><span class="tag">连读：Dad and I / Father’s Day</span></div>
+    <p class="en">Dad and I do things together on Father’s Day.</p>
+    <p class="zh">父亲节这天，爸爸和我一起做很多事。</p>
+  </div>
+  <button class="play" data-i="2" aria-label="播放第 3 行">▶</button>
+</li>
+<li class="card" data-i="3">
+  <div class="num">04</div>
+  <div class="body">
+    <div class="meta"><span class="book">B52</span><span class="bt">I Read a Book</span><span class="tag">read 现在时 /riːd/（词卡用的是原形）</span></div>
+    <p class="en">I read with my mom.</p>
+    <p class="zh">我和妈妈一起读书。</p>
+  </div>
+  <button class="play" data-i="3" aria-label="播放第 4 行">▶</button>
+</li>
+<li class="card" data-i="4">
+  <div class="num">05</div>
+  <div class="body">
+    <div class="meta"><span class="book">B23</span><span class="bt">Gobi Desert Animals</span><span class="tag">live /lɪv/（动词）</span></div>
+    <p class="en">Many animals live in the Gobi Desert.</p>
+    <p class="zh">许多动物生活在戈壁沙漠。</p>
+  </div>
+  <button class="play" data-i="4" aria-label="播放第 5 行">▶</button>
+</li>
+<li class="card" data-i="5">
+  <div class="num">06</div>
+  <div class="body">
+    <div class="meta"><span class="book">C99</span><span class="bt">What Does the Wind Move?</span><span class="tag">wind /wɪnd/ + 两个句子、感叹号</span></div>
+    <p class="en">The wind moves many things. It is always moving something!</p>
+    <p class="zh">风能吹动很多东西。它总是在吹动着什么！</p>
+  </div>
+  <button class="play" data-i="5" aria-label="播放第 6 行">▶</button>
+</li>
+<li class="card" data-i="6">
+  <div class="num">07</div>
+  <div class="body">
+    <div class="meta"><span class="book">B86</span><span class="bt">Where?</span><span class="tag">引号对话 + 问号、said 的弱读</span></div>
+    <p class="en">“Where?” asked the little brown bear.</p>
+    <p class="zh">“在哪里呀？”棕色的小熊问道。</p>
+  </div>
+  <button class="play" data-i="6" aria-label="播放第 7 行">▶</button>
+</li>
+<li class="card" data-i="7">
+  <div class="num">08</div>
+  <div class="body">
+    <div class="meta"><span class="book">C26</span><span class="bt">The Woodsy Band Jam</span><span class="tag">对话、逗号停顿、Let’s、感叹号</span></div>
+    <p class="en">“Spring is here,” said Woodchuck. “Let&#x27;s jam!” he said.</p>
+    <p class="zh">“春天来啦！”土拨鼠说。“我们来合奏吧！”他说。</p>
+  </div>
+  <button class="play" data-i="7" aria-label="播放第 8 行">▶</button>
+</li>
+<li class="card" data-i="8">
+  <div class="num">09</div>
+  <div class="body">
+    <div class="meta"><span class="book">aa93</span><span class="bt">Under</span><span class="tag">the 在辅音前 /ðə/</span></div>
+    <p class="en">Under the chair.</p>
+    <p class="zh">在椅子下面。</p>
+  </div>
+  <button class="play" data-i="8" aria-label="播放第 9 行">▶</button>
+</li>
+<li class="card" data-i="9">
+  <div class="num">10</div>
+  <div class="body">
+    <div class="meta"><span class="book">aa93</span><span class="bt">Under</span><span class="tag">the 在元音前 /ði/ + 连读</span></div>
+    <p class="en">Under the umbrella.</p>
+    <p class="zh">在雨伞下面。</p>
+  </div>
+  <button class="play" data-i="9" aria-label="播放第 10 行">▶</button>
+</li>
+<li class="card" data-i="10">
+  <div class="num">11</div>
+  <div class="body">
+    <div class="meta"><span class="book">A28</span><span class="bt">I Go</span><span class="tag">to the + 元音 /ði/，ice cream 连读</span></div>
+    <p class="en">I go to the ice cream shop.</p>
+    <p class="zh">我去冰淇淋店。</p>
+  </div>
+  <button class="play" data-i="10" aria-label="播放第 11 行">▶</button>
+</li>
+<li class="card" data-i="11">
+  <div class="num">12</div>
+  <div class="body">
+    <div class="meta"><span class="book">D43</span><span class="bt">Let&#x27;s Make a Bird Feeder</span><span class="tag">列举：A, B, C, and D 的语调</span></div>
+    <p class="en">We need a pan, birdseed, fruit, and water.</p>
+    <p class="zh">我们需要一个平底锅、鸟食、水果和水。</p>
+  </div>
+  <button class="play" data-i="11" aria-label="播放第 12 行">▶</button>
+</li>
+<li class="card" data-i="12">
+  <div class="num">13</div>
+  <div class="body">
+    <div class="meta"><span class="book">C27</span><span class="bt">Yummy, Yummy</span><span class="tag">缩写 don’t + 感叹</span></div>
+    <p class="en">I don&#x27;t like lima beans. Yucky, yucky.</p>
+    <p class="zh">我不喜欢利马豆。真难吃，真难吃。</p>
+  </div>
+  <button class="play" data-i="12" aria-label="播放第 13 行">▶</button>
+</li>
+<li class="card" data-i="13">
+  <div class="num">14</div>
+  <div class="body">
+    <div class="meta"><span class="book">C69</span><span class="bt">Winter Hats</span><span class="tag">It’s + wear a 连读</span></div>
+    <p class="en">Winter is here! It&#x27;s time to wear a winter hat.</p>
+    <p class="zh">冬天来啦！该戴冬天的帽子了。</p>
+  </div>
+  <button class="play" data-i="13" aria-label="播放第 14 行">▶</button>
+</li>
+<li class="card" data-i="14">
+  <div class="num">15</div>
+  <div class="body">
+    <div class="meta"><span class="book">D65</span><span class="bt">Swamp Music</span><span class="tag">拟声词、长句、and 弱读</span></div>
+    <p class="en">Snap-snap, boom-boom, sissssss, and zing-zing-zing. The whole swamp came to dance and sing.</p>
+    <p class="zh">啪嗒啪嗒，砰砰，嘶嘶嘶，还有叮叮叮。整个沼泽都来唱歌跳舞了。</p>
+  </div>
+  <button class="play" data-i="14" aria-label="播放第 15 行">▶</button>
+</li>
+<li class="card" data-i="15">
+  <div class="num">16</div>
+  <div class="body">
+    <div class="meta"><span class="book">B16</span><span class="bt">What Has These Stripes</span><span class="tag">Wh- 疑问句降调</span></div>
+    <p class="en">What kind of animal has these stripes?</p>
+    <p class="zh">哪种动物有这样的条纹？</p>
+  </div>
+  <button class="play" data-i="15" aria-label="播放第 16 行">▶</button>
+</li>
+<li class="card" data-i="16">
+  <div class="num">17</div>
+  <div class="body">
+    <div class="meta"><span class="book">C26</span><span class="bt">The Woodsy Band Jam</span><span class="tag">I’ll + 引号句</span></div>
+    <p class="en">Out came Elk. “I&#x27;ll play my horn,” said Elk.</p>
+    <p class="zh">驼鹿出来了。“我来吹我的号角。”驼鹿说。</p>
+  </div>
+  <button class="play" data-i="16" aria-label="播放第 17 行">▶</button>
+</li>
+<li class="card" data-i="17">
+  <div class="num">18</div>
+  <div class="body">
+    <div class="meta"><span class="book">A01</span><span class="bt">Pond Animals</span><span class="tag">eight bugs 连读 + 数字</span></div>
+    <p class="en">I see eight bugs.</p>
+    <p class="zh">我看见八只小虫子。</p>
+  </div>
+  <button class="play" data-i="17" aria-label="播放第 18 行">▶</button>
+</li>
+  </ol>
+  <footer>样例仅用于试听：音色 / 语速与现有单词音频一致；整行由 TTS 直接合成，个别处可能不完美。</footer>
+</main>
+<script>
+(function () {
+  const cards = Array.from(document.querySelectorAll('.card'));
+  const playAll = document.getElementById('playAll');
+  let rate = 1, audio = null, current = -1, chain = false;
+  const srcOf = (i) => String(i + 1).padStart(2, '0') + '.mp3';
+
+  function setRate(r) {
+    rate = r;
+    document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', Number(b.dataset.rate) === r));
+    if (audio) audio.playbackRate = r;
+  }
+  function clear() {
+    cards.forEach(c => c.classList.remove('playing'));
+    cards.forEach(c => { const b = c.querySelector('.play'); b.textContent = '▶'; b.setAttribute('aria-label', '播放第 ' + (Number(c.dataset.i) + 1) + ' 行'); });
+  }
+  function mark(i, playing) {
+    const c = cards[i]; const b = c.querySelector('.play');
+    c.classList.toggle('playing', playing);
+    b.textContent = playing ? '⏸' : '▶';
+    b.setAttribute('aria-label', (playing ? '暂停第 ' : '播放第 ') + (i + 1) + ' 行');
+  }
+  function stop() { if (audio) { audio.pause(); audio.currentTime = 0; } current = -1; chain = false; clear(); playAll.textContent = '▶ 全部连播'; }
+  function play(i, keepChain) {
+    if (current === i && audio && !audio.paused) { audio.pause(); mark(i, false); return; }
+    if (current === i && audio && audio.paused) { audio.play(); mark(i, true); return; }
+    if (audio) audio.pause();
+    clear();
+    current = i; chain = !!keepChain;
+    audio = new Audio(srcOf(i));
+    audio.playbackRate = rate;
+    audio.onended = function () {
+      mark(i, false);
+      if (chain && i + 1 < cards.length) { play(i + 1, true); }
+      else { current = -1; chain = false; playAll.textContent = '▶ 全部连播'; }
+    };
+    audio.play().then(() => mark(i, true)).catch(() => mark(i, false));
+  }
+  cards.forEach(c => c.querySelector('.play').addEventListener('click', () => play(Number(c.dataset.i), false)));
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setRate(Number(b.dataset.rate))));
+  playAll.addEventListener('click', () => {
+    if (audio && !audio.paused) { stop(); return; }
+    play(0, true); playAll.textContent = '■ 停止连播';
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') stop(); });
+})();
+</script>
+</body>
+</html>

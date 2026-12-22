@@ -8,7 +8,8 @@ const RazReading = {
         bound: false,
         query: '',
         pickedId: null,
-        rolling: false
+        rolling: false,
+        playingLine: -1
     },
 
     levels() {
@@ -116,6 +117,8 @@ const RazReading = {
             this.toggleZh();
         } else if (action === 'play-word') {
             this.playWord(Number(el.getAttribute('data-wi')));
+        } else if (action === 'play-line') {
+            this.playLine(Number(el.getAttribute('data-li')));
         } else if (action === 'random') {
             this.pickRandom();
         } else if (action === 'roll-start') {
@@ -505,8 +508,11 @@ const RazReading = {
         const idx = books.indexOf(b);
         const e = (s) => this.esc(s);
 
-        const lines = b.lines.map(l => `<div class="raz-line">
-            <p class="raz-line-en">${e(l.en)}</p>
+        const lines = b.lines.map((l, li) => `<div class="raz-line" data-li="${li}">
+            <div class="raz-line-head">
+                <p class="raz-line-en">${e(l.en)}</p>
+                <button class="raz-line-play" type="button" data-raz="play-line" data-li="${li}" aria-label="朗读：${e(l.en)}" title="朗读整行">🔊</button>
+            </div>
             <p class="raz-line-zh">${e(l.zh)}</p>
         </div>`).join('');
 
@@ -586,6 +592,59 @@ const RazReading = {
         this.state.pickedId = null;
     },
 
+    // 播放整行朗读（整行原文的预生成音频）；缺失或播放失败时回退到浏览器语音合成
+    playLine(index) {
+        const b = this.book();
+        if (!b) return;
+        const l = b.lines[index];
+        if (!l) return;
+        // 再点同一行 = 暂停
+        if (this.state.playingLine === index && this._lineAudioEl && !this._lineAudioEl.paused) {
+            try { this._lineAudioEl.pause(); } catch (e) { /* ignore */ }
+            this.markLinePlaying(index, false);
+            this.state.playingLine = -1;
+            return;
+        }
+        this.stopAudio();
+        this.state.playingLine = index;
+        if (l.audio) {
+            try {
+                if (!this._lineAudioEl) {
+                    this._lineAudioEl = new Audio();
+                    this._lineAudioEl.addEventListener('ended', () => {
+                        const i = this.state.playingLine;
+                        if (i >= 0) this.markLinePlaying(i, false);
+                        this.state.playingLine = -1;
+                    });
+                }
+                const el = this._lineAudioEl;
+                el.onerror = () => this.speak(l.en);
+                el.pause();
+                el.currentTime = 0;
+                el.src = l.audio;
+                el.playbackRate = 1;
+                this.markLinePlaying(index, true);
+                const p = el.play();
+                if (p && typeof p.catch === 'function') p.catch(() => this.speak(l.en));
+                return;
+            } catch (e) {
+                /* fall through to speech synthesis */
+            }
+        }
+        this.state.playingLine = -1;
+        this.speak(l.en);
+    },
+
+    markLinePlaying(index, on) {
+        const line = document.querySelector(`#razApp .raz-line[data-li="${index}"]`);
+        if (line) line.classList.toggle('is-playing', on);
+        const btn = document.querySelector(`#razApp .raz-line-play[data-li="${index}"]`);
+        if (btn) {
+            btn.textContent = on ? '⏸' : '🔊';
+            btn.setAttribute('aria-label', (on ? '暂停朗读' : '朗读') + '：' + (this.book() && this.book().lines[index] ? this.book().lines[index].en : ''));
+        }
+    },
+
     // 播放重点词汇预生成读音；缺失或播放失败时回退到浏览器语音合成
     playWord(index) {
         const b = this.book();
@@ -618,6 +677,16 @@ const RazReading = {
                 this._audioEl.pause();
                 this._audioEl.currentTime = 0;
             } catch (e) { /* ignore */ }
+        }
+        if (this._lineAudioEl) {
+            try {
+                this._lineAudioEl.pause();
+                this._lineAudioEl.currentTime = 0;
+            } catch (e) { /* ignore */ }
+        }
+        if (this.state.playingLine >= 0) {
+            this.markLinePlaying(this.state.playingLine, false);
+            this.state.playingLine = -1;
         }
         if (window.speechSynthesis) {
             try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
