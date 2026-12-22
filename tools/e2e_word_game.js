@@ -130,9 +130,9 @@ async function main() {
     await cdp.send('Page.reload', { ignoreCache: true });
     await waitFor(cdp, `document.readyState === 'complete' && typeof selectGame === 'function'`, 45000, 'app boot after reload');
 
-    // 游戏合集现在只保留背单词游戏
+    // 游戏合集：背单词游戏 + RAZ 阅读
     const cards = await cdp.eval(`[...document.querySelectorAll('.game-card-title')].map(e => e.textContent)`);
-    check(cards.length === 1 && cards[0] === '背单词游戏', 'collection only contains 背单词游戏: ' + JSON.stringify(cards));
+    check(cards.length === 2 && cards[0] === '背单词游戏' && cards[1] === 'RAZ 阅读', 'collection contains 背单词游戏 and RAZ 阅读: ' + JSON.stringify(cards));
     check(await cdp.eval(`!document.getElementById('startScreen') && !document.getElementById('threeViewStartScreen')`), 'removed games are not in the page');
 
     // 无头 Chrome 没有音频设备，屏蔽音效/朗读避免卡顿（不影响功能验证）

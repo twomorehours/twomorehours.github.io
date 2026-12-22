@@ -12,7 +12,8 @@ twomorehours.github.io/
 ├── apple-touch-icon.png                # iOS 主屏图标（180×180）
 ├── audio/
 │   ├── words/                          # 预生成的单词/短语发音（mp3，约 1670 条）
-│   └── anims/                          # 动画词典的 68 条发音（mp3）
+│   ├── anims/                          # 动画词典的 68 条发音（mp3）
+│   └── raz/                            # RAZ 重点词汇新增的 383 条发音（其余 322 个复用 words/）
 ├── css/
 │   └── styles.css                      # 全局样式文件
 ├── js/
@@ -22,6 +23,8 @@ twomorehours.github.io/
 │       ├── word-game.js                # 背单词游戏模块
 │       ├── word-relations.js           # 同义词 / 反义词总表
 │       ├── word-animations.js          # 动画词典（位置介词/常用动作）
+│       ├── raz-data.js                 # RAZ D 级 92 本绘本阅读数据
+│       ├── raz-reading.js              # RAZ 绘本阅读模块
 │       └── word-data.js                # 沪教版三至七年级单词数据
 └── README.md                           # 项目说明文档
 ```
@@ -136,6 +139,18 @@ selectGame(gameId) {
 - **辅助功能**：键鼠操作（1–4 选答案、空格逐格输入、Enter 提交）、错题回顾、正确率与用时统计、移动端适配
 - **全对礼花**：标准 10 题全部答对时，结算页标题弹跳登场并放出礼花枪 🎉——彩带从界面左下、右下和底部中央喷射，覆盖约 2/3 的游戏界面后飘落（原生 Canvas 实现，无第三方依赖；系统开启「减少动态效果」时会减少彩带数量）
 
+### 📖 RAZ 绘本阅读
+
+RAZ D 级 92 本英文绘本的分级阅读：按「选级别 → 选绘本 → 读绘本」三步，先读原文再看译文，边读边积累重点词汇和句型。
+
+- **92 本 D 级绘本**：D01《Grow, Vegetables, Grow!》→ D92《So Many Fish》，共 693 句、约 5072 词、1092 个重点词汇、593 条短语/句型
+- **一句英文一句中文**：译文默认隐藏，点「显示译文」后再看中文，方便先自己读；每本顶部显示词数、蓝思值、句数
+- **重点词汇**：带词性标注（n. / v. / adj. / adv. / prep. / conj. / pron. / phr. / interj.）和中文释义的词卡，部分附提示；每个词都有 🔊 朗读按钮（预生成神经语音，缺失时回退浏览器语音合成）
+- **重点短语·句型**：摘出书中的短语或句型，给出中文意思和简短用法讲解
+- **翻页与导航**：读完可点「上一本 / 下一本」连续阅读，或返回「D 级书单」重选；书单显示每本的词数与蓝思值
+- **移动端适配**：手机上两列书单，阅读页单栏排版
+- 内容来源：92 本绘本全文（用户提供；D03 用 OCR 补齐缺句并做了校正）
+
 ## 技术栈
 
 - HTML5
@@ -187,3 +202,19 @@ node tools/e2e_word_anim.js
 - 英语语音由 Microsoft Edge 神经语音服务生成，仅作教学用途，使用时请遵守相应服务条款。
 
 数据来源为教材 word-list PDF（`word-lists-src/`），经视觉校对后整理；复习或重新生成时可保留 `tools/` 下的 OCR 与校对脚本。
+
+### RAZ 绘本阅读数据维护
+
+RAZ D 级 92 本绘本的内容在 `word-lists-src/raz/raz-data.json`（由 `tools/build_raz_content.py` 整理，结构为 `levels[] → books[] → lines / words / phrases`），生成游戏数据并测试：
+
+```bash
+/opt/homebrew/bin/python3 tools/build_raz_content.py   # 源数据 → word-lists-src/raz/raz-data.json
+# 重点词汇发音：词表里已有的复用 audio/words，缺的生成到 audio/raz
+/tmp/edgevenv3/bin/python tools/audio/generate_raz_audio.py  # → audio/raz/*.mp3 + tools/audio/raz-manifest.json
+/opt/homebrew/bin/python3 tools/build_raz_data.py      # → js/games/raz-data.js（给每个 word 挂上 audio 路径）
+
+node tools/test_raz_logic.js        # 数据与模块逻辑测试
+node tools/e2e_raz_reading.js       # 浏览器端 E2E（需本地静态服务 + Chrome 调试端口）
+```
+
+每本书包含 `lines`（原文 + 译文）、`words`（重点词 + 词性 + 中文 + 可选 note + audio 读音路径）、`phrases`（短语/句型 + 中文 + 讲解）等字段；后续按同格式扩充其他绘本或级别即可。重点词汇共 1092 个条目、705 个不重复词：322 个复用 `audio/words` 已有发音，383 个新生成到 `audio/raz`（约 3.4MB），映射表为 `tools/audio/raz-manifest.json`。

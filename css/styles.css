@@ -2081,3 +2081,739 @@ body {
         font-size: 12px;
     }
 }
+
+/* ============================================================
+   RAZ 绘本阅读
+   ============================================================ */
+.raz-screen {
+    height: auto;
+    justify-content: flex-start;
+    align-items: stretch;
+    text-align: left;
+    padding: 8px 0 24px;
+}
+
+.raz-app {
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
+}
+
+.raz-screen p {
+    margin: 0;
+}
+
+.raz-screen h1 {
+    margin: 0;
+}
+
+/* 级别选择 */
+.raz-hero {
+    text-align: center;
+    padding: 4px 0 20px;
+}
+
+.raz-hero-icon {
+    font-size: 42px;
+    line-height: 1.1;
+}
+
+.raz-screen .raz-hero h1 {
+    font-size: 42px;
+    color: #667eea;
+    margin: 2px 0 8px;
+}
+
+.raz-screen .raz-hero-sub {
+    font-size: 16px;
+    color: #777;
+    line-height: 1.6;
+    margin: 0 auto;
+    max-width: 540px;
+}
+
+.raz-level-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.raz-level-card {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    width: 100%;
+    padding: 24px 28px;
+    border: none;
+    border-radius: 24px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: 0 12px 30px rgba(102, 126, 234, 0.32);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.raz-level-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 36px rgba(102, 126, 234, 0.4);
+}
+
+.raz-level-card:active {
+    transform: translateY(0);
+}
+
+.raz-level-letter {
+    flex: 0 0 auto;
+    width: 68px;
+    height: 68px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.18);
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.raz-level-main {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.raz-level-name {
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.raz-level-desc {
+    font-size: 14px;
+    opacity: 0.92;
+    line-height: 1.5;
+}
+
+.raz-level-meta {
+    font-size: 12.5px;
+    opacity: 0.8;
+    margin-top: 2px;
+}
+
+.raz-level-arrow {
+    margin-left: auto;
+    flex: 0 0 auto;
+    font-size: 14px;
+    font-weight: bold;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.raz-note {
+    margin-top: 16px;
+    text-align: center;
+    font-size: 12.5px;
+    color: #9a9fc0;
+}
+
+.raz-empty {
+    padding: 40px 20px;
+    text-align: center;
+    color: #8a90b8;
+    background: #fff;
+    border-radius: 18px;
+    font-size: 15px;
+}
+
+/* 顶部返回 / 书单 */
+.raz-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.raz-back-btn {
+    padding: 6px 14px;
+    font-size: 14px;
+    font-family: inherit;
+    color: #5560a8;
+    background: #fff;
+    border: 2px solid #d5d9f5;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.raz-back-btn:hover {
+    border-color: #667eea;
+    background: #f4f5ff;
+}
+
+.raz-crumb {
+    font-size: 13px;
+    color: #8a90b8;
+}
+
+.raz-list-head {
+    text-align: center;
+    margin-bottom: 16px;
+}
+
+.raz-screen .raz-list-head h1 {
+    font-size: 34px;
+    color: #667eea;
+    margin: 0 0 4px;
+}
+
+.raz-screen .raz-list-sub {
+    font-size: 14px;
+    color: #777;
+    margin: 0;
+}
+
+.raz-book-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+}
+
+.raz-book-card {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    text-align: left;
+    padding: 12px 14px 14px;
+    background: #fff;
+    border: 2px solid transparent;
+    border-radius: 18px;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(90, 100, 180, 0.08);
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.raz-book-card:hover {
+    transform: translateY(-2px);
+    border-color: #c9cef8;
+    box-shadow: 0 10px 24px rgba(90, 100, 180, 0.16);
+}
+
+.raz-book-cover {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #eef0ff 0%, #f7f4ff 100%);
+}
+
+.raz-book-emoji {
+    font-size: 32px;
+    line-height: 1.1;
+}
+
+.raz-book-num {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 0.02em;
+    color: #667eea;
+    background: rgba(255, 255, 255, 0.75);
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.raz-screen .raz-book-title {
+    font-size: 16.5px;
+    font-weight: bold;
+    color: #3d425f;
+    line-height: 1.35;
+}
+
+.raz-screen .raz-book-zh {
+    font-size: 13.5px;
+    color: #7a80a8;
+    line-height: 1.4;
+}
+
+.raz-book-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.raz-chip {
+    font-size: 11.5px;
+    color: #5b64a8;
+    background: #eef0ff;
+    border-radius: 999px;
+    padding: 2px 9px;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+/* 绘本详情 */
+.raz-book-head {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 16px 20px;
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(90, 100, 180, 0.1);
+}
+
+.raz-book-cover-big {
+    flex: 0 0 auto;
+    width: 160px;
+    margin-bottom: 0;
+    padding: 26px 18px;
+    justify-content: center;
+    flex-direction: column;
+    gap: 4px;
+    border-radius: 18px;
+}
+
+.raz-book-cover-big .raz-book-emoji {
+    font-size: 52px;
+}
+
+.raz-book-cover-big .raz-book-num {
+    margin-left: 0;
+}
+
+.raz-book-head-main {
+    min-width: 0;
+}
+
+.raz-book-kicker {
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: #8a90b8;
+    margin-bottom: 2px;
+}
+
+.raz-screen .raz-book-head .raz-book-title {
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.22;
+    color: #34396a;
+    margin: 0 0 4px;
+}
+
+.raz-screen .raz-book-head .raz-book-zh {
+    font-size: 16px;
+    color: #6c72a0;
+}
+
+.raz-section {
+    margin-top: 14px;
+    padding: 15px 20px 18px;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 8px 24px rgba(90, 100, 180, 0.08);
+}
+
+.raz-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.raz-section-head h2 {
+    margin: 0;
+    font-size: 19px;
+    color: #3d425f;
+}
+
+.raz-section-count {
+    font-size: 12.5px;
+    color: #8a90b8;
+}
+
+.raz-toggle {
+    flex: 0 0 auto;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-family: inherit;
+    color: #5560a8;
+    background: #f4f5ff;
+    border: 2px solid #d5d9f5;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.raz-toggle:hover {
+    border-color: #667eea;
+}
+
+.raz-line {
+    padding: 9px 12px;
+    border-radius: 12px;
+}
+
+.raz-line + .raz-line {
+    border-top: 1px dashed #e8eaf8;
+    border-radius: 0;
+}
+
+.raz-line:hover {
+    background: #f8f9ff;
+}
+
+.raz-screen .raz-line-en {
+    font-size: 19px;
+    font-weight: 600;
+    color: #2f355a;
+    line-height: 1.5;
+}
+
+.raz-screen .raz-line-zh {
+    font-size: 14.5px;
+    color: #7a80a8;
+    line-height: 1.55;
+    margin-top: 3px;
+}
+
+.raz-lines.hide-zh .raz-line-zh {
+    display: none;
+}
+
+.raz-lines.hide-zh .raz-line {
+    padding-top: 11px;
+    padding-bottom: 11px;
+}
+
+.raz-word-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 10px;
+}
+
+.raz-word {
+    padding: 11px 13px;
+    background: #f7f8ff;
+    border: 1px solid #e6e9fb;
+    border-radius: 14px;
+}
+
+.raz-word-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.raz-word-en {
+    font-size: 16.5px;
+    font-weight: bold;
+    color: #34396a;
+    word-break: break-word;
+}
+
+.raz-word-pos {
+    font-size: 11px;
+    color: #667eea;
+    background: #e8ebff;
+    border-radius: 6px;
+    padding: 0 5px;
+    line-height: 1.6;
+}
+
+.raz-word-play {
+    margin-left: auto;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1.5px solid #d5d9f5;
+    background: #eef0ff;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+}
+
+.raz-word-play:hover {
+    border-color: #667eea;
+    background: #e2e6ff;
+    transform: translateY(-1px);
+}
+
+.raz-word-play:active {
+    transform: scale(0.94);
+}
+
+.raz-word-zh {
+    font-size: 14px;
+    color: #4f5578;
+    margin-top: 3px;
+    line-height: 1.5;
+}
+
+.raz-word-note {
+    font-size: 12px;
+    color: #8a90b8;
+    margin-top: 5px;
+    line-height: 1.55;
+}
+
+.raz-phrase-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.raz-phrase {
+    padding: 9px 12px 10px 14px;
+    background: #f8f9ff;
+    border-left: 4px solid #9aa4f2;
+    border-radius: 10px;
+}
+
+.raz-phrase-en {
+    font-size: 16px;
+    font-weight: bold;
+    color: #34396a;
+    line-height: 1.45;
+    word-break: break-word;
+}
+
+.raz-phrase-zh {
+    font-size: 13.5px;
+    color: #5b64a8;
+    margin-top: 2px;
+}
+
+.raz-phrase-note {
+    font-size: 12.5px;
+    color: #7a80a8;
+    margin-top: 4px;
+    line-height: 1.55;
+}
+
+.raz-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.raz-pager-btn {
+    padding: 10px 18px;
+    font-size: 14px;
+    font-family: inherit;
+    font-weight: 600;
+    color: #fff;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+}
+
+.raz-pager-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+    box-shadow: none;
+}
+
+.raz-pager-count {
+    font-size: 13px;
+    color: #8a90b8;
+}
+
+@media (max-width: 768px) {
+    .raz-screen .raz-hero h1 {
+        font-size: 30px;
+    }
+
+    .raz-hero-icon {
+        font-size: 34px;
+    }
+
+    .raz-level-card {
+        padding: 16px 16px;
+        gap: 12px;
+        border-radius: 20px;
+    }
+
+    .raz-level-letter {
+        width: 50px;
+        height: 50px;
+        font-size: 27px;
+        border-radius: 14px;
+    }
+
+    .raz-level-name {
+        font-size: 18px;
+    }
+
+    .raz-level-desc {
+        font-size: 12.5px;
+    }
+
+    .raz-level-arrow {
+        display: none;
+    }
+
+    .raz-screen .raz-list-head h1 {
+        font-size: 26px;
+    }
+
+    .raz-book-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .raz-book-card {
+        padding: 9px 10px 11px;
+        border-radius: 14px;
+    }
+
+    .raz-book-cover {
+        padding: 8px 9px;
+        border-radius: 10px;
+        gap: 4px;
+    }
+
+    .raz-book-emoji {
+        font-size: 25px;
+    }
+
+    .raz-book-num {
+        font-size: 10.5px;
+        padding: 1px 6px;
+    }
+
+    .raz-screen .raz-book-title {
+        font-size: 13px;
+    }
+
+    .raz-screen .raz-book-zh {
+        font-size: 11.5px;
+    }
+
+    .raz-book-meta {
+        gap: 4px;
+        margin-top: 6px;
+    }
+
+    .raz-chip {
+        font-size: 10.5px;
+        padding: 1px 7px;
+    }
+
+    .raz-book-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 14px 14px;
+    }
+
+    .raz-book-cover-big {
+        width: auto;
+        padding: 8px 12px;
+        flex-direction: row;
+        gap: 8px;
+    }
+
+    .raz-book-cover-big .raz-book-emoji {
+        font-size: 32px;
+    }
+
+    .raz-book-cover-big .raz-book-num {
+        margin-left: 0;
+    }
+
+    .raz-screen .raz-book-head .raz-book-title {
+        font-size: 23px;
+    }
+
+    .raz-screen .raz-book-head .raz-book-zh {
+        font-size: 14px;
+    }
+
+    .raz-section {
+        padding: 12px 13px 14px;
+        border-radius: 16px;
+    }
+
+    .raz-section-head h2 {
+        font-size: 16.5px;
+    }
+
+    .raz-screen .raz-line-en {
+        font-size: 16.5px;
+    }
+
+    .raz-screen .raz-line-zh {
+        font-size: 13px;
+    }
+
+    .raz-line {
+        padding: 8px 7px;
+    }
+
+    .raz-word-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .raz-word {
+        padding: 9px 10px;
+    }
+
+    .raz-word-head {
+        gap: 4px;
+    }
+
+    .raz-word-en {
+        font-size: 14.5px;
+    }
+
+    .raz-word-play {
+        width: 24px;
+        height: 24px;
+        font-size: 11px;
+    }
+
+    .raz-word-zh {
+        font-size: 12.5px;
+    }
+
+    .raz-word-note {
+        font-size: 11px;
+    }
+
+    .raz-phrase-en {
+        font-size: 14.5px;
+    }
+
+    .raz-phrase-zh {
+        font-size: 12.5px;
+    }
+
+    .raz-phrase-note {
+        font-size: 11.5px;
+    }
+
+    .raz-pager-btn {
+        padding: 9px 14px;
+        font-size: 13px;
+    }
+}

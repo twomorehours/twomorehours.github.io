@@ -9,6 +9,13 @@ const GamesCollection = {
             description: '基于沪教版（三年级起点）教材词汇：三至七年级选中文、单词补全、默写，还有动画词典',
             // 定位说明：用来检验学会没有，不是学新词的工具
             note: '检验单词学会没有的闯关测验，不是学新词的工具——先跟着课本学会，再来这里过关'
+        },
+        {
+            id: 'raz-reading',
+            title: 'RAZ 阅读',
+            icon: '📖',
+            description: 'RAZ D 级 20 本英文绘本：原文、译文、重点词汇和句型解析',
+            note: '读绘本学阅读：一句英文一句中文，边读边积累词汇和表达'
         }
         // 未来可以在这里添加更多游戏
         // {
@@ -59,6 +66,8 @@ const GamesCollection = {
 
         if (gameId === 'word-game') {
             WordGame.showStartScreen();
+        } else if (gameId === 'raz-reading') {
+            RazReading.show();
         }
         // 未来可以在这里添加其他游戏的处理
     },
@@ -71,11 +80,12 @@ const GamesCollection = {
         }
         if (typeof WordAnimations !== 'undefined') WordAnimations.stop();
         if (typeof WordRelations !== 'undefined') WordRelations.stop();
+        if (typeof RazReading !== 'undefined') RazReading.stop();
 
         this.currentGameId = null;
 
         // 隐藏背单词游戏的各个界面
-        ['wordGameStartScreen', 'wordListViewScreen', 'wordRelationsScreen', 'wordAnimScreen', 'wordGameScreen', 'wordGameResultScreen'].forEach(id => {
+        ['wordGameStartScreen', 'wordListViewScreen', 'wordRelationsScreen', 'wordAnimScreen', 'wordGameScreen', 'wordGameResultScreen', 'razScreen'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.style.display = 'none';
         });

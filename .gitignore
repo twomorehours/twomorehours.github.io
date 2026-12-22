@@ -9,3 +9,6 @@ word-lists-src/
 
 # 浏览器测试截图（测试证据，不入库）
 tools/screenshots/
+
+# Python 编译缓存
+__pycache__/
