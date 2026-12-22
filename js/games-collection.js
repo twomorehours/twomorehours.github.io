@@ -14,8 +14,8 @@ const GamesCollection = {
             id: 'raz-reading',
             title: 'RAZ 阅读',
             icon: '📖',
-            description: 'RAZ D 级 20 本英文绘本：原文、译文、重点词汇和句型解析',
-            note: '读绘本学阅读：一句英文一句中文，边读边积累词汇和表达'
+            description: 'RAZ aa / D 级 195 本英文绘本：原文、译文和重点词汇',
+            note: '读绘本学阅读：先读原句，再对照译文，边读边积累词汇和表达'
         }
         // 未来可以在这里添加更多游戏
         // {

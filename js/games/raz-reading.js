@@ -1,4 +1,4 @@
-// RAZ 绘本阅读：选级别 → 选绘本 → 原文 + 译文 + 重点词汇 + 短语/句型解析
+// RAZ 绘本阅读：选级别 → 选绘本 → 原文 + 译文 + 重点词汇（D 级另有短语/句型解析）
 // 数据来自 js/games/raz-data.js 里的 RAZ_LEVELS
 const RazReading = {
     state: {
@@ -158,10 +158,10 @@ const RazReading = {
         return `<div class="raz-hero">
             <div class="raz-hero-icon">📖</div>
             <h1>RAZ 绘本阅读</h1>
-            <p class="raz-hero-sub">选一本绘本：读原文、看译文，顺便学会重点词汇和句型。</p>
+            <p class="raz-hero-sub">选一本绘本：读原文、看译文，积累重点词汇。</p>
         </div>
         <div class="raz-level-list">${cards}</div>
-        <div class="raz-note">目前收录 D 级 ${total} 本绘本，后续可以按同样的格式继续扩充。</div>`;
+        <div class="raz-note">目前收录 ${levels.map(lv => this.esc(lv.name)).join('、')}，共 ${total} 本绘本，后续可以按同样的格式继续扩充。</div>`;
     },
 
     renderBooks() {
@@ -213,11 +213,18 @@ const RazReading = {
             ${w.note ? `<div class="raz-word-note">${e(w.note)}</div>` : ''}
         </div>`).join('');
 
-        const phrases = b.phrases.map(p => `<div class="raz-phrase">
+        const phrases = (b.phrases || []).map(p => `<div class="raz-phrase">
             <div class="raz-phrase-en">${e(p.en)}</div>
             <div class="raz-phrase-zh">${e(p.zh)}</div>
             ${p.note ? `<div class="raz-phrase-note">${e(p.note)}</div>` : ''}
         </div>`).join('');
+        const phraseSection = b.phrases && b.phrases.length ? `<section class="raz-section">
+            <div class="raz-section-head">
+                <h2>💬 重点短语 · 句型</h2>
+                <span class="raz-section-count">${b.phrases.length} 条</span>
+            </div>
+            <div class="raz-phrase-list">${phrases}</div>
+        </section>` : '';
 
         return `<div class="raz-topbar">
             <button class="raz-back-btn" type="button" data-raz="books">← ${e(lv.name)}书单</button>
@@ -253,13 +260,7 @@ const RazReading = {
             </div>
             <div class="raz-word-grid">${words}</div>
         </section>
-        <section class="raz-section">
-            <div class="raz-section-head">
-                <h2>💬 重点短语 · 句型</h2>
-                <span class="raz-section-count">${b.phrases.length} 条</span>
-            </div>
-            <div class="raz-phrase-list">${phrases}</div>
-        </section>
+        ${phraseSection}
         <div class="raz-pager">
             <button class="raz-pager-btn" type="button" data-raz="prev" ${idx === 0 ? 'disabled' : ''}>← 上一本</button>
             <span class="raz-pager-count">${e(b.id)} / ${books.length}</span>

@@ -13,7 +13,7 @@ twomorehours.github.io/
 ├── audio/
 │   ├── words/                          # 预生成的单词/短语发音（mp3，约 1670 条）
 │   ├── anims/                          # 动画词典的 68 条发音（mp3）
-│   └── raz/                            # RAZ 重点词汇新增的 383 条发音（其余 322 个复用 words/）
+│   └── raz/                            # RAZ 重点词汇新增的 532 条发音（其余 411 个复用 words/）
 ├── css/
 │   └── styles.css                      # 全局样式文件
 ├── js/
@@ -23,7 +23,7 @@ twomorehours.github.io/
 │       ├── word-game.js                # 背单词游戏模块
 │       ├── word-relations.js           # 同义词 / 反义词总表
 │       ├── word-animations.js          # 动画词典（位置介词/常用动作）
-│       ├── raz-data.js                 # RAZ D 级 92 本绘本阅读数据
+│       ├── raz-data.js                 # RAZ aa / D 级 195 本绘本阅读数据
 │       ├── raz-reading.js              # RAZ 绘本阅读模块
 │       └── word-data.js                # 沪教版三至七年级单词数据
 └── README.md                           # 项目说明文档
@@ -141,15 +141,15 @@ selectGame(gameId) {
 
 ### 📖 RAZ 绘本阅读
 
-RAZ D 级 92 本英文绘本的分级阅读：按「选级别 → 选绘本 → 读绘本」三步，先读原文再看译文，边读边积累重点词汇和句型。
+RAZ aa / D 级 195 本英文绘本的分级阅读：按「选级别 → 选绘本 → 读绘本」三步，先读原文再看译文，边读边积累重点词汇（D 级还能学短语和句型）。
 
-- **92 本 D 级绘本**：D01《Grow, Vegetables, Grow!》→ D92《So Many Fish》，共 693 句、约 5072 词、1092 个重点词汇、593 条短语/句型
+- **两级 195 本绘本**：aa 级 103 本（aa01《Farm Animals》→ aa103《Jobs》，615 句、690 个重点词汇）；D 级 92 本（D01《Grow, Vegetables, Grow!》→ D92《So Many Fish》，693 句、1092 个重点词汇、320 条重点短语/句型，每本精选 2–4 条）。合计 1308 句、约 6269 词、1782 个重点词汇、320 条重点短语/句型（仅 D 级；aa 级不设短语）
 - **一句英文一句中文**：译文默认隐藏，点「显示译文」后再看中文，方便先自己读；每本顶部显示词数、蓝思值、句数
-- **重点词汇**：带词性标注（n. / v. / adj. / adv. / prep. / conj. / pron. / phr. / interj.）和中文释义的词卡，部分附提示；每个词都有 🔊 朗读按钮（预生成神经语音，缺失时回退浏览器语音合成）
-- **重点短语·句型**：摘出书中的短语或句型，给出中文意思和简短用法讲解
-- **翻页与导航**：读完可点「上一本 / 下一本」连续阅读，或返回「D 级书单」重选；书单显示每本的词数与蓝思值
+- **重点词汇**：带词性标注（n. / v. / adj. / adv. / prep. / conj. / pron. / phr. / interj. / num. / det.）和中文释义的词卡，部分附提示；每个词都有 🔊 朗读按钮（预生成神经语音，缺失时回退浏览器语音合成）
+- **重点短语·句型（仅 D 级）**：从书中挑出的重点短语或句型（每本 2–4 条，避免逐句照搬），给出中文意思和简短用法讲解（aa 级是单词/短语式短句，不设「重点短语 · 句型」版块）
+- **翻页与导航**：读完可点「上一本 / 下一本」连续阅读，或返回当前级别的书单重选；书单显示每本的词数与蓝思值
 - **移动端适配**：手机上两列书单，阅读页单栏排版
-- 内容来源：92 本绘本全文（用户提供；D03 用 OCR 补齐缺句并做了校正）
+- 内容来源：aa 级 103 本、D 级 92 本绘本全文（用户提供；D03 用 OCR 补齐缺句并做了校正）
 
 ## 技术栈
 
@@ -205,7 +205,7 @@ node tools/e2e_word_anim.js
 
 ### RAZ 绘本阅读数据维护
 
-RAZ D 级 92 本绘本的内容在 `word-lists-src/raz/raz-data.json`（由 `tools/build_raz_content.py` 整理，结构为 `levels[] → books[] → lines / words / phrases`），生成游戏数据并测试：
+RAZ aa 级 103 本 + D 级 92 本绘本的内容在 `word-lists-src/raz/raz-data.json`（由 `tools/build_raz_content.py` 整理，结构为 `levels[] → books[] → lines / words / phrases`，其中 `phrases` 仅 D 级有内容、aa 级为 `[]`；D 级原文在脚本的 `BOOKS` 里，aa 级原文在 `tools/raz_aa_content.py` 的 `AA_BOOKS` 里），生成游戏数据并测试：
 
 ```bash
 /opt/homebrew/bin/python3 tools/build_raz_content.py   # 源数据 → word-lists-src/raz/raz-data.json
@@ -217,4 +217,4 @@ node tools/test_raz_logic.js        # 数据与模块逻辑测试
 node tools/e2e_raz_reading.js       # 浏览器端 E2E（需本地静态服务 + Chrome 调试端口）
 ```
 
-每本书包含 `lines`（原文 + 译文）、`words`（重点词 + 词性 + 中文 + 可选 note + audio 读音路径）、`phrases`（短语/句型 + 中文 + 讲解）等字段；后续按同格式扩充其他绘本或级别即可。重点词汇共 1092 个条目、705 个不重复词：322 个复用 `audio/words` 已有发音，383 个新生成到 `audio/raz`（约 3.4MB），映射表为 `tools/audio/raz-manifest.json`。
+每本书包含 `lines`（原文 + 译文）、`words`（重点词 + 词性 + 中文 + 可选 note + audio 读音路径）、`phrases`（精选的重点短语/句型 + 中文 + 讲解；D 级每本 2–4 条、共 320 条，aa 级为 `[]`）等字段；后续按同格式扩充其他绘本或级别即可。重点词汇共 1782 个条目、943 个不重复词：411 个复用 `audio/words` 已有发音，532 个新生成到 `audio/raz`（约 6.2MB），映射表为 `tools/audio/raz-manifest.json`。

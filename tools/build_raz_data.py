@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build js/games/raz-data.js from word-lists-src/raz/raz-data.json.
 
-RAZ D 级 92 本绘本的阅读内容（原文、译文、重点词汇、重点短语/句型解析）。
+RAZ 绘本阅读数据：aa 级 103 本（原文、译文、重点词汇）+ D 级 92 本（重点短语/句型解析）。
 源文件由 tools/build_raz_content.py 生成后保存到 word-lists-src/raz/raz-data.json
 （word-lists-src 不入库，与单词表原稿的处理方式一致）。
 
@@ -18,29 +18,38 @@ OUT = ROOT / 'js' / 'games' / 'raz-data.js'
 WORD_MANIFEST = ROOT / 'tools' / 'audio' / 'manifest.json'
 RAZ_MANIFEST = ROOT / 'tools' / 'audio' / 'raz-manifest.json'
 
+# 级别的展示顺序与各自的书目数
+LEVEL_SPECS = [('aa', 103), ('D', 92)]
+
 
 def validate(data):
     levels = data.get('levels')
-    assert isinstance(levels, list) and len(levels) == 1, 'expected one level'
-    level = levels[0]
-    assert level['id'] == 'D', 'expected level D'
-    books = level['books']
-    assert len(books) == 92, f'expected 92 books, got {len(books)}'
-    seen = set()
-    for i, b in enumerate(books, 1):
-        assert b['id'] == f'D{i:02d}', f'bad id {b.get("id")}'
-        assert b['id'] not in seen
-        seen.add(b['id'])
-        assert b['no'] == i
-        assert b['title'] and b['titleZh'] and b['emoji']
-        assert b['lines'] and all(l.get('en') and l.get('zh') for l in b['lines'])
-        assert b['words'] and all(w.get('en') and w.get('zh') for w in b['words'])
-        assert b['phrases'] and all(p.get('en') and p.get('zh') for p in b['phrases'])
-        for w in b['words']:
-            assert w.get('pos'), f'{b["id"]} word missing pos: {w.get("en")}'
-        for p in b['phrases']:
-            assert p.get('note'), f'{b["id"]} phrase missing note: {p.get("en")}'
-    return level
+    assert isinstance(levels, list) and len(levels) == len(LEVEL_SPECS), 'expected two levels'
+    for level, (lv_id, count) in zip(levels, LEVEL_SPECS):
+        assert level['id'] == lv_id, f'expected level {lv_id}'
+        assert level.get('name') and level.get('intro')
+        books = level['books']
+        assert len(books) == count, f'expected {count} books, got {len(books)}'
+        seen = set()
+        for i, b in enumerate(books, 1):
+            assert b['id'] == f'{lv_id}{i:02d}', f'bad id {b.get("id")}'
+            assert b['id'] not in seen
+            seen.add(b['id'])
+            assert b['level'] == lv_id, f'{b["id"]} level'
+            assert b['no'] == i
+            assert b['title'] and b['titleZh'] and b['emoji']
+            assert b['lines'] and all(l.get('en') and l.get('zh') for l in b['lines'])
+            assert b['words'] and all(w.get('en') and w.get('zh') for w in b['words'])
+            assert isinstance(b.get('phrases'), list), f'{b["id"]} phrases must be a list'
+            if lv_id == 'D':
+                assert b['phrases'] and all(p.get('en') and p.get('zh') for p in b['phrases'])
+            else:
+                assert b['phrases'] == [], f'{b["id"]} aa level should have no phrases'
+            for w in b['words']:
+                assert w.get('pos'), f'{b["id"]} word missing pos: {w.get("en")}'
+            for p in b['phrases']:
+                assert p.get('note'), f'{b["id"]} phrase missing note: {p.get("en")}'
+    return levels
 
 
 def attach_audio(level):
@@ -62,27 +71,27 @@ def attach_audio(level):
 
 def main():
     data = json.loads(SRC.read_text(encoding='utf-8'))
-    level = validate(data)
-    attach_audio(level)
+    levels = validate(data)
+    for level in levels:
+        attach_audio(level)
     payload = json.dumps(data['levels'], ensure_ascii=False, separators=(',', ':'))
     js = (
-        '// RAZ D 级 92 本绘本阅读数据（原文 / 译文 / 重点词汇 / 重点短语与句型解析）\n'
-        '// 原文为用户提供的 RAZ D 级 92 本文字版；译文与词汇、短语解析为本站整理。\n'
+        '// RAZ 绘本阅读数据：aa 级 103 本（原文 / 译文 / 重点词汇）+ D 级 92 本（另附重点短语与句型解析）\n'
+        '// 原文为用户提供的 RAZ aa / D 级文字版；译文与词汇、短语解析为本站整理。\n'
         '// 数据结构：RAZ_LEVELS[] -> {id,name,intro,books[]}；\n'
         '// book -> {id,level,no,emoji,title,titleZh,wordCount,lexile,lines[],words[],phrases[]}；\n'
-        '// lines[] -> {en,zh}；words[] -> {en,pos,zh,note?,audio}；phrases[] -> {en,zh,note}。\n'
+        '// lines[] -> {en,zh}；words[] -> {en,pos,zh,note?,audio}；phrases[] -> {en,zh,note}（仅 D 级有内容，aa 级为 []）。\n'
         f'const RAZ_LEVELS = {payload};\n'
     )
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(js, encoding='utf-8')
     print('wrote', OUT, f'({OUT.stat().st_size / 1024:.1f} KB)')
-    books = level['books']
-    print('books:', len(books),
-          '| lines:', sum(len(b['lines']) for b in books),
-          '| words:', sum(len(b['words']) for b in books),
-          '| phrases:', sum(len(b['phrases']) for b in books))
-    for b in books:
-        print(f"  {b['id']} {b['title']} — {len(b['lines'])} lines, {len(b['words'])} words, {len(b['phrases'])} phrases")
+    for level in levels:
+        books = level['books']
+        extra = ' | phrases: ' + str(sum(len(b['phrases']) for b in books)) if level['id'] == 'D' else ''
+        print(f"{level['id']} books:", len(books),
+              '| lines:', sum(len(b['lines']) for b in books),
+              '| words:', sum(len(b['words']) for b in books), extra)
 
 
 if __name__ == '__main__':

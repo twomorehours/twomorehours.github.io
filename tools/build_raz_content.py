@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""生成 word-lists-src/raz/raz-data.json（RAZ D 级 92 本阅读内容）。
+"""生成 word-lists-src/raz/raz-data.json（RAZ aa 级 103 本 + D 级 92 本阅读内容）。
 源数据脚本；运行后由 tools/build_raz_data.py 生成 js/games/raz-data.js。
+
+D 级内容在本文件的 BOOKS 里；aa 级内容在 tools/raz_aa_content.py 的 AA_BOOKS 里。
+aa 级为单词/短语式短句，不设「重点短语 · 句型」；D 级保留 phrases。
 """
 import json
 import os
+
+from raz_aa_content import AA_BOOKS
 
 BOOKS = [
     dict(
@@ -67,7 +72,6 @@ BOOKS = [
             ("do a big job", "做一件重要的工作", "job 是“工作；任务”，a big job 指“了不起的工作”。"),
             ("Without bees, we would not have ...", "没有蜜蜂，我们就不会有……", "without 表示“如果没有”；would not have 表示假设“就不会有”。"),
             ("help bring us ...", "帮我们带来……", "help do sth. 帮助做某事；bring sb. sth. 给某人带来某物。"),
-            ("some of our favorite foods", "我们最喜欢的一些食物", "some of + 名词，表示“一些……”；food 泛指食物时不可数，指不同种类的食物时可以用 foods。"),
         ],
     ),
     dict(
@@ -101,8 +105,6 @@ BOOKS = [
             ("look carefully to spot them", "仔细地看，好找到它们", "carefully 是副词，修饰动词 look；to spot them 表示目的“为了找到它们”。"),
             ("watch for whales", "留心寻找鲸鱼", "watch for 表示“留心寻找；等待”。"),
             ("No luck.", "运气不好。/ 没找到。", "口语中常用 No luck. 表示“什么也没找到”。"),
-            ("out at sea / by the docks / in the waves", "在大海上 / 在码头边 / 在海浪中", "用不同的介词短语说明寻找的地点。"),
-            ("follow the fish", "跟着鱼游", "follow 是“跟随”；watch ... follow 表示“看着……跟在后面游”。"),
         ],
     ),
     dict(
@@ -137,8 +139,6 @@ BOOKS = [
             ("lives in a tank", "住在鱼缸里", "live in “住在……里面”；主语是第三人称单数时 live 用 lives。"),
             ("hop away", "蹦走", "hop 指小动物“蹦、跳”；away 表示“离开”。"),
             ("try to eat", "试着吃", "try to do sth. 试着做某事。"),
-            ("catch the fly", "捉住苍蝇", "catch 意为“抓住；捉住”，过去式是 caught。"),
-            ('"Now that is a very good lunch!"', "“那才是非常棒的一顿午餐！”", "that 指的是刚刚捉到的苍蝇；very good 表示“非常好”。"),
         ],
     ),
     dict(
@@ -176,11 +176,9 @@ BOOKS = [
             ("ocean", "n.", "海洋", ""),
         ],
         phrases=[
-            ("many different places", "许多不同的地方", "different 是“不同的”，用来修饰后面的名词。"),
             ("above the ground / in the ground", "在地面上 / 在地里", "above 表示“在……上方”；in 表示“在……里面”。"),
             ("live in the trees / live in a pond", "住在树上 / 住在池塘里", "live in 后面接地点；主语是单数第三人称时用 lives。"),
             ("This ... lives in ... The ... lives in ..., too.", "这只……住在……。……也住在……。", "This 后接单数名词；too 放在句末，表示“也”。"),
-            ("People are animals, too.", "人也是动物。", "people 是复数名词，谓语动词用 are。"),
         ],
     ),
     dict(
@@ -206,9 +204,7 @@ BOOKS = [
         ],
         phrases=[
             ("areas of wet and dry land", "有湿有干的陆地区域", "of 表示“……的”，用来解释说明是什么样的区域。"),
-            ("fresh water / salt water", "淡水 / 咸水", "fresh 表示“淡的；新鲜的”；salt 表示“盐”。"),
             ("help keep the soil healthy", "有助于保持土壤健康", "help 后面接动词原形；keep + 事物 + 形容词，表示“让……保持……”。"),
-            ("Swamps are important.", "沼泽很重要。", "important 是形容词，放在 be 动词后面。"),
         ],
     ),
     dict(
@@ -240,7 +236,6 @@ BOOKS = [
         ],
         phrases=[
             ("come up", "（太阳）升起", "come up 表示“上升；升起”，反义是 go down“落下”。"),
-            ("return to the cave", "返回山洞", "return to + 地点，表示“回到某地”。"),
             ("hang upside down", "倒挂着", "upside down 表示“上下颠倒”。"),
             ("wake up", "醒来", "wake up 表示“醒来”，反义是 go to sleep“入睡”。"),
             ("hunt for bugs", "捕捉虫子", "hunt for 表示“寻找；猎取”。"),
@@ -275,11 +270,8 @@ BOOKS = [
         ],
         phrases=[
             ("in the fall / in the spring", "在秋天 / 在春天", "季节前面用介词 in。"),
-            ("fly south / fly north", "向南飞 / 向北飞", "方位词前面不用加 to：fly south 就是“向南飞”。"),
             ("fly away from me", "从我身边飞走", "away from 表示“远离……”。"),
-            ("fly back to me", "飞回我身边", "back 表示“回来”；back to + 地点。"),
             ("lay their eggs", "产卵", "lay eggs “产卵”；their 是“它们的”。"),
-            ("the right plants", "合适的植物", "right 在这里表示“合适的”。"),
             ("watch the seeds sprout", "看着种子发芽", "watch + 事物 + 动词原形，表示“看着……做某事”。"),
         ],
     ),
@@ -312,12 +304,8 @@ BOOKS = [
             ("place", "n.", "地方", ""),
         ],
         phrases=[
-            ("in many places", "在许多地方", "place 是“地方”。"),
             ("Some plants ... Some plants ...", "有些植物……有些植物……", "用 Some... Some... 来列举不同的情况。"),
-            ("in soil / in pots / in sand / in water", "在土壤里 / 在花盆里 / 在沙子里 / 在水里", "用不同的介词短语说明植物生长的地方。"),
-            ("on rocks / on other plants", "在岩石上 / 在其他植物上", "on 表示“在……表面上”。"),
             ("need ... to grow", "需要……才能生长", "need sth. to do sth. 需要某物来做某事。"),
-            ("water, air, and sunlight", "水、空气和阳光", "列举三个事物时，最后一项前面用 and。"),
         ],
     ),
     dict(
@@ -350,10 +338,7 @@ BOOKS = [
             ("close to the ground", "靠近地面", "close to 表示“离……很近”。"),
             ("look like", "看起来像", "look like 后面接名词。"),
             ("form out of", "由……形成", "out of 表示“由……（材料）制成”。"),
-            ("near the ground / near water / near mountains", "靠近地面 / 靠近水边 / 靠近山", "near 表示“在……附近”。"),
-            ("where air is still", "空气不流动的地方", "where 引导地点从句；still 表示“静止的”。"),
             ("make it hard to see", "让人很难看清", "make it + 形容词 + to do sth. 让做某事变得……"),
-            ("be careful in fog", "在雾中要小心", "be careful 表示“小心”。"),
         ],
     ),
     dict(
@@ -386,9 +371,6 @@ BOOKS = [
             ("rain", "v.", "下雨", ""),
         ],
         phrases=[
-            ("fill the blue sky", "布满蓝天", "fill 表示“填满；布满”。"),
-            ("Look at ...", "看……", "look at 表示“看（某物）”。"),
-            ("Do you see ...?", "你看到……了吗？", "用 do 开头的一般疑问句。"),
             ("A whale is what I see.", "我看到的是一头鲸鱼。", "把 A whale 放在句首，用来强调看到的东西。"),
             ("It's starting to rain.", "开始下雨了。", "start to do sth. 表示“开始做某事”。"),
             ("Let's go inside.", "我们进屋吧。", "Let's + 动词原形，表示提议。"),
@@ -424,9 +406,6 @@ BOOKS = [
         ],
         phrases=[
             ("a time to do sth.", "做某事的时候", "动词不定式 to do 放在名词后面作定语。"),
-            ("get busy outside", "到外面忙碌起来", "get + 形容词，表示“变得……”。"),
-            ("dig in the dirt", "在泥土里挖", "in the dirt 表示“在泥土里”。"),
-            ("plant some bulbs", "种一些球茎", "bulb 指郁金香等植物埋在土里的球状根茎。"),
             ("Winter will come with snow and cold.", "冬天会伴着雪和寒冷到来。", "with 表示“带着；伴随”。"),
             ("Then comes spring.", "然后，春天来了。", "倒装句：把 comes 放在 spring 前面，读起来更有节奏感。"),
         ],
@@ -458,10 +437,8 @@ BOOKS = [
             ("surprise", "n.", "惊喜", ""),
         ],
         phrases=[
-            ("under that rock", "在那块石头下面", "under 表示“在……下面”。"),
             ("What will you find?", "你会找到什么？", "will 表示“将会”。"),
             ("You may find ...", "你可能会找到……", "may 表示“可能”。"),
-            ("many small surprises", "许多小小的惊喜", "surprise 作可数名词时表示“令人惊喜的事物”。"),
         ],
     ),
     dict(
@@ -493,8 +470,6 @@ BOOKS = [
             ("was bored", "觉得无聊", "bored 是形容词，表示“感到无聊的”。"),
             ("jump at", "扑向；跃向", "at 表示“朝；向”。"),
             ("No, Lily, don't!", "不，莉莉，别！", "Don't! = Do not!，表示阻止。"),
-            ("the red flowers / the green bug", "红色的花 / 绿色的虫子", "形容词放在名词前面。"),
-            ("Good, Lily, good!", "好，莉莉，好！", "和前面的 No, Lily, don't! 形成对比。"),
         ],
     ),
     dict(
@@ -522,7 +497,6 @@ BOOKS = [
             ("get out of her cage", "从笼子里出来", "get out of 表示“从……出来”。"),
             ("flew out the door", "从门口飞出去", "fly 的过去式是 flew；out 表示“出去”。"),
             ("fly over", "飞过……上方", "over 表示“从上方越过”。"),
-            ("some fish / some children", "一些鱼 / 一些孩子", "fish 单复数同形；child 的复数是 children。"),
             ("flew back home", "飞回了家", "back home 表示“回家”。"),
         ],
     ),
@@ -554,11 +528,8 @@ BOOKS = [
         ],
         phrases=[
             ("woke up from her nap", "从午睡中醒来", "wake up 表示“醒来”；from 表示“从……”。"),
-            ("jump down from the bed", "从床上跳下来", "from 表示“从……”。"),
             ("walk through the door", "穿过那扇门", "through 表示“从内部穿过”。"),
             ("walk across the room", "走过那个房间", "across 表示“从一边到另一边”。"),
-            ("walk around the chair", "绕着那把椅子走", "around 表示“围绕；绕过”。"),
-            ("stroll under the table", "从桌子下面漫步走过", "stroll 表示“漫步；溜达”；under 表示“在……下面”。"),
             ("curl up on Jack's lap", "蜷缩在杰克的腿上", "curl up 表示“蜷成一团”。"),
         ],
     ),
@@ -594,8 +565,6 @@ BOOKS = [
             ("many kinds of wings", "许多种翅膀", "kind 表示“种类”。"),
             ("use their wings to fly", "用翅膀飞行", "use sth. to do sth. 用某物做某事。"),
             ("spotted wings / striped wings", "有斑点的翅膀 / 有条纹的翅膀", "spot / stripe 加 -ed 变成形容词。"),
-            ("clear wings", "透明的翅膀", "clear 在这里表示“透明的”。"),
-            ("wing covers", "翅盖", "有些昆虫的翅膀外面有一层硬壳保护，叫 wing cover。"),
         ],
     ),
     dict(
@@ -627,11 +596,7 @@ BOOKS = [
         ],
         phrases=[
             ("many kinds of animal horns", "许多种动物角", "many kinds of ... 表示“许多种……”。"),
-            ("has big horns", "有大的角", "has 是 have 的第三人称单数形式。"),
-            ("long horns / short horns", "长的角 / 短的角", "long 和 short 是一对反义词。"),
-            ("straight horns / curved horns", "直的角 / 弯的角", "straight 表示“直的”，curved 表示“弯曲的”。"),
             ("use their horns for scratching", "用角来抓挠", "use sth. for doing sth. 用……来做……"),
-            ("use their horns for fighting", "用角来搏斗", "for 后面接动词的 -ing 形式。"),
         ],
     ),
     dict(
@@ -662,11 +627,9 @@ BOOKS = [
             ("bear", "n.", "熊", ""),
         ],
         phrases=[
-            ("go to the woods", "去树林", "woods 表示“树林”，常以复数形式出现。"),
             ("climb up a tree", "爬上一棵树", "climb up 表示“向上爬”。"),
             ("fly around", "飞来飞去", "around 表示“四处；到处”。"),
             ("go into a log", "钻进木头里", "into 表示“进入……里面”。"),
-            ("crawl on the ground", "在地上爬", "on 表示“在……上面”。"),
             ("run from the bear", "从熊身边跑开", "run from 表示“从……跑开；逃离”。"),
         ],
     ),
@@ -698,10 +661,8 @@ BOOKS = [
             ("busy", "adj.", "忙碌的；热闹的", ""),
         ],
         phrases=[
-            ("go to the pond", "去池塘", "go to + 地点，表示“去某地”。"),
             ("all around the water", "水的四周", "all around 表示“四周；到处”。"),
             ("when I go to the pond", "当我去池塘的时候", "when 引导时间状语从句。"),
-            ("lily pads", "睡莲叶", "lily pad 指浮在水面上的睡莲叶子。"),
             ("a busy place", "一个热闹的地方", "busy 除了“忙碌的”，还可以形容地方“热闹的”。"),
         ],
     ),
@@ -736,9 +697,6 @@ BOOKS = [
             ("be like all the other tadpoles", "和所有其他小蝌蚪一样", "be like 表示“像……一样”。"),
             ("grow back legs", "长出后腿", "grow 在这里表示“长出”。"),
             ("smaller and smaller", "越来越小", "比较级 + and + 比较级，表示“越来越……”。"),
-            ("grow faster", "长得更快", "faster 是 fast 的比较级，修饰动词 grow。"),
-            ("We are excited.", "我们很兴奋。", "excited 用来形容人“感到兴奋”。"),
-            ("We will be frogs like you soon.", "我们很快也会像你一样变成青蛙。", "will 表示“将会”；like you 表示“像你一样”。"),
         ],
     ),
     dict(
@@ -773,12 +731,9 @@ BOOKS = [
         ],
         phrases=[
             ("grow in bogs", "长在沼泽里", "bog 是“沼泽；泥塘”。"),
-            ("grow on vines", "长在藤蔓上", "on 表示“在……上面”。"),
             ("grow pink flowers", "开粉红色的花", "grow 在这里表示“长出；开出”。"),
-            ("grow slowly", "生长缓慢", "slowly 是副词，修饰动词 grow。"),
             ("taste tart", "尝起来酸酸的", "taste 是感官动词，后面接形容词。"),
             ("eat them fresh / dried", "生吃 / 晒干了吃", "fresh 和 dried 都用来形容蔓越莓。"),
-            ("as jam / as sauce", "做成果酱 / 做成酱汁", "as 表示“作为”。"),
         ],
     ),
     dict(
@@ -812,10 +767,6 @@ BOOKS = [
             ("group", "n.", "群；组", ""),
         ],
         phrases=[
-            ("live near water", "住在水边", "near 表示“在……附近”。"),
-            ("thin bodies / short legs", "瘦长的身体 / 短短的腿", "形容词放在名词前面。"),
-            ("thick fur", "厚厚的皮毛", "thick 表示“厚的”，fur 是不可数名词。"),
-            ("excellent swimmers", "游泳高手", "excellent 表示“极好的”。"),
             ("hold their breath", "屏住呼吸", "hold one's breath 是“屏住呼吸”。"),
             ("for a long time", "很长一段时间", "for 表示持续的时间长度。"),
             ("catch fish ... to eat", "捕捉鱼……来吃", "to eat 表示目的“为了吃”。"),
@@ -855,11 +806,8 @@ BOOKS = [
         ],
         phrases=[
             ("Did you know that ...?", "你知道……吗？", "that 后面接一个完整的句子。"),
-            ("pull sleds", "拉雪橇", "pull 表示“拉”，反义是 push“推”。"),
             ("dig for food", "挖食物", "for 表示目的“为了找”。"),
             ("weigh a lot", "很重；体重很重", "a lot 表示“很多”。"),
-            ("travel many miles", "走很多英里", "mile 是距离单位“英里”。"),
-            ("walk on ice", "在冰上走", "on 表示“在……上面”。"),
             ("the day they are born", "它们出生的那天", "the day 后面接句子，表示“在……的那天”。"),
         ],
     ),
@@ -894,13 +842,8 @@ BOOKS = [
             ("night", "n.", "夜晚", ""),
         ],
         phrases=[
-            ("pointy faces", "尖尖的脸", "pointy 是 point 加 -y 构成的形容词。"),
-            ("bushy tails", "蓬松的尾巴", "bushy 表示“浓密的；蓬松的”。"),
-            ("different colors", "不同的颜色", "different 修饰可数名词复数。"),
             ("short fur in summer / long fur in winter", "夏天短毛 / 冬天长毛", "季节前面用介词 in。"),
             ("lose their old fur", "脱去旧毛", "lose 表示“失去；脱掉”。"),
-            ("each spring", "每年春天", "each 表示“每个”。"),
-            ("hunt small animals", "捕捉小动物", "hunt 表示“捕猎”，small animals 作宾语。"),
             ("hunt mostly at night", "大多在夜间捕猎", "at night 表示“在夜里”。"),
         ],
     ),
@@ -929,12 +872,9 @@ BOOKS = [
             ("interesting", "adj.", "有趣的", ""),
         ],
         phrases=[
-            ("live in warm oceans", "生活在温暖的海洋里", "in 表示“在……里”。"),
             ("have stripes on their bodies", "身上有条纹", "on 表示“在……表面”。"),
             ("look like tigers", "看起来像老虎", "look like 表示“看起来像”。"),
-            ("fish, turtles, and even garbage", "鱼、海龟，甚至垃圾", "even 表示“甚至”。"),
             ("swim fast", "游得快", "fast 在这里作副词。"),
-            ("strong hunters", "强壮的猎手", "strong 是形容词，修饰名词 hunters。"),
         ],
     ),
     dict(
@@ -957,7 +897,6 @@ BOOKS = [
         ],
         phrases=[
             ("run faster than ...", "比……跑得快", "比较级 faster 后面用 than 引出比较的对象。"),
-            ("This is a ...", "这是……", "用 This is 介绍近处的人或动物。"),
             ("A ... can run faster than a ...", "……能比……跑得更快", "can 表示“能；会”；比较级 + than。"),
         ],
     ),
@@ -987,10 +926,6 @@ BOOKS = [
         ],
         phrases=[
             ("use ... to swim", "用……游泳", "use sth. to do sth. 用某物做某事。"),
-            ("fins and tails", "鳍和尾巴", "and 连接两个并列的名词。"),
-            ("feet or flippers", "脚或鳍肢", "or 表示“或者”。"),
-            ("use their paws to swim", "用爪子游泳", "use sth. to do sth. 用某物做某事。"),
-            ("Seals can swim.", "海豹会游泳。", "can 表示“能；会”。"),
         ],
     ),
     dict(
@@ -1018,7 +953,6 @@ BOOKS = [
         phrases=[
             ("many kinds of tongues", "许多种舌头", "many kinds of 表示“许多种……”。"),
             ("use their tongues to get and eat food", "用舌头获取和吃东西", "to get and eat 表示目的。"),
-            ("a long, thin tongue", "又长又细的舌头", "两个形容词并列时用逗号隔开。"),
             ("a tongue with two parts", "分成两部分的舌头", "with 表示“具有；带有”。"),
             ("a tongue like a worm", "像虫子一样的舌头", "like 表示“像”。"),
         ],
@@ -1059,13 +993,8 @@ BOOKS = [
         ],
         phrases=[
             ("Why does ... have ...?", "为什么……有……？", "用 Why 开头的特殊疑问句。"),
-            ("use each arm for different jobs", "每条腕足各有不同的用途", "use ... for ... 把……用于……"),
             ("hang onto rocks to stay safe", "紧紧抓住岩石以保持安全", "hang onto 表示“紧紧抓住”；to stay safe 表示目的。"),
-            ("walk across the sea floor", "在海底行走", "across 表示“从一边到另一边”。"),
-            ("explore small holes for snacks", "探索小洞寻找点心", "for 表示目的。"),
-            ("taste what it touches", "靠触摸来尝味道", "what it touches 是宾语从句。"),
             ("hold its den shut", "把洞穴的入口堵住", "hold ... shut 表示“把……关住”。"),
-            ("push water to swim fast", "推水以快速游动", "to swim fast 表示目的。"),
             ("defend itself from big fish", "保护自己免受大鱼攻击", "defend ... from ... 保护……免受……"),
         ],
     ),
@@ -1093,10 +1022,8 @@ BOOKS = [
         ],
         phrases=[
             ("Who has fewer fish?", "谁的鱼更少？", "fewer 是 few 的比较级，表示“更少的”。"),
-            ("Count the fish to find the numbers.", "数一数鱼，找出数字。", "count 表示“数数”；to find ... 表示目的。"),
             ("Compare the numbers to find which is less.", "比较这些数字，找出哪个更小。", "compare 表示“比较”。"),
             ("2 is less than 3.", "2 小于 3。", "less than 表示“小于”。"),
-            ("zero", "零", "0 读作 zero。"),
         ],
     ),
     dict(
@@ -1127,9 +1054,7 @@ BOOKS = [
             ("number", "n.", "数字", ""),
         ],
         phrases=[
-            ("grow in the garden", "长在菜园里", "garden 是“菜园；花园”。"),
             ("Compare the numbers to find which one is greater.", "比较这些数字，找出哪个更大。", "which one is greater 是宾语从句。"),
-            ("There are two beets.", "有两个甜菜。", "There are + 可数名词复数。"),
             ("Five is greater than two.", "五大于二。", "greater than 表示“大于”。"),
             ("more than any other", "比任何其他……都多", "any other 表示“任何其他”。"),
             ("Which number is the greatest?", "哪个数字最大？", "the greatest 是最高级。"),
@@ -1159,9 +1084,7 @@ BOOKS = [
         ],
         phrases=[
             ("Look at all these things!", "看看这些东西！", "look at 表示“看”。"),
-            ("I count 100 paper clips.", "我数了 100 个回形针。", "100 读作 one hundred。"),
             ("What can I make?", "我能做什么呢？", "can 表示“能；会”。"),
-            ("I can make a maze!", "我能做一个迷宫！", "make 表示“制作”。"),
             ("What can you make with 100 things?", "你能用 100 样东西做什么呢？", "with 表示“用……”。"),
         ],
     ),
@@ -1191,10 +1114,7 @@ BOOKS = [
         phrases=[
             ("a fun place to visit", "一个有趣的地方", "to visit 修饰 place，表示“值得参观的”。"),
             ("do a lot", "做很多事情", "a lot 表示“许多”。"),
-            ("read books", "看书", "read 表示“读；阅读”。"),
-            ("use computers", "用电脑", "use 表示“使用”。"),
             ("listen to stories", "听故事", "listen to 是固定搭配。"),
-            ("books about animals, art, and more", "关于动物、艺术等的书", "about 表示“关于”；and more 表示“等等”。"),
             ("What do you like to do ...?", "你喜欢做什么……？", "like to do sth. 喜欢做某事。"),
         ],
     ),
@@ -1223,12 +1143,8 @@ BOOKS = [
             ("nap", "n.", "小睡；午觉", "take a nap 睡午觉。"),
         ],
         phrases=[
-            ("eat breakfast", "吃早餐", "breakfast 前一般不加冠词。"),
-            ("plan a trip", "计划一次旅行", "plan 表示“计划”；trip 是“旅行”。"),
-            ("ride bikes", "骑自行车", "ride 表示“骑”；bike 是“自行车”。"),
             ("play catch", "玩接球", "catch 在这里作名词。"),
             ("have a picnic", "去野餐", "have a picnic 是固定搭配“去野餐”。"),
-            ("buy caps", "买帽子", "buy 表示“买”。"),
             ("take naps", "睡午觉", "take a nap 睡个午觉。"),
             ("on Father's Day", "在父亲节那天", "具体的日子前面用介词 on。"),
         ],
@@ -1258,11 +1174,8 @@ BOOKS = [
         ],
         phrases=[
             ("There is a ...", "有一个……", "There is + 单数名词，表示“某处有……”。"),
-            ("play in the park", "在公园里玩", "in the park 在公园里。"),
             ("read books at the library", "在图书馆看书", "at the library 在图书馆。"),
-            ("buy food at the store", "在商店买食物", "at the store 表示“在商店”。"),
             ("go to school here", "在这里上学", "go to school 表示“去上学”。"),
-            ("I like my neighborhood.", "我喜欢我的社区。", "like 表示“喜欢”。"),
         ],
     ),
     dict(
@@ -1293,13 +1206,10 @@ BOOKS = [
             ("car", "n.", "汽车", ""),
         ],
         phrases=[
-            ("go on my skateboard", "滑滑板去", "on a skateboard 表示“乘滑板”。"),
             ("go on a bike / on a bus / on the subway", "骑自行车去 / 坐公交车去 / 坐地铁去", "乘坐交通工具常用 on。"),
             ("go in a car", "坐汽车去", "小汽车里用 in。"),
-            ("go to work", "去上班", "work 在这里是名词。"),
             ("go on foot", "步行去", "on foot 表示“步行”。"),
             ("get around the city", "在城市里出行", "get around 表示“四处走动；出行”。"),
-            ("How do you get around the city?", "你在城市里怎么出行？", "How 用来询问方式。"),
         ],
     ),
     dict(
@@ -1327,10 +1237,6 @@ BOOKS = [
             ("give back", "phr.", "归还；还给", ""),
         ],
         phrases=[
-            ("Easter egg hunt", "复活节找彩蛋活动", "Easter 是“复活节”，egg hunt 是“找彩蛋活动”。"),
-            ("a sneaky plan to win", "一个偷偷摸摸的获胜计划", "to win 表示目的。"),
-            ("take eggs from other kids", "从其他孩子那里拿彩蛋", "take ... from ... 从……拿走……"),
-            ("look at him disappointedly", "失望地看着他", "disappointedly 是副词，修饰 look。"),
             ("feel cornered and guilty", "感到无路可退和内疚", "feel + 形容词，表示“感到……”。"),
             ("begin to realize", "开始意识到", "begin to do sth. 开始做某事。"),
             ("what he did was wrong", "他做的事是错的", "what he did 是主语从句。"),
@@ -1359,7 +1265,6 @@ BOOKS = [
         ],
         phrases=[
             ("go trick or treating", "去挨家挨户讨糖", "trick or treating 是万圣节的传统活动。"),
-            ("Look at Mr. Johnson's spider.", "看约翰逊先生的蜘蛛。", "名词所有格 's 表示“……的”。"),
             ("Trick or treat", "不给糖就捣蛋", "孩子们敲门时说的口号。"),
             ("Thank you for the treat.", "谢谢您的糖果。", "Thank you for ... 因……而感谢。"),
             ("play a trick", "搞恶作剧", "play a trick on sb. 对某人搞恶作剧。"),
@@ -1396,11 +1301,7 @@ BOOKS = [
             ("outside the city", "在城外", "outside 表示“在……外面”。"),
             ("in the country", "在乡下", "the country 指“乡下”。"),
             ("What is this place?", "这是什么地方？", "用 What 询问地方。"),
-            ("live in a barn", "住在谷仓里", "live in 表示“住在……里”。"),
-            ("grow in a field", "长在田里", "grow 表示“生长”；field 是“田地”。"),
             ("be kept in a shed", "放在棚屋里", "be kept 表示“被放置”。"),
-            ("run in the corral", "在畜栏里奔跑", "corral 是“畜栏”。"),
-            ("grow in the garden", "长在菜园里", "garden 是“菜园；花园”。"),
         ],
     ),
     dict(
@@ -1433,10 +1334,7 @@ BOOKS = [
         ],
         phrases=[
             ("go to a new school", "去一所新学校", "go to 后接地点，表示“去某地”。"),
-            ("a big door", "一扇大门", "big 是形容词“大的”，修饰 door。"),
-            ("my new teacher", "我的新老师", "new 表示“新的”，修饰 teacher。"),
             ("meet my new friends", "认识我的新朋友", "meet 表示“见到；认识”，friend 的复数是 friends。"),
-            ("I like my new school.", "我喜欢我的新学校。", "like 后接名词，表示“喜欢……”。"),
         ],
     ),
     dict(
@@ -1469,9 +1367,6 @@ BOOKS = [
             ("live in a new city", "住在一座新城市里", "live in + 地点，表示“住在某地”。"),
             ("tall buildings", "高高的楼房", "tall 用来形容建筑物或树木“高”。"),
             ("busy streets", "热闹的街道", "busy 表示“繁忙的；热闹的”。"),
-            ("a small store", "一家小商店", "small 是 big 的反义词，表示“小的”。"),
-            ("in my new city", "在我的新城市里", "in 表示“在……里”，my new city 是“我的新城市”。"),
-            ("a big park", "一个大公园", "park 是“公园”，a big park 就是“一个大公园”。"),
         ],
     ),
     dict(
@@ -1502,7 +1397,6 @@ BOOKS = [
         ],
         phrases=[
             ("go to a fall fair", "去秋日集市", "fall 在美式英语中是“秋天”，fall fair 指“秋日集市”。"),
-            ("at the fall fair", "在秋日集市上", "at 用于具体的场所或活动，表示“在……上”。"),
             ("ride on a hay wagon", "坐干草车", "ride on + 交通工具，表示“乘坐……”。"),
             ("play games", "玩游戏", "play games 表示“玩游戏”，games 是 game 的复数。"),
             ("have fun", "玩得开心", "have fun 是固定搭配，表示“玩得开心”。"),
@@ -1537,9 +1431,7 @@ BOOKS = [
         ],
         phrases=[
             ("close your eyes", "闭上眼睛", "close 在这里是动词，表示“闭上”。"),
-            ("imagine the beach", "想象一下海滩", "imagine 表示“想象”，后面直接接名词。"),
             ("Can you hear the waves?", "你能听到海浪声吗？", "Can you...? 用来询问“你能……吗？”。"),
-            ("the warm sun", "温暖的太阳", "warm 是“温暖的”，修饰 sun。"),
             ("go to the beach", "去海滩", "go to + 地点，表示“去某地”。"),
         ],
     ),
@@ -1571,13 +1463,10 @@ BOOKS = [
             ("more", "adj.", "更多的", ""),
         ],
         phrases=[
-            ("make bubbles", "做泡泡", "make 表示“做；制作”，bubble 的复数是 bubbles。"),
             ("dip the wand in the soap", "把泡泡棒蘸进肥皂水里", "dip...in... 表示“把……蘸进……里”。"),
             ("blow out air", "往外吹气", "blow out 表示“吹出；向外吹”。"),
             ("floats up", "向上飘", "float 表示“飘浮”，up 表示“向上”。"),
             ("high in the air", "高高地在空中", "in the air 表示“在空中”，high 表示“高高地”。"),
-            ("The bubble is gone.", "泡泡不见了。", "gone 在这里表示“不见了”，指泡泡破了。"),
-            ("more bubbles", "更多的泡泡", "more 表示“更多的”，后面接可数名词复数。"),
         ],
     ),
     dict(
@@ -1609,11 +1498,9 @@ BOOKS = [
         ],
         phrases=[
             ("give away old clothes", "把旧衣服送出去", "give away 表示“送出去；捐赠”。"),
-            ("at home", "在家里", "at home 是固定搭配，表示“在家里”，home 前不加 the。"),
             ("give them to people", "把它们送给人们", "give sth. to sb. 表示“把某物给某人”。"),
             ("people who need them", "需要它们的人", "who 引导定语从句，修饰 people，表示“需要它们的人”。"),
             ("It feels good to give away.", "把东西送出去的感觉真好。", "It feels good to do sth. 表示“做某事感觉很好”。"),
-            ("many old things", "许多旧东西", "many 修饰可数名词复数，old 表示“旧的”。"),
         ],
     ),
     dict(
@@ -1644,13 +1531,10 @@ BOOKS = [
             ("home", "n.", "家", "go home 表示“回家”。"),
         ],
         phrases=[
-            ("go to the store", "去商店", "go to + 地点，表示“去某地”。"),
             ("makes a list", "列一张清单", "make a list 表示“列清单”，makes 是第三人称单数形式。"),
             ("get milk", "买牛奶", "get 在这里表示“买；买到”。"),
-            ("at the store", "在商店里", "at the store 表示“在商店里”。"),
             ("pay for the food", "为食物付钱", "pay for sth. 表示“为某物付钱”。"),
             ("go home", "回家", "go home 是固定搭配，home 前不加 to。"),
-            ("Then we go home.", "然后我们回家。", "then 表示“然后”，用来连接先后发生的动作。"),
         ],
     ),
     dict(
@@ -1682,12 +1566,9 @@ BOOKS = [
         ],
         phrases=[
             ("It is time for bed.", "该睡觉了。", "It is time for... 表示“到……的时间了”。"),
-            ("a good night story", "一个晚安故事", "good night story 指睡前讲的晚安故事。"),
             ("is about a bear", "讲的是一只熊", "be about... 表示“关于……”。"),
             ("goes to sleep", "睡着了", "go to sleep 表示“睡着；入睡”。"),
             ("say good night to Dad", "对爸爸说晚安", "say good night to sb. 表示“对某人说晚安”。"),
-            ("close my eyes", "闭上眼睛", "close 是动词，表示“闭上”。"),
-            ("Good night!", "晚安！", "晚上道别或睡前常说 Good night!"),
         ],
     ),
     dict(
@@ -1719,12 +1600,8 @@ BOOKS = [
         ],
         phrases=[
             ("not scared of", "不怕……", "be scared of 表示“害怕……”，not scared of 就是“不怕……”。"),
-            ("scared of the dark", "怕黑", "the dark 表示“黑暗”，是“the + 形容词”的用法。"),
             ("What is that noise?", "那是什么声音？", "noise 表示“声音；响声”，What is...? 用来问“是什么？”。"),
-            ("just my cat", "只是我的猫", "just 在这里表示“只是；只不过”。"),
             ("Nothing scares me!", "什么都吓不到我！", "nothing 表示“没有什么”，scare 是动词“吓”。"),
-            ("Wait!", "等等！", "Wait! 用来叫别人等一下。"),
-            ("big dogs", "大狗", "dog 的复数是 dogs，big 表示“大的”。"),
         ],
     ),
     dict(
@@ -1757,11 +1634,6 @@ BOOKS = [
         phrases=[
             ("Look out the window.", "看看窗外。", "look out 表示“向外看”，out the window 是“向窗外”。"),
             ("What do you see?", "你看到了什么？", "What do you see? 是询问“你看到什么？”的常用句型。"),
-            ("a green tree", "一棵绿树", "green 表示“绿色的”，修饰 tree。"),
-            ("a blue sky", "蓝色的天空", "sky 表示“天空”，通常说 the sky；有形容词修饰时也可说 a blue sky。"),
-            ("a white cloud", "一朵白云", "white 表示“白色的”，cloud 是“云”。"),
-            ("What do you see outside?", "你在外面看到了什么？", "outside 是副词，表示“在外面”。"),
-            ("a yellow bus", "一辆黄色的公交车", "yellow 表示“黄色的”，bus 是“公交车”。"),
         ],
     ),
     dict(
@@ -1792,12 +1664,8 @@ BOOKS = [
             ("wait", "v.", "等待", "wait for 表示“等待……”。"),
         ],
         phrases=[
-            ("make a bird feeder", "做喂鸟器", "make 表示“做；制作”，bird feeder 是“喂鸟器”。"),
-            ("a milk jug", "一个牛奶壶", "milk jug 指装牛奶的塑料壶。"),
             ("cut a hole in the jug", "在壶上剪一个洞", "cut a hole in... 表示“在……上剪一个洞”。"),
-            ("make a string handle", "做一根绳子提手", "string 表示“绳子”，handle 是“提手；把手”。"),
             ("fill the jug with birdseed", "把鸟食装进壶里", "fill...with... 表示“用……装满……”。"),
-            ("hang it on a tree", "把它挂在树上", "hang 表示“挂”，hang sth. on a tree 表示“把某物挂在树上”。"),
             ("wait for the birds", "等待鸟儿", "wait for 表示“等待……”。"),
             ("Here come the birds!", "鸟儿来了！", "Here come... 表示“……来了”，是倒装句型。"),
         ],
@@ -1830,14 +1698,10 @@ BOOKS = [
             ("fun", "n.", "乐趣", "Mud balls are fun! 表示“泥球真好玩！”。"),
         ],
         phrases=[
-            ("play outside after the rain", "雨停后在户外玩", "after the rain 表示“雨停之后”。"),
-            ("find wet mud", "找到湿湿的泥", "wet 是“湿的”，mud 是“泥”。"),
             ("roll mud into balls", "把泥搓成球", "roll...into... 表示“把……搓成……”。"),
             ("stack them up", "把它们堆起来", "stack up 表示“把……堆起来”，them 指泥球。"),
             ("wash our hands", "洗我们的手", "wash one's hands 表示“洗手”。"),
-            ("Mud balls are fun!", "泥球真好玩！", "fun 是名词，表示“乐趣”，这里说泥球很有趣。"),
             ("after the rain", "雨停后", "after 表示“在……之后”，rain 是“雨”。"),
-            ("big mud balls", "大泥球", "big 表示“大的”，修饰 mud balls。"),
         ],
     ),
     dict(
@@ -1868,13 +1732,8 @@ BOOKS = [
             ("hide", "v.", "躲藏", ""),
         ],
         phrases=[
-            ("different coats", "各不相同的外衣", "different 表示“不同的”，coat 在这里指动物的毛皮。"),
             ("Some animals have fur.", "有些动物有毛皮。", "some 表示“一些；有些”，后面接可数名词复数。"),
-            ("have spots", "有斑点", "spot 表示“斑点”，这里用复数 spots。"),
-            ("have stripes", "有条纹", "stripe 表示“条纹”，复数 stripes。"),
             ("help them live and hide", "帮助它们生存和躲藏", "help sb. do sth. 表示“帮助某人做某事”。"),
-            ("live and hide", "生存和躲藏", "live 是“生存；生活”，hide 是“躲藏”。"),
-            ("Animal coats", "动物的外衣", "这里的 coat 指动物身上的毛皮或羽毛。"),
         ],
     ),
     dict(
@@ -1906,11 +1765,8 @@ BOOKS = [
         phrases=[
             ("put paper in the recycling bin", "把纸放进回收箱", "put ... in ... 表示“把……放进……”。"),
             ("Because you recycle", "因为你回收", "because 表示“因为”，后面接句子。"),
-            ("make new paper", "造出新的纸", "make 在这里表示“制作；造出”。"),
-            ("make new things", "做出新的东西", "thing 常用复数 things。"),
             ("use less trash", "产生更少的垃圾", "less 是 little 的比较级，表示“更少”。"),
             ("Thank you for recycling!", "谢谢你回收！", "Thank you for + 名词/动名词，表示“感谢你做了……”。"),
-            ("in the recycling bin", "在回收箱里", "in 表示“在……里面”。"),
         ],
     ),
     dict(
@@ -1940,14 +1796,10 @@ BOOKS = [
             ("look", "v.", "看起来", "look 作系动词，后面接形容词。"),
         ],
         phrases=[
-            ("draw a cat", "画一只猫", "draw 表示“用笔画”。"),
-            ("with my pencil", "用我的铅笔", "with 表示“用（某种工具）”。"),
             ("make a mistake", "犯错误", "固定搭配，表示“犯错”。"),
             ("rub the paper with my eraser", "用我的橡皮擦纸", "rub 表示“擦”，with 表示“用”。"),
             ("the mistake is gone", "错误不见了", "gone 在这里表示“消失了、不见了”。"),
-            ("draw the cat again", "又画了那只猫", "again 表示“再一次”。"),
             ("looks good", "看起来不错", "look 作系动词，后接形容词，表示“看起来……”。"),
-            ("I need an eraser.", "我需要一块橡皮。", "need + 名词，表示“需要某物”。"),
         ],
     ),
     dict(
@@ -1977,10 +1829,6 @@ BOOKS = [
             ("best", "adj.", "最好的", "good 的最高级。"),
         ],
         phrases=[
-            ("my old toy bear", "我的旧玩具熊", "old 表示“旧的”，toy bear 表示“玩具熊”。"),
-            ("one ear and one eye", "一只耳朵和一只眼睛", "and 连接两个并列的部分。"),
-            ("old and soft", "又旧又软", "and 连接两个形容词。"),
-            ("fixes Buddy’s ear", "修好了巴迪的耳朵", "fix 表示“修理”；Buddy’s 表示“巴迪的”。"),
             ("sews on a new eye", "缝上一只新眼睛", "sew on 表示“缝上”。"),
             ("give Buddy a big hug", "给巴迪一个大大的拥抱", "give sb. a big hug 表示“给某人一个大大的拥抱”。"),
             ("still my best bear", "仍然是我最好的小熊", "still 表示“仍然”，best 是 good 的最高级。"),
@@ -2014,14 +1862,10 @@ BOOKS = [
             ("take", "v.", "拿；拿起", "课文中 takes 是第三人称单数形式。"),
         ],
         phrases=[
-            ("has a beard", "有胡子", "have 的第三人称单数形式是 has。"),
-            ("long and thick", "又长又浓密", "and 连接两个形容词。"),
-            ("takes a razor", "拿起一把剃须刀", "take 在这里表示“拿起”。"),
             ("shaves his beard off", "把胡子剃掉", "shave ... off 表示“把……剃掉”。"),
             ("has no beard", "没有胡子", "no + 名词表示“没有……”。"),
             ("look at Dad", "看着爸爸", "look at 表示“看……”。"),
             ("look funny", "看起来好笑", "look 作系动词，后接形容词。"),
-            ("You look funny!", "你看起来真好笑！", "用于开玩笑地说对方的样子很好笑。"),
         ],
     ),
     dict(
@@ -2055,9 +1899,6 @@ BOOKS = [
             ("There are two girls in my class.", "我们班有两个女孩。", "There are ... 表示“有……”，后面接复数名词。"),
             ("Both girls are named Katie.", "两个女孩都叫凯蒂。", "be named ... 表示“名叫……”。"),
             ("has long hair", "留着长发", "have/has + 形容词 + hair，用来描述发型。"),
-            ("has short hair", "留着短发", "short 表示“短的”，和 long 意思相对。"),
-            ("likes art", "喜欢美术", "like 后接名词，表示“喜欢某物”。"),
-            ("both my friends", "都是我的朋友", "both 放在 my friends 前，表示“两个都是”。"),
             ("call them Katie Long and Katie Short", "叫她们“长发凯蒂”和“短发凯蒂”", "call sb. + 名字，表示“称呼某人为……”。"),
         ],
     ),
@@ -2088,13 +1929,10 @@ BOOKS = [
             ("need", "v.", "需要", ""),
         ],
         phrases=[
-            ("too long", "太长", "too 修饰形容词，表示“太……”。"),
             ("takes me to the barber", "带我去理发师那里", "take sb. to ... 表示“带某人去……”。"),
             ("Just a trim", "只是修一修", "trim 在这里作名词，表示“修剪”。"),
-            ("Snip, snip, snip.", "咔嚓，咔嚓，咔嚓。", "拟声词，模仿剪刀剪头发的声音。"),
             ("falls down", "落下来", "fall down 表示“落下；掉下”。"),
             ("is all I need", "是我需要的全部", "all I need 表示“我所需要的全部”。"),
-            ("Now my hair is short.", "现在我的头发短了。", "now 表示“现在”，short 表示“短的”。"),
         ],
     ),
     dict(
@@ -2126,12 +1964,9 @@ BOOKS = [
         ],
         phrases=[
             ("puts on a play", "上演一出戏", "put on 在这里表示“上演；演出”。"),
-            ("a little tree", "一棵小树", "little 表示“小的”。"),
             ("wear a green costume", "穿着绿色的演出服", "wear 表示“穿着；戴着”。"),
             ("stand on the stage", "站在舞台上", "on the stage 表示“在舞台上”。"),
             ("say my line", "说我的台词", "line 在这里指“台词”。"),
-            ("Everyone claps.", "大家都鼓掌。", "everyone 作主语时，谓语动词用第三人称单数。"),
-            ("my first class play", "我的第一次班级演出", "first 表示“第一次的”。"),
         ],
     ),
     dict(
@@ -2162,14 +1997,10 @@ BOOKS = [
             ("fun", "adj.", "有趣的", "这里作形容词，表示“有趣的”。"),
         ],
         phrases=[
-            ("camp in the backyard", "在后院露营", "in the backyard 表示“在后院”。"),
             ("put up a tent", "搭起一个帐篷", "put up 表示“搭起；支起”。"),
-            ("sleeping bags", "睡袋", "sleeping bag 的复数形式。"),
             ("look at the stars", "看星星", "look at 表示“看……”。"),
             ("tell stories", "讲故事", "tell stories 表示“讲故事”。"),
-            ("sleep in the tent", "在帐篷里睡觉", "in the tent 表示“在帐篷里”。"),
             ("Backyard camping is fun!", "在后院露营真有趣！", "Backyard camping 是动名词短语，作句子的主语。"),
-            ("bring a flashlight", "带上一支手电筒", "bring 表示“带来；带上”。"),
         ],
     ),
     dict(
@@ -2202,11 +2033,8 @@ BOOKS = [
         phrases=[
             ("hide behind the chair", "躲在椅子后面", "hide 表示“躲藏”，behind 表示“在……后面”。"),
             ("hide under the table", "躲在桌子下面", "under 表示“在……下面”。"),
-            ("hide behind the door", "躲在门后面", "behind the door 表示“在门后面”。"),
-            ("hide in my room", "躲在我的房间里", "in my room 表示“在我的房间里”。"),
             ("Can you find me?", "你能找到我吗？", "Can you ...? 用来询问对方能不能做某事。"),
             ("Here I am!", "我在这儿！", "找到某人时，常用 Here I am! 来回答。"),
-            ("find me", "找到我", "find 表示“找到”，me 是 I 的宾格形式。"),
         ],
     ),
     dict(
@@ -2239,12 +2067,8 @@ BOOKS = [
         ],
         phrases=[
             ("build a fort with pillows", "用枕头搭堡垒", "with 表示“用（某种材料）”。"),
-            ("a secret password", "一个秘密密码", "secret 表示“秘密的”。"),
             ("Only friends can come in.", "只有朋友才能进来。", "only 表示“只有”。"),
-            ("come in", "进来", "come in 表示“进来”。"),
-            ("Knock, knock!", "咚咚！", "拟声词，模仿敲门的声音。"),
             ("Who is there?", "是谁呀？", "敲门时问“谁在那儿？”的常用说法。"),
-            ("brings cookies", "带来饼干", "bring 的第三人称单数形式是 brings。"),
             ("does not need a password", "不需要密码", "does not + 动词原形，构成第三人称单数的否定句。"),
         ],
     ),
@@ -2275,12 +2099,9 @@ BOOKS = [
             ("can", "v.", "会；能", ""),
         ],
         phrases=[
-            ("my pet parrot", "我的宠物鹦鹉", "pet 表示“宠物”，parrot 表示“鹦鹉”。"),
             ("Tootsie can talk.", "托西会说话。", "can 在这里表示“会；能”。"),
             ("Good morning!", "早上好！", "早上见到别人时的问候语。"),
             ("I love you!", "我爱你！", "表达喜爱之情的常用句。"),
-            ("very smart", "非常聪明", "very 修饰形容词，表示“非常”。"),
-            ("a very smart bird", "一只非常聪明的鸟", "very 放在形容词前，加强语气。"),
             ("Bye-bye!", "再见！", "告别时说的话。"),
         ],
     ),
@@ -2312,12 +2133,7 @@ BOOKS = [
         ],
         phrases=[
             ("use coins to buy things", "用硬币买东西", "use ... to do ... 表示“用……做……”。"),
-            ("A penny is one cent.", "一美分硬币就是一分钱。", "penny 是美国的一美分硬币。"),
             ("Five pennies make a nickel.", "五枚一美分硬币可以换一枚五分镍币。", "make 在这里表示“合起来成为；换得”。"),
-            ("Two nickels make a dime.", "两枚五分镍币可以换一枚一角硬币。", "nickel 是五分镍币，dime 是一角硬币。"),
-            ("Five nickels make a quarter.", "五枚五分镍币可以换一枚25美分硬币。", "quarter 在这里指25美分的硬币。"),
-            ("Four quarters make a dollar.", "四枚25美分硬币可以换一美元。", "dollar 表示“美元”。"),
-            ("count our coins", "数我们的硬币", "count 表示“数；计数”。"),
             ("Let’s count our coins!", "我们来数数我们的硬币吧！", "Let’s 是 Let us 的缩写，表示“让我们……”。"),
         ],
     ),
@@ -2347,14 +2163,10 @@ BOOKS = [
             ("just", "adv.", "就；正好", "just the way it is 表示“就它现在的样子”。"),
         ],
         phrases=[
-            ("My hair is curly.", "我的头发是卷卷的。", "curly 表示“卷曲的”。"),
             ("wash my hair", "洗头", "wash 表示“洗”。"),
             ("brush my hair", "梳头", "brush 在这里是动词，表示“梳”。"),
-            ("a red bow", "一个红色蝴蝶结", "bow 在这里读 /boʊ/，表示“蝴蝶结”。"),
-            ("in my hair", "在我的头发上", "头发上戴饰物常用 in my hair。"),
             ("just the way it is", "就它现在的样子", "the way it is 表示“它现在的样子”。"),
             ("wear a red bow in my hair", "在头发上戴一个红色蝴蝶结", "wear 表示“戴着”。"),
-            ("I like my hair just the way it is.", "我就喜欢我头发现在的样子。", "the way it is 表示“它现在的样子”。"),
         ],
     ),
     dict(
@@ -2389,9 +2201,7 @@ BOOKS = [
             ("tried to ride my bike", "试着骑我的自行车", "try to do sth. 表示“试着做某事”。"),
             ("fell down", "摔倒了", "fall down 表示“摔倒”，过去式是 fell down。"),
             ("did not give up", "没有放弃", "give up 表示“放弃”；did not 后接动词原形。"),
-            ("tried again", "又试了一次", "again 表示“再一次”。"),
             ("one more time", "再一次", "one more 表示“再多一次”。"),
-            ("rode away", "骑走了", "away 表示“离开、向远处”。"),
         ],
     ),
     dict(
@@ -2424,11 +2234,8 @@ BOOKS = [
         phrases=[
             ("wants to play basketball", "想打篮球", "want to do sth. 表示“想做某事”；主语是第三人称单数时用 wants。"),
             ("pass the ball", "传球", "pass 在这里表示“传球”。"),
-            ("catch the ball", "接球", "catch 表示“接住”。"),
             ("shoot the ball", "投篮", "shoot 在篮球中表示“投篮”。"),
             ("goes in", "进了", "go in 表示“进去”，文中指球进了篮筐。"),
-            ("play again", "再打一次", "again 表示“再一次”。"),
-            ("We all do!", "我们都想！", "do 代替前面的 want to play，避免重复。"),
         ],
     ),
     dict(
@@ -2459,10 +2266,7 @@ BOOKS = [
             ("like", "v.", "喜欢", ""),
         ],
         phrases=[
-            ("have many hobbies", "有很多爱好", "many 后面接可数名词的复数形式。"),
             ("Some people like to read.", "有些人喜欢读书", "some people 表示“有些人”；like to do sth. 表示“喜欢做某事”。"),
-            ("like to paint", "喜欢画画", "paint 表示“画画”。"),
-            ("like to build things", "喜欢做东西", "build 表示“建造、搭建”。"),
             ("like to garden", "喜欢种花种草", "garden 在这里作动词，表示“做园艺”。"),
             ("What is your hobby?", "你的爱好是什么？", "这是询问爱好的常用问句。"),
         ],
@@ -2494,12 +2298,8 @@ BOOKS = [
         ],
         phrases=[
             ("use my eyes to see the flowers", "用眼睛看花", "use ... to do sth. 表示“用……做某事”。"),
-            ("use my ears to hear the birds", "用耳朵听鸟叫", "hear 表示“听见”。"),
             ("use my nose to smell the roses", "用鼻子闻玫瑰", "smell 表示“闻”。"),
-            ("use my hands to feel the soft grass", "用双手摸柔软的草地", "feel 表示“摸、感觉”。"),
-            ("use my tongue to taste the sweet fruit", "用舌头尝甜美的水果", "taste 表示“品尝”。"),
             ("help me enjoy the garden", "帮助我享受花园", "help sb. do sth. 表示“帮助某人做某事”。"),
-            ("soft grass", "柔软的草地", "soft 是形容词，修饰 grass。"),
         ],
     ),
     dict(
@@ -2530,13 +2330,10 @@ BOOKS = [
             ("learn", "v.", "学习", ""),
         ],
         phrases=[
-            ("Community helpers help us.", "社区帮手帮助我们。", "community helper 指在社区里为大家服务的人。"),
             ("help sick people", "帮助生病的人", "sick 是形容词，表示“生病的”。"),
             ("keep us safe", "保护我们的安全", "keep sb. safe 表示“让某人保持安全”。"),
             ("put out fires", "扑灭火灾", "put out 表示“扑灭、熄灭”。"),
-            ("bring our mail", "送我们的邮件", "bring 表示“带来、送来”。"),
             ("help us learn", "帮助我们学习", "help sb. do sth. 表示“帮助某人做某事”。"),
-            ("Thank you, community helpers!", "谢谢你们，社区帮手们！", "Thank you 后面加逗号，称呼用复数。"),
         ],
     ),
     dict(
@@ -2568,10 +2365,6 @@ BOOKS = [
         phrases=[
             ("take care of things", "照看各种事物", "take care of 表示“照顾、照看”。"),
             ("takes care of plants", "照顾植物", "主语是第三人称单数时，take 变成 takes。"),
-            ("takes care of zoo animals", "照顾动物园里的动物", "zoo animals 指动物园里的动物。"),
-            ("takes care of a pet", "照顾一只宠物", "pet 表示“宠物”。"),
-            ("takes care of a school", "照看学校", "janitor 是学校里的校工，负责打扫和维护。"),
-            ("takes care of children", "照顾孩子们", "child 的复数是 children。"),
             ("Who takes care of you?", "谁照顾你？", "who 作主语时，后面的动词用第三人称单数 takes。"),
         ],
     ),
@@ -2603,11 +2396,7 @@ BOOKS = [
             ("job", "n.", "工作", ""),
         ],
         phrases=[
-            ("work in our town", "在我们镇上工作", "in our town 表示“在我们镇上”。"),
-            ("makes bread", "做面包", "make 的第三人称单数形式是 makes。"),
             ("grows food", "种植食物", "grow 表示“种植、生长”。"),
-            ("builds things", "做东西；搭建东西", "build 的第三人称单数形式是 builds。"),
-            ("paints walls", "刷墙；粉刷墙壁", "paint 在这里表示“给……刷漆”。"),
             ("makes meals", "做饭", "make meals 表示“做饭、做一顿饭”。"),
             ("drives a bus", "开公交车", "drive 的第三人称单数形式是 drives。"),
             ("Every worker has an important job.", "每个工作者都有一份重要的工作。", "every 后面接单数名词；has 是 have 的第三人称单数形式。"),
@@ -2640,13 +2429,9 @@ BOOKS = [
             ("good", "adj.", "好的", ""),
         ],
         phrases=[
-            ("We are a team.", "我们是一个团队。", "team 表示“团队、队伍”。"),
-            ("play together", "一起玩", "together 表示“一起”。"),
             ("pass the ball to each other", "互相传球", "pass sth. to sb. 表示“把某物传给某人”。"),
             ("help each other", "互相帮助", "each other 表示“互相、彼此”。"),
-            ("cheer together", "一起欢呼", "cheer 表示“欢呼、加油”。"),
             ("try again", "再试一次", "try again 表示“再试一次”。"),
-            ("a good team", "一个好团队", "good 是形容词，修饰 team。"),
             ("When we win, we cheer together.", "我们赢了，就一起欢呼。", "when 引导时间状语从句，表示“当……时”。"),
         ],
     ),
@@ -2678,8 +2463,6 @@ BOOKS = [
             ("many", "adj.", "许多的", ""),
         ],
         phrases=[
-            ("work in many places", "在很多地方工作", "in many places 表示“在很多地方”。"),
-            ("work in a hospital", "在医院工作", "in a hospital 表示“在医院里”。"),
             ("work on a farm", "在农场工作", "on a farm 是固定搭配，表示“在农场”。"),
             ("work on a boat", "在船上工作", "on a boat 表示“在船上”。"),
             ("work in space", "在太空工作", "space 指“太空”时，前面不加 the。"),
@@ -2715,14 +2498,10 @@ BOOKS = [
             ("okay", "interj.", "好的；好吧", ""),
         ],
         phrases=[
-            ("jump on the bed", "在床上跳", "on the bed 表示“在床上”。"),
             ("draw on the wall", "在墙上画画", "draw on ... 表示“在……上画画”。"),
-            ("eat all the cookies", "把饼干都吃了", "all the cookies 表示“所有的饼干”。"),
             ("need to share", "需要分享", "need to do sth. 表示“需要做某事”。"),
             ("stay up late", "熬夜；晚睡", "stay up late 是固定搭配，表示“熬夜、很晚才睡”。"),
-            ("need to sleep", "需要睡觉", "sleep 在这里作动词，表示“睡觉”。"),
             ("you might fall", "你可能会摔下来", "might 表示“可能”。"),
-            ("Because you might fall.", "因为你可能会摔下来。", "because 用来回答 why 的提问，表示“因为”。"),
         ],
     ),
     dict(
@@ -2753,9 +2532,6 @@ BOOKS = [
         ],
         phrases=[
             ("look up at the sky", "抬头看天空", "look up 表示“抬头看”；look up at 后接看到的事物。"),
-            ("high in the sky", "高高地在天空中", "high 在这里作副词，表示“高高地”。"),
-            ("a bird fly high", "一只鸟高高地飞", "see sb./sth. do sth. 表示“看见某人/某物做某事”。"),
-            ("in a tall building", "在一座高楼里", "tall 用来形容建筑等“高的”事物。"),
             ("go up", "上去；上升", "go up 表示“上去、向上走”。"),
             ("sky high", "高入云霄", "sky high 表示“非常高、高入云霄”。"),
             ("What a view!", "多美的景色啊！", "What a ...! 是感叹句，表示“多么……啊！”。"),
@@ -2789,13 +2565,9 @@ BOOKS = [
             ("team", "n.", "队；团队", ""),
         ],
         phrases=[
-            ("best friends", "最好的朋友", "best friend 的复数是 best friends。"),
             ("almost always", "几乎总是", "almost 表示“几乎”，always 表示“总是”。"),
             ("comes with U", "和 U 在一起", "come with 表示“和……一起来、随……而来”。"),
-            ("make words together", "一起组成单词", "make words 表示“组成单词”。"),
             ("starts with qu", "以 qu 开头", "start with 表示“以……开头”。"),
-            ("a great team", "很棒的一对", "team 在这里指配合默契的一对好朋友。"),
-            ("Q says /kw/.", "Q 的发音是 /kw/。", "says 是 say 的第三人称单数形式，这里表示“读作”。"),
         ],
     ),
     dict(
@@ -2827,8 +2599,6 @@ BOOKS = [
             ("an acorn falls on her head", "一颗橡果掉在她的头上", "fall on... 表示“掉落在……上”。"),
             ("The sky is falling!", "天要塌下来了！", "这是故事里反复出现的一句话，用现在进行时表示正在发生。"),
             ("She runs to tell the king.", "她跑去告诉国王。", "run to tell 表示“跑去告诉”，to 在这里表示目的。"),
-            ("They run to tell the king together.", "她们一起跑去告诉国王。", "together 表示“一起”，放在句末。"),
-            ("She meets Henny Penny.", "她遇到了亨妮·彭妮。", "meet 表示“遇见”，第三人称单数为 meets。"),
         ],
     ),
     dict(
@@ -2861,9 +2631,6 @@ BOOKS = [
             ("What was that?", "刚才那是什么？", "was 是 is 的过去式，用来询问刚刚发生的事情。"),
             ("looks up", "抬起头看", "look up 表示“抬头看”。"),
             ("goes back to sleep", "又睡着了；继续睡觉", "go back to sleep 表示“重新入睡”。"),
-            ("says Owl again", "猫头鹰又说了一遍", "again 表示“再一次、又”。"),
-            ("it is just Owl", "原来只是猫头鹰", "just 在这里表示“只是、不过是”。"),
-            ("at night", "在夜里", "at night 表示“在夜间”。"),
         ],
     ),
     dict(
@@ -2892,12 +2659,9 @@ BOOKS = [
             ("Tweet", "interj.", "啾啾（鸟的叫声）", ""),
         ],
         phrases=[
-            ("sing in the swamp", "在沼泽里唱歌", "in the swamp 表示“在沼泽里”。"),
             ("Listen to the swamp music!", "听听这沼泽里的音乐吧！", "listen to 表示“听……”；这是一个祈使句，用来发出邀请。"),
             ("Bugs buzz in the swamp.", "小虫在沼泽里嗡嗡叫。", "buzz 在这里作动词，表示“嗡嗡叫”。"),
             ("Birds call in the swamp.", "鸟儿在沼泽里鸣叫。", "call 在这里表示“鸣叫”。"),
-            ("they sing", "它们唱道", "一般现在时中，主语 they 后面的动词用原形。"),
-            ("in the swamp", "在沼泽里", "in 表示“在……里面”。"),
         ],
     ),
     dict(
@@ -2930,12 +2694,9 @@ BOOKS = [
             ("come", "v.", "来", "come back 表示“回来”。"),
         ],
         phrases=[
-            ("drops his mitten in the snow", "把手套掉在雪地里", "drop 表示“不小心掉落”，in the snow 表示“在雪里”。"),
             ("goes inside", "钻进去；走进去", "inside 在这里作副词，表示“到里面”。"),
             ("stretches and stretches", "越撑越大；撑了又撑", "同一个动词用 and 连接，表示反复、程度不断加深。"),
             ("comes back for his mitten", "回来找他的手套", "come back for... 表示“回来拿/找……”。"),
-            ("A mouse finds the mitten.", "一只老鼠发现了这只手套。", "find 的第三人称单数形式是 finds。"),
-            ("in the snow", "在雪地里", "in the snow 表示“在雪里、雪地上”。"),
         ],
     ),
     dict(
@@ -2970,9 +2731,7 @@ BOOKS = [
             ("comes to a town", "来到一个小镇", "come to... 表示“来到……”。"),
             ("puts a pot on a fire", "把锅架在火上", "put... on a fire 表示“把……放在火上”。"),
             ("puts water and a stone in the pot", "往锅里放水和一块石头", "put... in... 表示“把……放进……里”。"),
-            ("Stone soup is good", "石头汤很好喝", "good 在这里表示“好吃、好喝”。"),
             ("Everyone brings something.", "每个人都带来了一些东西。", "everyone 作主语时，谓语动词用第三人称单数。"),
-            ("Now the soup is delicious!", "现在这汤美味极了！", "delicious 表示“美味的”，比 good 语气更强。"),
         ],
     ),
     dict(
@@ -3002,12 +2761,9 @@ BOOKS = [
             ("too", "adv.", "也", "通常放在句末，前面用逗号隔开。"),
         ],
         phrases=[
-            ("swims with Mother Loon", "和潜鸟妈妈一起游泳", "with 表示“和……一起”。"),
             ("dives under the water", "潜入水中", "under the water 表示“在水下”。"),
             ("tries to catch a fish", "试着抓鱼", "try to do sth. 表示“尝试做某事”。"),
-            ("catches a small fish", "抓到一条小鱼", "catch 表示“抓到、捕获”。"),
             ("is growing up", "正在长大", "grow up 表示“长大”；现在进行时表示正在发生。"),
-            ("dives, too", "也潜了下去", "too 表示“也”，通常放在句末。"),
         ],
     ),
     dict(
@@ -3041,9 +2797,7 @@ BOOKS = [
             ("go to the pie shop", "去派店", "go to + 地点，表示“去某地”。"),
             ("many pies to pick", "许多派可以挑选", "to pick 是不定式，表示“可以挑选的”。"),
             ("Do you want an apple pie?", "你想要一个苹果派吗？", "Do you want...? 用来询问对方想要什么。"),
-            ("a warm apple pie", "一个热乎乎的苹果派", "warm 表示“温热的、热乎乎的”。"),
             ("Which pie do you pick?", "你会选哪个派？", "which 用来在多个选项中提问“哪一个”。"),
-            ("I pick a warm apple pie.", "我选了一个热乎乎的苹果派。", "pick 在这里表示“挑选、选择”。"),
         ],
     ),
     dict(
@@ -3075,9 +2829,7 @@ BOOKS = [
             ("comes from space", "来自太空", "come from 表示“来自……”。"),
             ("wants to taste everything", "想尝遍所有东西", "want to do sth. 表示“想要做某事”。"),
             ("Do not eat that!", "别吃那个！", "Do not + 动词原形，构成否定祈使句，表示“不要做某事”。"),
-            ("sees a shoe", "看见一只鞋", "see 表示“看见”，课文中是第三人称单数 sees。"),
             ("You can eat that!", "那个可以吃！", "can 表示“可以、能够”，后面跟动词原形。"),
-            ("likes the apple", "喜欢这个苹果", "like 表示“喜欢”，第三人称单数是 likes。"),
         ],
     ),
     dict(
@@ -3110,9 +2862,6 @@ BOOKS = [
         phrases=[
             ("What should I wear today?", "今天我应该穿什么？", "should 表示“应该”，后面跟动词原形。"),
             ("It is cold outside.", "外面很冷。", "outside 在这里作副词，表示“在外面”。"),
-            ("I wear my coat.", "我穿上外套。", "wear 表示“穿、戴”，这里指穿上外套。"),
-            ("I wear my scarf.", "我围上围巾。", "wear 可以表示“穿、戴、围”等。"),
-            ("I wear my boots.", "我穿上靴子。", "boot 常用复数 boots 表示一双靴子。"),
             ("Now I am ready to go outside!", "现在我准备好出门了！", "be ready to do sth. 表示“准备好做某事”。"),
         ],
     ),
@@ -3147,11 +2896,7 @@ BOOKS = [
         phrases=[
             ("at the end", "在末尾", "at the end 表示“在……的末端”。"),
             ("make a vowel say its name", "让元音字母读出它自己的名字", "make 后接动词原形，表示“让……做……”。"),
-            ("Can you hear the vowel say its name?", "你能听到元音字母读出自己的名字吗？", "hear sb. do sth. 表示“听见某人做某事”。"),
             ("Cap becomes cape.", "cap 变成 cape。", "becomes 是 become 的第三人称单数，表示“变成”。"),
-            ("Silent e is a magic letter!", "不发音的 e 是一个魔法字母！", "感叹句，用来强调不发音的 e 很神奇。"),
-            ("a silent e at the end", "末尾不发音的 e", "at the end 表示“在末尾”。"),
-            ("say its name", "读出它的名字", "自然拼读中，把元音字母的读音说成它的“名字”。"),
         ],
     ),
     dict(
@@ -3182,11 +2927,8 @@ BOOKS = [
         ],
         phrases=[
             ("get to school", "到学校；去上学", "get to 表示“到达”。"),
-            ("in many ways", "用很多种方式", "in many ways 表示“用很多种方式”。"),
             ("walk to school", "走路去上学", "walk to + 地点，表示“走路去……”。"),
-            ("ride bikes to school", "骑自行车去上学", "ride a bike / ride bikes 表示“骑自行车”。"),
             ("ride the bus", "坐公交车", "ride 可以表示“乘坐（公交车）”。"),
-            ("go on the subway", "坐地铁", "on the subway 表示“坐地铁”。"),
             ("How do you get to school?", "你是怎么去上学的？", "how 用来询问方式。"),
         ],
     ),
@@ -3221,11 +2963,8 @@ BOOKS = [
         phrases=[
             ("Long ago", "很久以前", "long ago 是表示过去的时间短语，常与一般过去时连用。"),
             ("on their backs", "在他们的背上", "on one's back 表示“在某人背上”。"),
-            ("made the wheel", "造出了轮子", "make 的过去式是 made。"),
             ("helped people move things", "帮助人们搬运东西", "help sb. do sth. 表示“帮助某人做某事”。"),
             ("changed the world", "改变了世界", "change 表示“改变”；changed 是过去式。"),
-            ("Long ago, people had no wheels.", "很久以前，人们没有轮子。", "had 是 have 的过去式；no 在这里表示“没有”。"),
-            ("Carts had wheels.", "手推车有轮子。", "had 是 have 的过去式，表示过去的状态。"),
         ],
     ),
     dict(
@@ -3259,10 +2998,6 @@ BOOKS = [
         phrases=[
             ("live in a hive", "住在蜂巢里", "live in... 表示“住在……里”。"),
             ("work together", "一起工作", "together 表示“一起”。"),
-            ("every day", "每天", "every day 是表示频率的时间短语，常与一般现在时连用。"),
-            ("clean the hive", "清洁蜂巢", "clean 在这里作动词，表示“清洁、打扫”。"),
-            ("feed the babies", "喂养幼蜂", "feed 表示“喂养”；babies 这里指幼蜂。"),
-            ("guard the hive", "守卫蜂巢", "guard 在这里作动词，表示“保卫、守卫”。"),
             ("go out to find flowers", "出去寻找花朵", "go out 表示“出去”，to find 表示目的。"),
             ("make honey", "酿蜜", "make honey 表示“酿蜜、产蜜”。"),
         ],
@@ -3297,10 +3032,7 @@ BOOKS = [
         ],
         phrases=[
             ("so many fish", "这么多鱼", "so many 表示“这么多”，后面跟可数名词复数。"),
-            ("in the sea", "在海里", "in the sea 表示“在海里”。"),
-            ("swim fast", "游得很快", "fast 在这里作副词，修饰动词 swim。"),
             ("hide in coral", "躲在珊瑚里", "hide 表示“躲藏”，in coral 表示“在珊瑚里”。"),
-            ("There are so many fish in the sea.", "海里有好多好多鱼。", "There are... 表示“有……”，后面跟复数名词。"),
             ("Some fish are big.", "有些鱼很大。", "some 表示“一些”，后面可跟可数名词复数。"),
             ("Some fish swim fast.", "有些鱼游得很快。", "some 作主语时，谓语动词用复数形式。"),
         ],
@@ -3308,35 +3040,48 @@ BOOKS = [
 ]
 
 
-def main():
-    assert len(BOOKS) == 92, len(BOOKS)
+def make_items(books, level_id):
     out = []
-    for i, b in enumerate(BOOKS, 1):
+    for i, b in enumerate(books, 1):
         item = {
             'id': b['id'],
-            'level': 'D',
+            'level': level_id,
             'no': i,
             'emoji': b['emoji'],
             'title': b['title'],
             'titleZh': b['titleZh'],
             'wordCount': b['wordCount'],
-            'lexile': b['lexile'],
+            'lexile': b.get('lexile'),
             'lines': [{'en': en, 'zh': zh} for en, zh in b['lines']],
             'words': [
                 (lambda t: {'en': t[0], 'pos': t[1], 'zh': t[2], **({'note': t[3]} if len(t) > 3 and t[3] else {})})(w)
                 for w in b['words']
             ],
-            'phrases': [{'en': p[0], 'zh': p[1], 'note': p[2]} for p in b['phrases']],
+            'phrases': [{'en': p[0], 'zh': p[1], 'note': p[2]} for p in b.get('phrases', [])],
         }
         out.append(item)
+    return out
+
+
+def main():
+    assert len(BOOKS) == 92, len(BOOKS)
+    assert len(AA_BOOKS) == 103, len(AA_BOOKS)
+    aa_out = make_items(AA_BOOKS, 'aa')
+    d_out = make_items(BOOKS, 'D')
 
     data = {
         'levels': [
             {
+                'id': 'aa',
+                'name': 'aa 级',
+                'intro': '每本都有原文、译文和重点词汇',
+                'books': aa_out,
+            },
+            {
                 'id': 'D',
                 'name': 'D 级',
-                'intro': '92 本绘本 · 每本都有原文、译文、重点词汇和句型解析',
-                'books': out,
+                'intro': '每本都有原文、译文、重点词汇和句型解析',
+                'books': d_out,
             }
         ]
     }
@@ -3347,9 +3092,12 @@ def main():
         json.dump(data, f, ensure_ascii=False, indent=2)
         f.write('\n')
     print('wrote', dest)
-    print('books', len(out), 'lines', sum(len(b['lines']) for b in out),
-          'words', sum(len(b['words']) for b in out),
-          'phrases', sum(len(b['phrases']) for b in out))
+    for lv in data['levels']:
+        bks = lv['books']
+        print(lv['id'], 'books', len(bks), 'lines', sum(len(b['lines']) for b in bks),
+              'words', sum(len(b['words']) for b in bks),
+              'phrases', sum(len(b['phrases']) for b in bks),
+              'wordCount', sum(b['wordCount'] for b in bks))
 
 
 if __name__ == '__main__':
