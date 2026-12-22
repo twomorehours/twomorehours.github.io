@@ -15,8 +15,12 @@ vm.runInContext(uiSrc + '\n;this.RazReading = RazReading;', sandbox);
 
 const RAZ_LEVELS = sandbox.RAZ_LEVELS;
 const RazReading = sandbox.RazReading;
-const AA = RAZ_LEVELS[0];
-const D = RAZ_LEVELS[1];
+const byId = id => RAZ_LEVELS.find(lv => lv.id === id);
+const AA = byId('aa');
+const A = byId('A');
+const B = byId('B');
+const C = byId('C');
+const D = byId('D');
 
 let failures = 0;
 function assert(cond, msg) {
@@ -39,19 +43,21 @@ function allBooks() {
 }
 
 // ---------- data shape ----------
-test('RAZ_LEVELS has aa (103 books) then D (92 books)', () => {
+test('RAZ_LEVELS has aa (100), A (99), B (99), C (102), D (90) in order', () => {
     assert(Array.isArray(RAZ_LEVELS), 'RAZ_LEVELS should be an array');
-    assert(RAZ_LEVELS.length === 2, 'expected 2 levels, got ' + RAZ_LEVELS.length);
-    assert(RAZ_LEVELS[0].id === 'aa' && RAZ_LEVELS[0].name === 'aa 级', 'level 0 is aa 级');
-    assert(RAZ_LEVELS[0].books.length === 103, 'expected 103 aa books, got ' + RAZ_LEVELS[0].books.length);
-    assert(RAZ_LEVELS[1].id === 'D' && RAZ_LEVELS[1].name === 'D 级', 'level 1 is D 级');
-    assert(RAZ_LEVELS[1].books.length === 92, 'expected 92 D books, got ' + RAZ_LEVELS[1].books.length);
-    assert(RAZ_LEVELS[0].intro === '每本都有原文、译文和重点词汇', 'aa intro');
-    assert(RAZ_LEVELS[1].intro === '每本都有原文、译文、重点词汇和句型解析', 'D intro');
+    assert(RAZ_LEVELS.length === 5, 'expected 5 levels, got ' + RAZ_LEVELS.length);
+    const expect = [['aa', 'aa 级', 100], ['A', 'A 级', 99], ['B', 'B 级', 99], ['C', 'C 级', 102], ['D', 'D 级', 90]];
+    expect.forEach(([id, name, count], i) => {
+        assert(RAZ_LEVELS[i].id === id && RAZ_LEVELS[i].name === name, 'level ' + i + ' is ' + name);
+        assert(RAZ_LEVELS[i].books.length === count, 'expected ' + count + ' ' + id + ' books, got ' + RAZ_LEVELS[i].books.length);
+        assert(RAZ_LEVELS[i].intro, id + ' intro');
+    });
+    ['aa', 'A', 'B', 'C'].forEach((id, i) => assert(RAZ_LEVELS[i].intro === '每本都有原文、译文和重点词汇', id + ' intro'));
+    assert(RAZ_LEVELS[4].intro === '每本都有原文、译文、重点词汇和句型解析', 'D intro');
 });
 
-test('books are aa01..aa103 and D01..D92 in order', () => {
-    [['aa', AA], ['D', D]].forEach(([id, lv]) => {
+test('books are aa01..aa100, A01..A99, B01..B99, C01..C102 and D01..D90 in order', () => {
+    [['aa', AA], ['A', A], ['B', B], ['C', C], ['D', D]].forEach(([id, lv]) => {
         lv.books.forEach((b, i) => {
             assert(b.id === id + String(i + 1).padStart(2, '0'), 'book id order at ' + i + ': ' + b.id);
             assert(b.no === i + 1, b.id + ' no');
@@ -71,21 +77,21 @@ test('every book has title, titleZh, emoji, wordCount and optional lexile', () =
     });
 });
 
-test('total counts: 195 books, 1308 lines, 1782 words, 320 phrases, 6269 wordCount', () => {
+test('total counts: 490 books, 4026 lines, 4868 words, 358 phrases, 21605 wordCount', () => {
     const books = allBooks();
     const lines = books.reduce((s, b) => s + b.lines.length, 0);
     const words = books.reduce((s, b) => s + b.words.length, 0);
     const phrases = books.reduce((s, b) => s + b.phrases.length, 0);
     const wc = books.reduce((s, b) => s + b.wordCount, 0);
-    assert(books.length === 195, 'books: ' + books.length);
-    assert(lines === 1308, 'lines: ' + lines);
-    assert(words === 1782, 'words: ' + words);
-    assert(phrases === 320, 'phrases: ' + phrases);
-    assert(wc === 6269, 'wordCount total: ' + wc);
+    assert(books.length === 490, 'books: ' + books.length);
+    assert(lines === 4026, 'lines: ' + lines);
+    assert(words === 4868, 'words: ' + words);
+    assert(phrases === 358, 'phrases: ' + phrases);
+    assert(wc === 21605, 'wordCount total: ' + wc);
 });
 
-test('per-level counts: aa 615/690/0/1197, D 693/1092/320/5072', () => {
-    [['aa', AA, 615, 690, 0, 1197], ['D', D, 693, 1092, 320, 5072]].forEach(([id, lv, l, w, p, c]) => {
+test('per-level counts: aa 802/710/0/1823, A 797/948/0/3131, B 800/973/0/3978, C 817/1014/0/5609, D 810/1223/358/7064', () => {
+    [['aa', AA, 802, 710, 0, 1823], ['A', A, 797, 948, 0, 3131], ['B', B, 800, 973, 0, 3978], ['C', C, 817, 1014, 0, 5609], ['D', D, 810, 1223, 358, 7064]].forEach(([id, lv, l, w, p, c]) => {
         const lines = lv.books.reduce((s, b) => s + b.lines.length, 0);
         const words = lv.books.reduce((s, b) => s + b.words.length, 0);
         const phrases = lv.books.reduce((s, b) => s + b.phrases.length, 0);
@@ -98,15 +104,29 @@ test('per-level counts: aa 615/690/0/1197, D 693/1092/320/5072', () => {
 });
 
 test('every book has a reasonable amount of content', () => {
+    [AA, A, B, C].forEach(lv => {
+        lv.books.forEach(b => {
+            assert(b.lines.length >= 4, b.id + ' lines: ' + b.lines.length);
+            assert(b.words.length >= 4, b.id + ' words: ' + b.words.length);
+            assert(b.phrases.length === 0, b.id + ' ' + lv.id + ' phrases should be empty: ' + b.phrases.length);
+        });
+    });
+    A.books.forEach(b => {
+        assert(b.words.length >= 6 && b.words.length <= 10, b.id + ' A words: ' + b.words.length);
+    });
+    B.books.forEach(b => {
+        assert(b.words.length >= 6 && b.words.length <= 10, b.id + ' B words: ' + b.words.length);
+    });
+    C.books.forEach(b => {
+        assert(b.words.length >= 6 && b.words.length <= 10, b.id + ' C words: ' + b.words.length);
+    });
     AA.books.forEach(b => {
-        assert(b.lines.length >= 4, b.id + ' lines: ' + b.lines.length);
-        assert(b.words.length >= 4, b.id + ' words: ' + b.words.length);
-        assert(b.phrases.length === 0, b.id + ' aa phrases should be empty: ' + b.phrases.length);
+        assert(b.words.length >= 4 && b.words.length <= 8, b.id + ' aa words: ' + b.words.length);
     });
     D.books.forEach(b => {
-        assert(b.lines.length >= 4, b.id + ' lines: ' + b.lines.length);
-        assert(b.words.length >= 7, b.id + ' words: ' + b.words.length);
-        assert(b.phrases.length >= 1 && b.phrases.length <= 4, b.id + ' phrases: ' + b.phrases.length);
+        assert(b.lines.length >= 8, b.id + ' lines: ' + b.lines.length);
+        assert(b.words.length >= 7 && b.words.length <= 14, b.id + ' words: ' + b.words.length);
+        assert(b.phrases.length >= 2 && b.phrases.length <= 4, b.id + ' phrases: ' + b.phrases.length);
     });
 });
 
@@ -121,11 +141,9 @@ test('every line has non-empty en/zh, sentence-like English', () => {
 });
 
 test('repeated refrains from the books are preserved', () => {
-    const d07 = D.books.find(b => b.id === 'D07');
-    assert(d07.lines[0].en === d07.lines[7].en, 'D07 opens and closes with the same line');
-    const d12 = D.books.find(b => b.id === 'D12');
-    const refrain = d12.lines.filter(l => l.en.includes('But winter is coming')).length;
-    assert(refrain === 4, 'D12 keeps all 4 "But winter is coming" refrains: ' + refrain);
+    const d25 = D.books.find(b => b.id === 'D25');
+    const refrain = d25.lines.filter(l => l.en.includes('But winter is coming')).length;
+    assert(refrain === 4, 'D25 keeps all 4 "But winter is coming" refrains: ' + refrain);
 });
 
 test('every word has en, pos, zh; notes are plain text', () => {
@@ -152,11 +170,12 @@ test('every word has an existing pronunciation file (audio field)', () => {
             all.push(w.audio);
         });
     });
-    assert(all.length === 1782, 'audio fields on all 1782 word entries: ' + all.length);
-    assert(new Set(all).size === 943, 'expected 943 unique audio files, got ' + new Set(all).size);
+    assert(all.length === 4868, 'audio fields on all 4868 word entries: ' + all.length);
+    assert(new Set(all).size === 2060, 'expected 2060 unique audio files, got ' + new Set(all).size);
     const razor = all.filter(a => a.startsWith('audio/raz/')).length;
     assert(razor > 0 && razor < all.length, 'expected a mix of reused audio/words and new audio/raz clips');
-    assert(new Set(all.filter(a => a.startsWith('audio/raz/'))).size === 532, 'expected 532 unique audio/raz clips');
+    assert(new Set(all.filter(a => a.startsWith('audio/raz/'))).size === 1472, 'expected 1472 unique audio/raz clips');
+    assert(new Set(all.filter(a => a.startsWith('audio/words/'))).size === 588, 'expected 588 unique reused audio/words clips');
 });
 
 test('every phrase has en, zh and a note', () => {
@@ -176,50 +195,58 @@ test('no replacement chars / placeholder markers in any text', () => {
     assert(!/TODO|TBD|待补|占位/.test(dump), 'placeholder marker found');
 });
 
-test('D03 Whale Watching uses the OCR-corrected text', () => {
-    const d03 = D.books.find(b => b.id === 'D03');
-    const text = d03.lines.map(l => l.en).join(' ');
-    assert(d03.title === 'Whale Watching', 'D03 title');
+test('D80 Whale Watching keeps the full PDF text', () => {
+    const d80 = D.books.find(b => b.id === 'D80');
+    const text = d80.lines.map(l => l.en).join(' ');
+    assert(d80.title === 'Whale Watching' && d80.titleZh === '寻找鲸鱼', 'D80 title');
+    assert(d80.lines.length === 8, 'D80 line count: ' + d80.lines.length);
     assert((text.match(/No luck\./g) || []).length === 5, 'expected five "No luck." lines');
     assert(text.includes('I watch for whales in the waves. No luck.'), 'in the waves line');
     assert(text.includes('I watch for whales by the docks. No luck.'), 'by the docks line');
-    assert(text.includes('I watched three whales follow the fish.'), 'watched line');
+    assert(text.includes('I watch three whales follow the fish.'), 'watched line');
+    assert(d80.lines[7].en === 'I watch three whales follow the fish. To spot whales, first spot their dinner!', 'last line');
 });
 
-test('D41–D92 content is present (spot checks)', () => {
-    const books = D.books;
-    const d41 = books.find(b => b.id === 'D41');
-    assert(d41 && d41.title === 'My New School' && d41.titleZh === '我的新学校', 'D41 title');
-    assert(d41.lines.length === 9 && d41.lines[0].en === 'I go to a new school.', 'D41 first line');
-    assert(d41.words[0].en === 'school' && !!d41.words[0].audio, 'D41 first word has audio');
-    const d70 = books.find(b => b.id === 'D70');
-    assert(d70 && d70.title === 'Senses' && d70.lines.length === 6, 'D70 Senses');
-    const d92 = books[books.length - 1];
-    assert(d92.id === 'D92' && d92.title === 'So Many Fish' && d92.titleZh === '好多鱼', 'D92 title');
-    assert(d92.lines.length === 8 && d92.lines[7].en === 'There are so many fish in the sea!', 'D92 last line');
-    assert(d92.words.length === 13 && d92.phrases.length === 4, 'D92 word/phrase count');
+test('D content is present (spot checks)', () => {
+    const d01 = D.books[0];
+    assert(d01.id === 'D01' && d01.title === 'A Day for Dad' && d01.titleZh === '爸爸的一天', 'D01 title');
+    assert(d01.lines.length === 8 && d01.lines[0].en.includes('Father'), 'D01 first line');
+    assert(d01.lines[7].en === 'Dad and I take naps on Father’s Day.', 'D01 last line');
+    assert(d01.words.length === 11 && d01.words[0].en.includes('Father') && !!d01.words[0].audio, 'D01 words');
+    assert(d01.phrases.length === 4, 'D01 phrases');
+
+    const d67 = D.books.find(b => b.id === 'D67');
+    assert(d67 && d67.title === 'Tadpole Teasing' && d67.emoji === '\u{1F41F}', 'D67 title/emoji');
+
+    const d90 = D.books[D.books.length - 1];
+    assert(d90.id === 'D90' && d90.title === 'Workers' && d90.titleZh === '工作者们', 'D90 title');
+    assert(d90.lines.length === 8 && d90.lines[7].en === 'What kinds of workers do you know? What kinds of work do they do?', 'D90 lines');
+    assert(d90.words.length === 14 && d90.phrases.length === 4, 'D90 word/phrase count');
 });
 
 test('aa content is present (spot checks)', () => {
     const aa01 = AA.books[0];
     assert(aa01.id === 'aa01' && aa01.title === 'Farm Animals' && aa01.titleZh === '农场动物', 'aa01 title');
-    assert(aa01.lines.length === 8 && aa01.lines[0].en === 'The cow.', 'aa01 first line');
-    assert(aa01.words.length === 8 && aa01.words[0].en === 'cow', 'aa01 first word');
+    assert(aa01.lines.length === 8 && aa01.lines[0].en === 'The dog.' && aa01.lines[7].en === 'The animals.', 'aa01 lines');
+    assert(aa01.words.length === 8 && aa01.words[0].en === 'dog', 'aa01 first word');
     assert(/^audio\/(words|raz)\//.test(aa01.words[0].audio), 'aa01 first word has audio');
     assert(aa01.phrases.length === 0, 'aa01 has no phrases');
 
     const aa38 = AA.books.find(b => b.id === 'aa38');
-    assert(aa38 && aa38.title === 'Ten' && aa38.titleZh === '十' && aa38.lines.length === 4, 'aa38 Ten');
-    assert(aa38.lines[0].en === 'Ten fingers.' && aa38.lines[3].en === 'Ten.', 'aa38 lines');
+    assert(aa38 && aa38.title === 'Ten' && aa38.titleZh === '十' && aa38.lines.length === 8, 'aa38 Ten');
+    assert(aa38.lines[0].en === 'Ten apples.' && aa38.lines[7].en === 'Ten lemons.', 'aa38 lines');
 
     const aa50 = AA.books.find(b => b.id === 'aa50');
-    assert(aa50 && aa50.title === 'Too Many Sweets' && aa50.lines.length === 5, 'aa50 Too Many Sweets');
-    assert(aa50.lines[4].en === 'Tummy ache!', 'aa50 last line');
+    assert(aa50 && aa50.title === 'Too Many Sweets' && aa50.lines.length === 8, 'aa50 Too Many Sweets');
+    assert(aa50.lines[7].en === 'My belly.', 'aa50 last line');
 
-    const aa103 = AA.books[AA.books.length - 1];
-    assert(aa103.id === 'aa103' && aa103.title === 'Jobs' && aa103.titleZh === '各种职业', 'aa103 title');
-    assert(aa103.lines.length === 7 && aa103.lines[0].en === 'Doctor.' && aa103.lines[6].en === 'Jobs.', 'aa103 lines');
-    assert(aa103.words.length === 7 && aa103.phrases.length === 0, 'aa103 counts');
+    const aa100 = AA.books[AA.books.length - 1];
+    assert(aa100.id === 'aa100' && aa100.title === 'These Are Opposites' && aa100.titleZh === '这些是相反的事物', 'aa100 title');
+    assert(aa100.lines.length === 8 && aa100.lines[0].en === 'This is big.' && aa100.lines[7].en === 'This is round.', 'aa100 lines');
+    assert(aa100.words.length === 8 && aa100.phrases.length === 0, 'aa100 counts');
+
+    const aa52 = AA.books.find(b => b.id === 'aa52');
+    assert(aa52 && aa52.title === "Valentine's Day Gifts", 'aa52 straight-apostrophe title');
 
     const aa60 = AA.books.find(b => b.id === 'aa60');
     assert(aa60.emoji === '\u{1F992}', 'aa60 zoo emoji patched to giraffe');
@@ -228,18 +255,64 @@ test('aa content is present (spot checks)', () => {
     assert(new Set(AA.books.map(b => b.emoji)).size === AA.books.length, 'aa emojis are unique');
 });
 
-test('aa level has no phrase section, D level keeps phrases', () => {
-    assert(AA.books.every(b => Array.isArray(b.phrases) && b.phrases.length === 0), 'all aa books have empty phrases');
-    assert(D.books.every(b => b.phrases.length >= 1 && b.phrases.length <= 4), 'all D books keep 1-4 curated phrases');
-    assert(AA.books.reduce((s, b) => s + b.phrases.length, 0) === 0, 'aa phrase total is 0');
-    assert(D.books.reduce((s, b) => s + b.phrases.length, 0) === 320, 'D phrase total 320');
-    assert(!RAZ_LEVELS[0].intro.includes('句型'), 'aa intro does not mention phrase/sentence patterns');
+test('A, B and C content is present (spot checks)', () => {
+    const a01 = A.books[0];
+    assert(a01.id === 'A01' && a01.title === 'Pond Animals' && a01.titleZh === '池塘动物', 'A01 title');
+    assert(a01.lines.length === 8 && a01.lines[0].en === 'I see eight bugs.' && a01.lines[7].en === 'I see one pond.', 'A01 lines');
+    assert(a01.words.length === 10 && a01.words[0].en === 'see', 'A01 words');
+    assert(a01.phrases.length === 0, 'A01 has no phrases');
+    assert(a01.emoji === '\u{1F9A2}', 'A01 emoji');
+
+    const a99 = A.books[A.books.length - 1];
+    assert(a99.id === 'A99' && a99.title === 'This Lizard' && a99.titleZh === '这只蜥蜴', 'A99 title');
+    assert(a99.lines.length === 8 && a99.lines[0].en === 'This lizard is big.', 'A99 lines');
+    assert(a99.words.length === 9 && a99.words[0].en === 'lizard', 'A99 words');
+
+    const b01 = B.books[0];
+    assert(b01.id === 'B01' && b01.title === 'Taking Care of Chase' && b01.titleZh === '照顾蔡斯', 'B01 title');
+    assert(b01.lines.length === 8 && b01.lines[0].en === 'I feed my new dog.' && b01.lines[7].en === 'My new dog loves me!', 'B01 lines');
+    assert(b01.words.length === 9 && b01.words[0].en === 'feed' && !!b01.words[0].audio, 'B01 words');
+
+    const b99 = B.books[B.books.length - 1];
+    assert(b99.id === 'B99' && b99.title === 'This Turtle' && b99.titleZh === '这只乌龟', 'B99 title');
+    assert(b99.lines.length === 8 && b99.lines[0].en === 'This turtle is big.' && b99.lines[7].en === 'This turtle is funny looking.', 'B99 lines');
+    assert(b99.words.length === 10 && b99.phrases.length === 0, 'B99 counts');
+
+    const c01 = C.books[0];
+    assert(c01.id === 'C01' && c01.title === 'What Is at the Zoo?' && c01.titleZh === '动物园里有什么？', 'C01 title');
+    assert(c01.lines.length === 8 && c01.lines[0].en === 'Are there bears at the zoo? Yes, there are.' && c01.lines[7].en === 'Are there dinosaurs at the zoo? No, there are not.', 'C01 lines');
+    assert(c01.words.length === 10 && c01.words[0].en === 'zoo', 'C01 words');
+    assert(c01.phrases.length === 0, 'C01 has no phrases');
+
+    const c102 = C.books[C.books.length - 1];
+    assert(c102.id === 'C102' && c102.title === 'My Tree House' && c102.titleZh === '我的树屋', 'C102 title');
+    assert(c102.lines.length === 8 && c102.lines[7].en === 'My tree house has a silly slide.', 'C102 lines');
+    assert(c102.words.length === 10, 'C102 words');
+
+    assert(new Set(A.books.map(b => b.emoji)).size === A.books.length, 'A emojis are unique');
+    assert(new Set(B.books.map(b => b.emoji)).size === B.books.length, 'B emojis are unique');
+    assert(new Set(C.books.map(b => b.emoji)).size === C.books.length, 'C emojis are unique');
+    assert(new Set(D.books.map(b => b.emoji)).size === D.books.length, 'D emojis are unique');
+    const a60 = A.books.find(b => b.id === 'A60');
+    assert(a60.emoji === '\u{1F3CB}\u{FE0F}', 'A60 gym emoji');
+    const b86 = B.books.find(b => b.id === 'B86');
+    assert(b86.emoji === '\u{1F43B}', 'B86 bear emoji');
+});
+
+test('only D level has a phrase section; aa / A / B / C levels have none', () => {
+    [AA, A, B, C].forEach(lv => {
+        assert(lv.books.every(b => Array.isArray(b.phrases) && b.phrases.length === 0), 'all ' + lv.id + ' books have empty phrases');
+        assert(lv.books.reduce((s, b) => s + b.phrases.length, 0) === 0, lv.id + ' phrase total is 0');
+        assert(!lv.intro.includes('句型'), lv.id + ' intro does not mention phrase/sentence patterns');
+    });
+    assert(D.books.every(b => b.phrases.length >= 2 && b.phrases.length <= 4), 'all D books keep 2-4 curated phrases');
+    assert(D.books.reduce((s, b) => s + b.phrases.length, 0) === 358, 'D phrase total 358');
 });
 
 // ---------- UI module (pure parts) ----------
 test('RazReading exposes data helpers and default state', () => {
     assert(RazReading && typeof RazReading === 'object', 'RazReading global');
-    assert(RazReading.levels().length === 2, 'levels()');
+    assert(RazReading.levels().length === 5, 'levels()');
     assert(RazReading.state.showZh === false, 'translations hidden by default');
     assert(RazReading.state.levelId === null && RazReading.state.bookId === null, 'starts on level view');
     assert(typeof RazReading.show === 'function' && typeof RazReading.render === 'function', 'methods exist');
@@ -256,7 +329,7 @@ test('RazReading.level()/book() resolve by state', () => {
     const lv = RazReading.level();
     const b = RazReading.book();
     assert(lv && lv.id === 'D', 'level resolved');
-    assert(b && b.id === 'D05' && b.title === 'Where Animals Live', 'book resolved by id');
+    assert(b && b.id === 'D05' && b.title === 'Animal Horns', 'book resolved by id');
     RazReading.state.levelId = 'Z';
     assert(RazReading.level() === null, 'unknown level -> null');
     assert(RazReading.book() === null, 'unknown book -> null');
@@ -273,22 +346,28 @@ test('esc() escapes HTML special characters', () => {
     assert(RazReading.esc(undefined) === '', 'undefined -> empty');
 });
 
-test('renderLevels() lists both levels and both book counts', () => {
+test('renderLevels() lists all five levels and their book counts', () => {
     const html = RazReading.renderLevels();
-    assert((html.match(/class="raz-level-card"/g) || []).length === 2, 'two level cards');
-    assert(html.includes('aa 级') && html.includes('D 级'), 'both level names');
-    assert(html.includes('103 本绘本 · 615 句 · 约 1197 词'), 'aa level meta');
-    assert(html.includes('92 本绘本 · 693 句 · 约 5072 词'), 'D level meta');
-    assert(html.includes('目前收录 aa 级、D 级，共 195 本绘本'), 'footer note totals');
+    assert((html.match(/class="raz-level-card"/g) || []).length === 5, 'five level cards');
+    ['aa 级', 'A 级', 'B 级', 'C 级', 'D 级'].forEach(n => assert(html.includes(n), 'level name ' + n));
+    assert(html.includes('100 本绘本 · 802 行 · 约 1823 词'), 'aa level meta');
+    assert(html.includes('99 本绘本 · 797 行 · 约 3131 词'), 'A level meta');
+    assert(html.includes('99 本绘本 · 800 行 · 约 3978 词'), 'B level meta');
+    assert(html.includes('102 本绘本 · 817 行 · 约 5609 词'), 'C level meta');
+    assert(html.includes('90 本绘本 · 810 行 · 约 7064 词'), 'D level meta');
+    assert(html.includes('目前收录 aa 级、A 级、B 级、C 级、D 级，共 490 本绘本'), 'footer note totals');
 });
 
-test('renderBooks() works for the aa level', () => {
-    RazReading.state.levelId = 'aa';
-    RazReading.state.bookId = null;
-    const html = RazReading.renderBooks();
-    assert((html.match(/data-raz="book"/g) || []).length === 103, '103 aa book cards');
-    assert(html.includes('aa 级书单'), 'aa heading');
-    assert(html.includes('Farm Animals') && html.includes('Jobs'), 'first & last aa titles');
+test('renderBooks() works for the aa / A / B / C levels', () => {
+    [['aa', 100, 'Farm Animals', 'These Are Opposites'], ['A', 99, 'Pond Animals', 'This Lizard'], ['B', 99, 'Taking Care of Chase', 'This Turtle'], ['C', 102, 'What Is at the Zoo?', 'My Tree House']].forEach(([id, count, first, last]) => {
+        RazReading.state.levelId = id;
+        RazReading.state.bookId = null;
+        const html = RazReading.renderBooks();
+        assert((html.match(/data-raz="book"/g) || []).length === count, count + ' ' + id + ' book cards');
+        assert(html.includes(id + ' 级书单'), id + ' heading');
+        assert(html.includes(first) && html.includes(last), 'first & last ' + id + ' titles');
+        assert(html.includes(count + ' 本'), id + ' list count');
+    });
     RazReading.state.levelId = null;
 });
 
@@ -306,13 +385,15 @@ test('every book can be selected by id and has unique title', () => {
     RazReading.state.bookId = null;
 });
 
-test('renderBook(): aa has no phrase section, D still has one', () => {
-    RazReading.state.levelId = 'aa';
-    RazReading.state.bookId = 'aa01';
-    let html = RazReading.renderBook();
-    assert(html.includes('重点词汇'), 'aa book keeps the words section');
-    assert(!html.includes('raz-phrase'), 'aa book has no phrase markup');
-    assert(!html.includes('重点短语'), 'aa book has no phrase heading');
+test('renderBook(): aa / A / B / C have no phrase section, D still has one', () => {
+    [['aa', 'aa01'], ['A', 'A01'], ['B', 'B01'], ['C', 'C01']].forEach(([id, bookId]) => {
+        RazReading.state.levelId = id;
+        RazReading.state.bookId = bookId;
+        const html2 = RazReading.renderBook();
+        assert(html2.includes('重点词汇'), id + ' book keeps the words section');
+        assert(!html2.includes('raz-phrase'), id + ' book has no phrase markup');
+        assert(!html2.includes('重点短语'), id + ' book has no phrase heading');
+    });
     RazReading.state.levelId = 'D';
     RazReading.state.bookId = 'D01';
     html = RazReading.renderBook();
@@ -320,6 +401,44 @@ test('renderBook(): aa has no phrase section, D still has one', () => {
     assert(html.includes('raz-phrase'), 'D book keeps phrase markup');
     RazReading.state.levelId = null;
     RazReading.state.bookId = null;
+});
+
+test('fuzzyMatch(): case-insensitive substring, subsequence and Chinese', () => {
+    assert(RazReading.fuzzyMatch('turtle', 'This Turtle'), 'case-insensitive substring');
+    assert(RazReading.fuzzyMatch('TURT', 'This Turtle'), 'upper-case query');
+    assert(RazReading.fuzzyMatch('treehouse', 'My Tree House'), 'space-ignoring substring');
+    assert(RazReading.fuzzyMatch('ttl', 'Turtle'), 'subsequence ttl -> Turtle');
+    assert(RazReading.fuzzyMatch('树屋', '我的树屋'), 'Chinese substring');
+    assert(!RazReading.fuzzyMatch('zzzz', 'This Turtle'), 'no match');
+    assert(RazReading.fuzzyMatch('', 'anything'), 'empty query matches all');
+});
+
+test('bookMatches(): matches title / titleZh / id', () => {
+    const c01 = C.books[0];
+    assert(RazReading.bookMatches(c01, 'zoo'), 'matches title');
+    assert(RazReading.bookMatches(c01, '动物园'), 'matches titleZh');
+    assert(RazReading.bookMatches(c01, 'C01'), 'matches id');
+    assert(!RazReading.bookMatches(c01, 'qqqq'), 'nonsense does not match');
+    assert(C.books.filter(b => RazReading.bookMatches(b, '树')).length === 2, 'C 树 -> 2 books');
+    assert(B.books.filter(b => RazReading.bookMatches(b, 'turtle')).length === 1, 'B turtle -> 1 book');
+});
+
+test('renderBooks(): search box + random pick button are present', () => {
+    RazReading.state.levelId = 'C';
+    RazReading.state.bookId = null;
+    RazReading.state.query = '';
+    RazReading.state.pickedId = null;
+    const html3 = RazReading.renderBooks();
+    assert(html3.includes('id="razSearchInput"'), 'search input');
+    assert(html3.includes('data-raz="random"'), 'random button');
+    assert(html3.includes('随机选一本'), 'random button text');
+    assert(html3.includes('id="razSearchEmpty"'), 'search empty state');
+    assert(html3.includes('data-raz="clear-search"'), 'clear search button');
+    RazReading.state.query = 'zoo';
+    const html4 = RazReading.renderBooks();
+    assert(html4.includes('value="zoo"'), 'query is kept in input value');
+    RazReading.state.query = '';
+    RazReading.state.levelId = null;
 });
 
 console.log('\n===== summary =====');

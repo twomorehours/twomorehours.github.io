@@ -5,7 +5,10 @@ const RazReading = {
         levelId: null,
         bookId: null,
         showZh: false,
-        bound: false
+        bound: false,
+        query: '',
+        pickedId: null,
+        rolling: false
     },
 
     levels() {
@@ -31,10 +34,13 @@ const RazReading = {
     // 进入 RAZ 阅读：总是从「选级别」开始
     show() {
         this.stopAudio();
+        this.cancelRandom();
         this.hideOtherScreens();
         this.state.levelId = null;
         this.state.bookId = null;
         this.state.showZh = false;
+        this.state.query = '';
+        this.state.pickedId = null;
         const screen = document.getElementById('razScreen');
         if (screen) screen.style.display = 'flex';
         this.bind();
@@ -60,22 +66,44 @@ const RazReading = {
         if (!app) return;
         this.state.bound = true;
         app.addEventListener('click', (e) => this.onClick(e));
+        app.addEventListener('input', (e) => this.onInput(e));
+        // 抽签浮层打开时，不让滚轮 / 触摸拖动把底下的书单滚来滚去
+        app.addEventListener('wheel', (e) => {
+            if (this.rollOpen()) e.preventDefault();
+        }, { passive: false });
+        app.addEventListener('touchmove', (e) => {
+            if (this.rollOpen()) e.preventDefault();
+        }, { passive: false });
+        document.addEventListener('keydown', (e) => {
+            if ((e.key === 'Escape' || e.key === 'Esc') && this.rollOpen()) this.closeRoll(true);
+        });
     },
 
     onClick(e) {
+        if (e.target && e.target.id === 'razRollOverlay') {
+            this.closeRoll(true);
+            return;
+        }
         const el = e.target.closest('[data-raz]');
         if (!el || el.disabled) return;
         const action = el.getAttribute('data-raz');
         if (action === 'level') {
+            this.cancelRandom();
             this.state.levelId = el.getAttribute('data-level');
             this.state.bookId = null;
+            this.state.query = '';
+            this.state.pickedId = null;
             this.render();
         } else if (action === 'book') {
+            if (this.state.rolling) return;
             this.state.bookId = el.getAttribute('data-book');
             this.render();
         } else if (action === 'levels') {
+            this.cancelRandom();
             this.state.levelId = null;
             this.state.bookId = null;
+            this.state.query = '';
+            this.state.pickedId = null;
             this.render();
         } else if (action === 'books') {
             this.state.bookId = null;
@@ -88,6 +116,23 @@ const RazReading = {
             this.toggleZh();
         } else if (action === 'play-word') {
             this.playWord(Number(el.getAttribute('data-wi')));
+        } else if (action === 'random') {
+            this.pickRandom();
+        } else if (action === 'roll-start') {
+            this.startPickedBook();
+        } else if (action === 'roll-again') {
+            this.pickRandom();
+        } else if (action === 'roll-close') {
+            this.closeRoll(true);
+        } else if (action === 'clear-search') {
+            this.clearSearch();
+        }
+    },
+
+    onInput(e) {
+        if (e.target && e.target.id === 'razSearchInput') {
+            this.state.query = e.target.value;
+            this.applyFilter();
         }
     },
 
@@ -118,7 +163,229 @@ const RazReading = {
         });
     },
 
+    // ---------- 书单搜索 / 随机选一本 ----------
+    // 模糊匹配：忽略大小写和空格，先找连续子串，再找按顺序出现的字符（如输入 ttl 也能匹配 Turtle）
+    normSearch(s) {
+        return String(s == null ? '' : s).toLowerCase().replace(/[\s\u3000]+/g, '');
+    },
+
+    fuzzyMatch(query, haystack) {
+        const q = this.normSearch(query);
+        if (!q) return true;
+        const text = String(haystack == null ? '' : haystack).toLowerCase();
+        if (this.normSearch(text).includes(q)) return true;
+        let i = 0;
+        for (let k = 0; k < text.length && i < q.length; k++) {
+            if (text[k] === q[i]) i++;
+        }
+        return i === q.length;
+    },
+
+    bookMatches(b, query) {
+        return this.fuzzyMatch(query, b.title) || this.fuzzyMatch(query, b.titleZh) || this.fuzzyMatch(query, b.id);
+    },
+
+    applyFilter() {
+        const lv = this.level();
+        const grid = document.getElementById('razBookGrid');
+        if (!lv || !grid) return;
+        const q = (this.state.query || '').trim();
+        let shown = 0;
+        grid.querySelectorAll('.raz-book-card').forEach(card => {
+            const b = lv.books.find(x => x.id === card.getAttribute('data-book'));
+            const ok = !q || (b && this.bookMatches(b, q));
+            card.hidden = !ok;
+            if (ok) shown++;
+        });
+        const sub = document.getElementById('razListSub');
+        if (sub) sub.textContent = q ? `找到 ${shown} 本和「${q}」相关的绘本` : (sub.getAttribute('data-default') || sub.textContent);
+        const clear = document.getElementById('razSearchClear');
+        if (clear) clear.hidden = !q;
+        const empty = document.getElementById('razSearchEmpty');
+        if (empty) {
+            empty.hidden = !(q && shown === 0);
+            const et = document.getElementById('razSearchEmptyText');
+            if (et) et.textContent = q ? `没有找到和「${q}」匹配的绘本` : '没有找到匹配的绘本';
+        }
+    },
+
+    clearSearch() {
+        this.state.query = '';
+        const input = document.getElementById('razSearchInput');
+        if (input) {
+            input.value = '';
+            input.focus();
+        }
+        this.applyFilter();
+    },
+
+    cancelRandom() {
+        if (this._rollTimer) {
+            clearTimeout(this._rollTimer);
+            this._rollTimer = null;
+        }
+        this.state.rolling = false;
+    },
+
+    // 随机选一本：弹出一张「抽签卡」轮转候选绘本 → 减速 → 定格 → 开始阅读 / 再抽一本。
+    // 全程不动书单的滚动位置；抽签结果用浮层展示，所以高亮永远看得见，页面也不会上下跳。
+    pickRandom() {
+        if (this.state.rolling) return;
+        const lv = this.level();
+        if (!lv) return;
+        const cards = Array.from(document.querySelectorAll('#razApp .raz-book-card')).filter(c => !c.hidden);
+        const status = document.getElementById('razRandomStatus');
+        if (!cards.length) {
+            if (status) {
+                status.hidden = false;
+                status.textContent = '没有可抽取的绘本，先换个搜索词试试';
+            }
+            return;
+        }
+        const candidates = cards.map(c => lv.books.find(b => b.id === c.getAttribute('data-book'))).filter(Boolean);
+        let pool = candidates;
+        if (candidates.length > 1 && this.state.pickedId) {
+            const rest = candidates.filter(b => b.id !== this.state.pickedId);
+            if (rest.length) pool = rest;
+        }
+        const target = pool[Math.floor(Math.random() * pool.length)];
+        const targetId = target.id;
+        this.cancelRandom();
+        this.state.pickedId = null;
+        document.querySelectorAll('#razApp .raz-book-card.is-picked').forEach(c => c.classList.remove('is-picked'));
+        const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+        this.state.rolling = true;
+        const btn = document.getElementById('razRandomBtn');
+        if (btn) {
+            btn.disabled = true;
+            btn.classList.add('is-rolling');
+            btn.textContent = '🎲 正在挑选…';
+        }
+        if (status) {
+            status.hidden = false;
+            status.textContent = '🎲 正在挑选绘本…';
+        }
+        const overlay = document.getElementById('razRollOverlay');
+        if (overlay) overlay.hidden = false;
+        const actions = document.getElementById('razRollActions');
+        if (actions) actions.hidden = true;
+        const slot = document.getElementById('razRollSlot');
+        if (slot) slot.classList.add('is-rolling');
+        const tip = document.getElementById('razRollTip');
+        if (tip) tip.textContent = '正在挑选…';
+
+        if (reduce) {
+            this.finishRandom(targetId);
+            return;
+        }
+
+        const delays = [50, 50, 55, 60, 65, 75, 85, 100, 120, 145, 175, 215, 260, 320, 390, 480];
+        let step = 0;
+        let prevId = null;
+        const tick = () => {
+            this._rollTimer = null;
+            if (!this.state.rolling) return;
+            let cand;
+            if (step === delays.length - 1) {
+                cand = target;
+            } else {
+                do { cand = candidates[Math.floor(Math.random() * candidates.length)]; }
+                while (candidates.length > 1 && cand.id === prevId);
+            }
+            this.showRollCandidate(cand);
+            prevId = cand.id;
+            step++;
+            if (step < delays.length) {
+                this._rollTimer = setTimeout(tick, delays[step - 1]);
+            } else {
+                this._rollTimer = setTimeout(() => this.finishRandom(targetId), 90);
+            }
+        };
+        tick();
+    },
+
+    // 把一本绘本的封面 emoji / 编号 / 书名填进抽签卡
+    showRollCandidate(b) {
+        const put = (id, text) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = text == null ? '' : String(text);
+        };
+        put('razRollEmoji', b.emoji || '📘');
+        put('razRollId', b.id);
+        put('razRollTitle', b.title);
+        put('razRollZh', b.titleZh || '');
+    },
+
+    rollOpen() {
+        const o = document.getElementById('razRollOverlay');
+        return !!(o && !o.hidden);
+    },
+
+    finishRandom(bookId) {
+        this.cancelRandom();
+        const lv = this.level();
+        if (!lv) return;
+        const b = lv.books.find(x => x.id === bookId);
+        if (!b) return;
+        this.state.pickedId = bookId;
+        document.querySelectorAll('#razApp .raz-book-card.is-rolling').forEach(c => c.classList.remove('is-rolling'));
+        const card = document.querySelector(`#razApp .raz-book-card[data-book="${bookId}"]`);
+        if (card) card.classList.add('is-picked');
+        this.showRollCandidate(b);
+        const overlay = document.getElementById('razRollOverlay');
+        if (overlay) overlay.hidden = false;
+        const slot = document.getElementById('razRollSlot');
+        if (slot) slot.classList.remove('is-rolling');
+        const tip = document.getElementById('razRollTip');
+        if (tip) tip.textContent = '🎯 就选这本！';
+        const actions = document.getElementById('razRollActions');
+        if (actions) actions.hidden = false;
+        const btn = document.getElementById('razRandomBtn');
+        if (btn) {
+            btn.disabled = false;
+            btn.classList.remove('is-rolling');
+            btn.textContent = '🎲 再抽一本';
+        }
+        const status = document.getElementById('razRandomStatus');
+        if (status) {
+            status.hidden = false;
+            status.textContent = `🎯 就选这本：${b.id}《${b.title}》${b.titleZh ? ' · ' + b.titleZh : ''} — 点卡片开始阅读`;
+        }
+        const startBtn = document.getElementById('razRollStart');
+        if (startBtn) {
+            try { startBtn.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+        }
+    },
+
+    // 关闭抽签浮层。只有「关闭 / 点遮罩 / Esc」这种要看书单的动作，才在选完之后滚到选中的卡片；
+    // 点「开始阅读」直接进阅读页（render 会把滚动位置归零），不滚动书单。
+    closeRoll(scrollToPick) {
+        this.cancelRandom();
+        const overlay = document.getElementById('razRollOverlay');
+        if (overlay) overlay.hidden = true;
+        const slot = document.getElementById('razRollSlot');
+        if (slot) slot.classList.remove('is-rolling');
+        if (!scrollToPick || !this.state.pickedId) return;
+        const card = document.querySelector(`#razApp .raz-book-card[data-book="${this.state.pickedId}"]`);
+        if (!card) return;
+        const r = card.getBoundingClientRect();
+        const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+        if (r.top < 0 || r.bottom > vh) {
+            try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+            catch (e) { card.scrollIntoView(); }
+        }
+    },
+
+    startPickedBook() {
+        if (!this.state.pickedId) return;
+        this.closeRoll(false);
+        this.state.bookId = this.state.pickedId;
+        this.render();
+    },
+
     render() {
+        this.cancelRandom();
         this.stopAudio();
         const app = document.getElementById('razApp');
         if (!app) return;
@@ -127,6 +394,7 @@ const RazReading = {
         } else if (this.level()) {
             this.state.bookId = null;
             app.innerHTML = this.renderBooks();
+            this.applyFilter();
         } else {
             this.state.levelId = null;
             this.state.bookId = null;
@@ -149,7 +417,7 @@ const RazReading = {
                 <span class="raz-level-main">
                     <span class="raz-level-name">${this.esc(lv.name)}</span>
                     <span class="raz-level-desc">${this.esc(lv.intro || '')}</span>
-                    <span class="raz-level-meta">${n} 本绘本 · ${lines} 句 · 约 ${words} 词</span>
+                    <span class="raz-level-meta">${n} 本绘本 · ${lines} 行 · 约 ${words} 词</span>
                 </span>
                 <span class="raz-level-arrow">开始阅读 →</span>
             </button>`;
@@ -167,7 +435,10 @@ const RazReading = {
     renderBooks() {
         const lv = this.level();
         const books = lv.books;
-        const cards = books.map(b => `<button class="raz-book-card" type="button" data-raz="book" data-book="${this.esc(b.id)}">
+        const q = this.state.query || '';
+        const picked = this.state.pickedId ? books.find(b => b.id === this.state.pickedId) : null;
+        const cards = books.map(b => `<button class="raz-book-card${this.state.pickedId === b.id ? ' is-picked' : ''}" type="button" data-raz="book" data-book="${this.esc(b.id)}">
+            <span class="raz-pick-badge">🎯 随机选中</span>
             <span class="raz-book-cover">
                 <span class="raz-book-emoji">${this.esc(b.emoji || '📘')}</span>
                 <span class="raz-book-num">${this.esc(b.id)}</span>
@@ -180,15 +451,51 @@ const RazReading = {
             </span>
         </button>`).join('');
         const total = books.reduce((s, b) => s + (b.wordCount || 0), 0);
+        const subDefault = `${books.length} 本 · 约 ${total} 词 · 选一本开始读`;
+        const pickText = picked
+            ? `🎯 就选这本：${this.esc(picked.id)}《${this.esc(picked.title)}》${picked.titleZh ? ' · ' + this.esc(picked.titleZh) : ''} — 点卡片开始阅读`
+            : '';
         return `<div class="raz-topbar">
             <button class="raz-back-btn" type="button" data-raz="levels">← 级别</button>
             <span class="raz-crumb">${this.esc(lv.name)} · ${books.length} 本</span>
         </div>
         <div class="raz-list-head">
             <h1>📚 ${this.esc(lv.name)}书单</h1>
-            <p class="raz-list-sub">${books.length} 本 · 约 ${total} 词 · 选一本开始读</p>
+            <p class="raz-list-sub" id="razListSub" data-default="${this.esc(subDefault)}">${this.esc(subDefault)}</p>
         </div>
-        <div class="raz-book-grid">${cards}</div>`;
+        <div class="raz-tools">
+            <div class="raz-search-box">
+                <span class="raz-search-icon" aria-hidden="true">🔍</span>
+                <input class="raz-search-input" id="razSearchInput" type="search" value="${this.esc(q)}" placeholder="搜索绘本名（中文 / 英文 / 编号）" aria-label="搜索绘本" autocomplete="off" spellcheck="false" enterkeyhint="search">
+                <button class="raz-search-clear" id="razSearchClear" type="button" data-raz="clear-search" aria-label="清空搜索"${q ? '' : ' hidden'}>✕</button>
+            </div>
+            <button class="raz-random-btn" id="razRandomBtn" type="button" data-raz="random">🎲 ${picked ? '再抽一本' : '随机选一本'}</button>
+        </div>
+        <div class="raz-random-status" id="razRandomStatus"${picked ? '' : ' hidden'}>${pickText}</div>
+        <div class="raz-book-grid" id="razBookGrid">${cards}</div>
+        <div class="raz-search-empty" id="razSearchEmpty"${q ? '' : ' hidden'}>
+            <div class="raz-search-empty-icon" aria-hidden="true">🔍</div>
+            <p class="raz-search-empty-text" id="razSearchEmptyText">没有找到匹配的绘本</p>
+            <p class="raz-search-empty-sub">试试更短的关键词：英文书名、中文书名或编号都可以</p>
+            <button class="raz-search-empty-btn" type="button" data-raz="clear-search">查看全部 ${books.length} 本</button>
+        </div>
+        <div class="raz-roll-overlay" id="razRollOverlay" hidden>
+            <div class="raz-roll-panel" role="dialog" aria-modal="true" aria-label="随机选一本">
+                <button class="raz-roll-x" type="button" data-raz="roll-close" aria-label="关闭抽签">✕</button>
+                <div class="raz-roll-kicker"><span aria-hidden="true">🎲</span> 随机选一本</div>
+                <div class="raz-roll-slot" id="razRollSlot">
+                    <span class="raz-roll-emoji" id="razRollEmoji" aria-hidden="true">📘</span>
+                    <span class="raz-roll-id" id="razRollId">--</span>
+                    <div class="raz-roll-title" id="razRollTitle"></div>
+                    <div class="raz-roll-zh" id="razRollZh"></div>
+                </div>
+                <p class="raz-roll-tip" id="razRollTip" role="status" aria-live="polite">正在挑选…</p>
+                <div class="raz-roll-actions" id="razRollActions" hidden>
+                    <button class="raz-roll-start" id="razRollStart" type="button" data-raz="roll-start">📖 开始阅读</button>
+                    <button class="raz-roll-again" id="razRollAgain" type="button" data-raz="roll-again">🎲 再抽一本</button>
+                </div>
+            </div>
+        </div>`;
     },
 
     renderBook() {
@@ -242,7 +549,7 @@ const RazReading = {
                 <div class="raz-book-meta">
                     <span class="raz-chip">${b.wordCount} 词</span>
                     ${b.lexile ? `<span class="raz-chip">蓝思 ${e(b.lexile)}</span>` : ''}
-                    <span class="raz-chip">${b.lines.length} 句</span>
+                    <span class="raz-chip">${b.lines.length} 行</span>
                 </div>
             </div>
         </header>
@@ -271,9 +578,12 @@ const RazReading = {
     // 返回游戏合集时清掉停留的绘本状态
     stop() {
         this.stopAudio();
+        this.cancelRandom();
         this.state.levelId = null;
         this.state.bookId = null;
         this.state.showZh = false;
+        this.state.query = '';
+        this.state.pickedId = null;
     },
 
     // 播放重点词汇预生成读音；缺失或播放失败时回退到浏览器语音合成

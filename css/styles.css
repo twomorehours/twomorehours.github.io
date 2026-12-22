@@ -2276,6 +2276,349 @@ body {
     margin: 0;
 }
 
+/* 书单工具：搜索 + 随机选一本 */
+.raz-tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.raz-search-box {
+    position: relative;
+    flex: 1 1 240px;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.raz-search-icon {
+    position: absolute;
+    left: 14px;
+    font-size: 14px;
+    opacity: 0.65;
+    pointer-events: none;
+}
+
+.raz-search-input {
+    width: 100%;
+    padding: 10px 40px 10px 38px;
+    font-size: 14.5px;
+    font-family: inherit;
+    color: #34396a;
+    background: #fff;
+    border: 2px solid #dfe3fb;
+    border-radius: 999px;
+    outline: none;
+    box-shadow: 0 4px 14px rgba(90, 100, 180, 0.07);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.raz-search-input::placeholder {
+    color: #a2a8cb;
+}
+
+.raz-search-input:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.16);
+}
+
+.raz-search-input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.raz-search-clear {
+    position: absolute;
+    right: 8px;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: #eef0ff;
+    color: #667eea;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.raz-search-clear:hover {
+    background: #667eea;
+    color: #fff;
+}
+
+.raz-search-clear[hidden] {
+    display: none;
+}
+
+.raz-random-btn {
+    flex: 0 0 auto;
+    padding: 10px 20px;
+    font-size: 14.5px;
+    font-family: inherit;
+    font-weight: bold;
+    color: #fff;
+    background: linear-gradient(135deg, #f6a13c, #f06a8e);
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 8px 18px rgba(240, 106, 142, 0.28);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+}
+
+.raz-random-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(240, 106, 142, 0.36);
+}
+
+.raz-random-btn:disabled {
+    opacity: 0.75;
+    cursor: default;
+    transform: none;
+}
+
+.raz-random-status {
+    margin: 0 0 12px;
+    padding: 9px 14px;
+    border-radius: 12px;
+    background: #fff5e6;
+    border: 1px solid #ffdca8;
+    color: #8a5a00;
+    font-size: 13.5px;
+    text-align: center;
+    line-height: 1.5;
+}
+
+.raz-random-status[hidden] {
+    display: none;
+}
+
+.raz-search-empty {
+    padding: 34px 16px 30px;
+    text-align: center;
+    color: #8a90b8;
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 6px 18px rgba(90, 100, 180, 0.07);
+}
+
+.raz-search-empty[hidden] {
+    display: none;
+}
+
+.raz-search-empty-icon {
+    font-size: 34px;
+    line-height: 1.2;
+    margin-bottom: 6px;
+    opacity: 0.75;
+}
+
+.raz-search-empty-text {
+    margin: 0 0 4px;
+    font-size: 16px;
+    color: #4d5480;
+    font-weight: bold;
+}
+
+.raz-search-empty-sub {
+    margin: 0 0 14px;
+    font-size: 13px;
+}
+
+.raz-search-empty-btn {
+    padding: 8px 18px;
+    font-size: 13.5px;
+    font-family: inherit;
+    color: #5560a8;
+    background: #f4f5ff;
+    border: 2px solid #d5d9f5;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.raz-search-empty-btn:hover {
+    border-color: #667eea;
+}
+
+/* 随机抽签时书单顶部的状态条会出现/变化，关掉 Chrome 的 scroll anchoring，
+   避免浏览器为了“保持画面稳定”自动把书单滚动位置挪走 */
+.game-container {
+    overflow-anchor: none;
+}
+
+/* ---------- 随机选一本：抽签浮层（不动书单的滚动位置） ---------- */
+.raz-roll-overlay[hidden] {
+    display: none;
+}
+
+.raz-roll-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(34, 31, 66, 0.52);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+}
+
+.raz-roll-panel {
+    position: relative;
+    width: min(320px, 100%);
+    padding: 20px 20px 18px;
+    border-radius: 24px;
+    background: #fff;
+    box-shadow: 0 24px 60px rgba(28, 22, 70, 0.35);
+    text-align: center;
+    animation: razRollIn 0.22s ease-out;
+}
+
+@keyframes razRollIn {
+    from { opacity: 0; transform: translateY(12px) scale(0.96); }
+    to { opacity: 1; transform: none; }
+}
+
+.raz-roll-x {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: #f4f5ff;
+    color: #8a90b8;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.raz-roll-x:hover {
+    background: #e9ebff;
+    color: #5560a8;
+}
+
+.raz-roll-kicker {
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 0.04em;
+    color: #8a7bb0;
+}
+
+.raz-roll-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin-top: 12px;
+    padding: 20px 14px 18px;
+    border: 2px solid #f1d9a8;
+    border-radius: 18px;
+    background: linear-gradient(160deg, #fff8ea 0%, #f8f2ff 100%);
+    transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.raz-roll-slot.is-rolling {
+    border-color: #ffb300;
+    box-shadow: 0 0 0 4px rgba(255, 179, 0, 0.18), 0 10px 24px rgba(255, 150, 0, 0.18);
+}
+
+.raz-roll-emoji {
+    font-size: 58px;
+    line-height: 1.15;
+}
+
+.raz-roll-id {
+    padding: 1px 10px;
+    border-radius: 999px;
+    background: #fff;
+    color: #8a7bb0;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 0.04em;
+}
+
+.raz-roll-title {
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.25;
+    color: #2f2d4a;
+    overflow-wrap: anywhere;
+}
+
+.raz-roll-zh {
+    font-size: 14px;
+    color: #6f6b8c;
+}
+
+.raz-roll-tip {
+    min-height: 20px;
+    margin: 12px 0 0;
+    font-size: 14px;
+    font-weight: bold;
+    color: #d97706;
+}
+
+.raz-roll-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.raz-roll-actions[hidden] {
+    display: none;
+}
+
+.raz-roll-start,
+.raz-roll-again {
+    flex: 1 1 0;
+    padding: 11px 10px;
+    border: none;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 14.5px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.raz-roll-start {
+    color: #fff;
+    background: linear-gradient(135deg, #f6a13c, #f06a8e);
+    box-shadow: 0 8px 18px rgba(240, 106, 142, 0.28);
+}
+
+.raz-roll-again {
+    color: #5560a8;
+    background: #f4f5ff;
+    border: 2px solid #d5d9f5;
+}
+
+.raz-roll-start:hover,
+.raz-roll-again:hover {
+    transform: translateY(-1px);
+}
+
+@media (max-width: 560px) {
+    .raz-roll-panel {
+        padding: 18px 16px 16px;
+    }
+
+    .raz-roll-emoji {
+        font-size: 50px;
+    }
+
+    .raz-roll-title {
+        font-size: 20px;
+    }
+}
+
 .raz-book-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -2301,6 +2644,45 @@ body {
     transform: translateY(-2px);
     border-color: #c9cef8;
     box-shadow: 0 10px 24px rgba(90, 100, 180, 0.16);
+}
+
+.raz-book-card[hidden] {
+    display: none;
+}
+
+.raz-pick-badge {
+    display: none;
+    align-self: flex-start;
+    padding: 2px 8px;
+    margin-bottom: 2px;
+    border-radius: 999px;
+    background: #ffe8bf;
+    color: #a15c00;
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 1.6;
+}
+
+.raz-book-card.is-rolling {
+    border-color: #ffb300;
+    box-shadow: 0 0 0 4px rgba(255, 179, 0, 0.25), 0 12px 28px rgba(255, 150, 0, 0.3);
+    transform: translateY(-3px) scale(1.03);
+}
+
+.raz-book-card.is-picked {
+    border-color: #f6a13c;
+    box-shadow: 0 0 0 3px rgba(246, 161, 60, 0.28), 0 12px 26px rgba(240, 106, 142, 0.22);
+    animation: razPickPop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.raz-book-card.is-picked .raz-pick-badge {
+    display: inline-block;
+}
+
+@keyframes razPickPop {
+    0% { transform: scale(0.94); }
+    60% { transform: scale(1.045); }
+    100% { transform: scale(1); }
 }
 
 .raz-book-cover {
@@ -2815,5 +3197,48 @@ body {
     .raz-pager-btn {
         padding: 9px 14px;
         font-size: 13px;
+    }
+
+    .raz-list-head {
+        margin-bottom: 10px;
+    }
+
+    .raz-tools {
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+
+    .raz-search-box {
+        flex: 1 1 100%;
+    }
+
+    .raz-search-input {
+        font-size: 16px;
+        padding: 9px 38px 9px 34px;
+    }
+
+    .raz-search-icon {
+        left: 12px;
+    }
+
+    .raz-random-btn {
+        flex: 1 1 100%;
+        padding: 10px 14px;
+        font-size: 14.5px;
+    }
+
+    .raz-random-status {
+        font-size: 12.5px;
+        padding: 8px 10px;
+        margin-bottom: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .raz-book-card.is-rolling,
+    .raz-book-card.is-picked,
+    .raz-roll-panel {
+        animation: none !important;
+        transform: none !important;
     }
 }
