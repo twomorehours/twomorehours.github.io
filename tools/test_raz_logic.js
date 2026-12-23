@@ -21,6 +21,9 @@ const A = byId('A');
 const B = byId('B');
 const C = byId('C');
 const D = byId('D');
+const E = byId('E');
+const F = byId('F');
+const G = byId('G');
 
 let failures = 0;
 function assert(cond, msg) {
@@ -43,21 +46,21 @@ function allBooks() {
 }
 
 // ---------- data shape ----------
-test('RAZ_LEVELS has aa (100), A (99), B (99), C (102), D (90) in order', () => {
+test('RAZ_LEVELS has aa (100), A (99), B (99), C (102), D (90), E (82), F (81), G (82) in order', () => {
     assert(Array.isArray(RAZ_LEVELS), 'RAZ_LEVELS should be an array');
-    assert(RAZ_LEVELS.length === 5, 'expected 5 levels, got ' + RAZ_LEVELS.length);
-    const expect = [['aa', 'aa 级', 100], ['A', 'A 级', 99], ['B', 'B 级', 99], ['C', 'C 级', 102], ['D', 'D 级', 90]];
+    assert(RAZ_LEVELS.length === 8, 'expected 8 levels, got ' + RAZ_LEVELS.length);
+    const expect = [['aa', 'aa 级', 100], ['A', 'A 级', 99], ['B', 'B 级', 99], ['C', 'C 级', 102], ['D', 'D 级', 90], ['E', 'E 级', 82], ['F', 'F 级', 81], ['G', 'G 级', 82]];
     expect.forEach(([id, name, count], i) => {
         assert(RAZ_LEVELS[i].id === id && RAZ_LEVELS[i].name === name, 'level ' + i + ' is ' + name);
         assert(RAZ_LEVELS[i].books.length === count, 'expected ' + count + ' ' + id + ' books, got ' + RAZ_LEVELS[i].books.length);
         assert(RAZ_LEVELS[i].intro, id + ' intro');
     });
     ['aa', 'A', 'B', 'C'].forEach((id, i) => assert(RAZ_LEVELS[i].intro === '每本都有原文、译文和重点词汇', id + ' intro'));
-    assert(RAZ_LEVELS[4].intro === '每本都有原文、译文、重点词汇和句型解析', 'D intro');
+    ['D', 'E', 'F', 'G'].forEach(id => assert(byId(id).intro === '每本都有原文、译文、重点词汇和句型解析', id + ' intro'));
 });
 
-test('books are aa01..aa100, A01..A99, B01..B99, C01..C102 and D01..D90 in order', () => {
-    [['aa', AA], ['A', A], ['B', B], ['C', C], ['D', D]].forEach(([id, lv]) => {
+test('books are aa01..aa100, A01..A99, B01..B99, C01..C102, D01..D90, E01..E82, F01..F81 and G01..G82 in order', () => {
+    [['aa', AA], ['A', A], ['B', B], ['C', C], ['D', D], ['E', E], ['F', F], ['G', G]].forEach(([id, lv]) => {
         lv.books.forEach((b, i) => {
             assert(b.id === id + String(i + 1).padStart(2, '0'), 'book id order at ' + i + ': ' + b.id);
             assert(b.no === i + 1, b.id + ' no');
@@ -77,21 +80,21 @@ test('every book has title, titleZh, emoji, wordCount and optional lexile', () =
     });
 });
 
-test('total counts: 490 books, 4026 lines, 4868 words, 358 phrases, 21605 wordCount', () => {
+test('total counts: 735 books, 6394 lines, 7814 words, 1338 phrases, 55759 wordCount', () => {
     const books = allBooks();
     const lines = books.reduce((s, b) => s + b.lines.length, 0);
     const words = books.reduce((s, b) => s + b.words.length, 0);
     const phrases = books.reduce((s, b) => s + b.phrases.length, 0);
     const wc = books.reduce((s, b) => s + b.wordCount, 0);
-    assert(books.length === 490, 'books: ' + books.length);
-    assert(lines === 4026, 'lines: ' + lines);
-    assert(words === 4868, 'words: ' + words);
-    assert(phrases === 358, 'phrases: ' + phrases);
-    assert(wc === 21605, 'wordCount total: ' + wc);
+    assert(books.length === 735, 'books: ' + books.length);
+    assert(lines === 6394, 'lines: ' + lines);
+    assert(words === 7814, 'words: ' + words);
+    assert(phrases === 1338, 'phrases: ' + phrases);
+    assert(wc === 55759, 'wordCount total: ' + wc);
 });
 
-test('per-level counts: aa 802/710/0/1823, A 797/948/0/3131, B 800/973/0/3978, C 817/1014/0/5609, D 810/1223/358/7064', () => {
-    [['aa', AA, 802, 710, 0, 1823], ['A', A, 797, 948, 0, 3131], ['B', B, 800, 973, 0, 3978], ['C', C, 817, 1014, 0, 5609], ['D', D, 810, 1223, 358, 7064]].forEach(([id, lv, l, w, p, c]) => {
+test('per-level counts: aa 802/710/0/1823, A 797/948/0/3131, B 800/973/0/3978, C 817/1014/0/5609, D 810/1223/358/7064, E 789/984/328/8278, F 777/972/324/11329, G 802/990/328/14547', () => {
+    [['aa', AA, 802, 710, 0, 1823], ['A', A, 797, 948, 0, 3131], ['B', B, 800, 973, 0, 3978], ['C', C, 817, 1014, 0, 5609], ['D', D, 810, 1223, 358, 7064], ['E', E, 789, 984, 328, 8278], ['F', F, 777, 972, 324, 11329], ['G', G, 802, 990, 328, 14547]].forEach(([id, lv, l, w, p, c]) => {
         const lines = lv.books.reduce((s, b) => s + b.lines.length, 0);
         const words = lv.books.reduce((s, b) => s + b.words.length, 0);
         const phrases = lv.books.reduce((s, b) => s + b.phrases.length, 0);
@@ -127,6 +130,13 @@ test('every book has a reasonable amount of content', () => {
         assert(b.lines.length >= 8, b.id + ' lines: ' + b.lines.length);
         assert(b.words.length >= 7 && b.words.length <= 14, b.id + ' words: ' + b.words.length);
         assert(b.phrases.length >= 2 && b.phrases.length <= 4, b.id + ' phrases: ' + b.phrases.length);
+    });
+    [E, F, G].forEach(lv => {
+        lv.books.forEach(b => {
+            assert(b.lines.length >= 4, b.id + ' lines: ' + b.lines.length);
+            assert(b.words.length >= 6 && b.words.length <= 14, b.id + ' words: ' + b.words.length);
+            assert(b.phrases.length >= 2 && b.phrases.length <= 4, b.id + ' phrases: ' + b.phrases.length);
+        });
     });
 });
 
@@ -170,12 +180,12 @@ test('every word has an existing pronunciation file (audio field)', () => {
             all.push(w.audio);
         });
     });
-    assert(all.length === 4868, 'audio fields on all 4868 word entries: ' + all.length);
-    assert(new Set(all).size === 2060, 'expected 2060 unique audio files, got ' + new Set(all).size);
+    assert(all.length === 7814, 'audio fields on all 7814 word entries: ' + all.length);
+    assert(new Set(all).size === 3131, 'expected 3131 unique audio files, got ' + new Set(all).size);
     const razor = all.filter(a => a.startsWith('audio/raz/')).length;
     assert(razor > 0 && razor < all.length, 'expected a mix of reused audio/words and new audio/raz clips');
-    assert(new Set(all.filter(a => a.startsWith('audio/raz/'))).size === 1472, 'expected 1472 unique audio/raz clips');
-    assert(new Set(all.filter(a => a.startsWith('audio/words/'))).size === 588, 'expected 588 unique reused audio/words clips');
+    assert(new Set(all.filter(a => a.startsWith('audio/raz/'))).size === 2409, 'expected 2409 unique audio/raz clips');
+    assert(new Set(all.filter(a => a.startsWith('audio/words/'))).size === 722, 'expected 722 unique reused audio/words clips');
 });
 
 test('every phrase has en, zh and a note', () => {
@@ -201,8 +211,22 @@ test('every reading line has an existing whole-line pronunciation file (audio fi
             all.push(l.audio);
         });
     });
-    assert(all.length === 4026, 'line audio fields on all 4026 entries: ' + all.length);
-    assert(new Set(all).size === 3871, 'expected 3871 unique line audio files, got ' + new Set(all).size);
+    assert(all.length === 6394, 'line audio fields on all 6394 entries: ' + all.length);
+    assert(new Set(all).size === 6227, 'expected 6227 unique line audio files, got ' + new Set(all).size);
+});
+
+test('every book title has an existing pronunciation file (titleAudio field)', () => {
+    const all = [];
+    allBooks().forEach(b => {
+        assert(typeof b.titleAudio === 'string' && /^audio\/raz-titles\/[0-9a-f]{16}\.mp3$/.test(b.titleAudio),
+            b.id + ' bad titleAudio path: ' + b.titleAudio);
+        const file = path.join(root, b.titleAudio || '');
+        assert(fs.existsSync(file), b.id + ' missing title audio file: ' + b.titleAudio);
+        assert(fs.statSync(file).size > 500, b.id + ' empty title audio file');
+        all.push(b.titleAudio);
+    });
+    assert(all.length === 735, 'title audio fields on all 735 books: ' + all.length);
+    assert(new Set(all).size === 734, 'expected 734 unique title audio files, got ' + new Set(all).size);
 });
 
 test('no replacement chars / placeholder markers in any text', () => {
@@ -315,26 +339,30 @@ test('A, B and C content is present (spot checks)', () => {
     assert(b86.emoji === '\u{1F43B}', 'B86 bear emoji');
 });
 
-test('only D level has a phrase section; aa / A / B / C levels have none', () => {
+test('D / E / F / G have curated phrase sections; aa / A / B / C levels have none', () => {
     [AA, A, B, C].forEach(lv => {
         assert(lv.books.every(b => Array.isArray(b.phrases) && b.phrases.length === 0), 'all ' + lv.id + ' books have empty phrases');
         assert(lv.books.reduce((s, b) => s + b.phrases.length, 0) === 0, lv.id + ' phrase total is 0');
         assert(!lv.intro.includes('句型'), lv.id + ' intro does not mention phrase/sentence patterns');
     });
-    assert(D.books.every(b => b.phrases.length >= 2 && b.phrases.length <= 4), 'all D books keep 2-4 curated phrases');
-    assert(D.books.reduce((s, b) => s + b.phrases.length, 0) === 358, 'D phrase total 358');
+    [['D', D, 358], ['E', E, 328], ['F', F, 324], ['G', G, 328]].forEach(([id, lv, total]) => {
+        assert(lv.books.every(b => b.phrases.length >= 2 && b.phrases.length <= 4), 'all ' + id + ' books keep 2-4 curated phrases');
+        assert(lv.books.reduce((s, b) => s + b.phrases.length, 0) === total, id + ' phrase total ' + total);
+    });
 });
 
 // ---------- UI module (pure parts) ----------
 test('RazReading exposes data helpers and default state', () => {
     assert(RazReading && typeof RazReading === 'object', 'RazReading global');
-    assert(RazReading.levels().length === 5, 'levels()');
+    assert(RazReading.levels().length === 8, 'levels()');
     assert(RazReading.state.showZh === false, 'translations hidden by default');
     assert(RazReading.state.levelId === null && RazReading.state.bookId === null, 'starts on level view');
     assert(typeof RazReading.show === 'function' && typeof RazReading.render === 'function', 'methods exist');
     assert(typeof RazReading.playWord === 'function' && typeof RazReading.stopAudio === 'function', 'audio methods exist');
     assert(typeof RazReading.playLine === 'function' && typeof RazReading.markLinePlaying === 'function', 'line-audio methods exist');
     assert(RazReading.state.playingLine === -1, 'no line playing by default');
+    assert(typeof RazReading.playTitle === 'function' && typeof RazReading.markTitlePlaying === 'function', 'title-audio methods exist');
+    assert(RazReading.state.playingTitle === null, 'no title playing by default');
 });
 
 test('RazReading.level()/book() resolve by state', () => {
@@ -364,20 +392,23 @@ test('esc() escapes HTML special characters', () => {
     assert(RazReading.esc(undefined) === '', 'undefined -> empty');
 });
 
-test('renderLevels() lists all five levels and their book counts', () => {
+test('renderLevels() lists all eight levels and their book counts', () => {
     const html = RazReading.renderLevels();
-    assert((html.match(/class="raz-level-card"/g) || []).length === 5, 'five level cards');
-    ['aa 级', 'A 级', 'B 级', 'C 级', 'D 级'].forEach(n => assert(html.includes(n), 'level name ' + n));
+    assert((html.match(/class="raz-level-card"/g) || []).length === 8, 'eight level cards');
+    ['aa 级', 'A 级', 'B 级', 'C 级', 'D 级', 'E 级', 'F 级', 'G 级'].forEach(n => assert(html.includes(n), 'level name ' + n));
     assert(html.includes('100 本绘本 · 802 行 · 约 1823 词'), 'aa level meta');
     assert(html.includes('99 本绘本 · 797 行 · 约 3131 词'), 'A level meta');
     assert(html.includes('99 本绘本 · 800 行 · 约 3978 词'), 'B level meta');
     assert(html.includes('102 本绘本 · 817 行 · 约 5609 词'), 'C level meta');
     assert(html.includes('90 本绘本 · 810 行 · 约 7064 词'), 'D level meta');
-    assert(html.includes('目前收录 aa 级、A 级、B 级、C 级、D 级，共 490 本绘本'), 'footer note totals');
+    assert(html.includes('82 本绘本 · 789 行 · 约 8278 词'), 'E level meta');
+    assert(html.includes('81 本绘本 · 777 行 · 约 11329 词'), 'F level meta');
+    assert(html.includes('82 本绘本 · 802 行 · 约 14547 词'), 'G level meta');
+    assert(html.includes('目前收录 aa 级、A 级、B 级、C 级、D 级、E 级、F 级、G 级，共 735 本绘本'), 'footer note totals');
 });
 
 test('renderBooks() works for the aa / A / B / C levels', () => {
-    [['aa', 100, 'Farm Animals', 'These Are Opposites'], ['A', 99, 'Pond Animals', 'This Lizard'], ['B', 99, 'Taking Care of Chase', 'This Turtle'], ['C', 102, 'What Is at the Zoo?', 'My Tree House']].forEach(([id, count, first, last]) => {
+    [['aa', 100, 'Farm Animals', 'These Are Opposites'], ['A', 99, 'Pond Animals', 'This Lizard'], ['B', 99, 'Taking Care of Chase', 'This Turtle'], ['C', 102, 'What Is at the Zoo?', 'My Tree House'], ['E', 82, 'A Day of Firsts', 'Winter Sports'], ['F', 81, 'A Clown Face', 'Who Needs Rain'], ['G', 82, 'A President&#39;s Day', 'Wiggly Worms']].forEach(([id, count, first, last]) => {
         RazReading.state.levelId = id;
         RazReading.state.bookId = null;
         const html = RazReading.renderBooks();
@@ -403,7 +434,7 @@ test('every book can be selected by id and has unique title', () => {
     RazReading.state.bookId = null;
 });
 
-test('renderBook(): aa / A / B / C have no phrase section, D still has one', () => {
+test('renderBook(): aa / A / B / C have no phrase section; D / E / F / G have one', () => {
     [['aa', 'aa01'], ['A', 'A01'], ['B', 'B01'], ['C', 'C01']].forEach(([id, bookId]) => {
         RazReading.state.levelId = id;
         RazReading.state.bookId = bookId;
@@ -412,11 +443,13 @@ test('renderBook(): aa / A / B / C have no phrase section, D still has one', () 
         assert(!html2.includes('raz-phrase'), id + ' book has no phrase markup');
         assert(!html2.includes('重点短语'), id + ' book has no phrase heading');
     });
-    RazReading.state.levelId = 'D';
-    RazReading.state.bookId = 'D01';
-    html = RazReading.renderBook();
-    assert(html.includes('重点短语 · 句型'), 'D book keeps the phrase heading');
-    assert(html.includes('raz-phrase'), 'D book keeps phrase markup');
+    [['D', 'D01'], ['E', 'E01'], ['F', 'F01'], ['G', 'G01']].forEach(([id, bookId]) => {
+        RazReading.state.levelId = id;
+        RazReading.state.bookId = bookId;
+        html = RazReading.renderBook();
+        assert(html.includes('重点短语 · 句型'), id + ' book keeps the phrase heading');
+        assert(html.includes('raz-phrase'), id + ' book keeps phrase markup');
+    });
     RazReading.state.levelId = null;
     RazReading.state.bookId = null;
 });
@@ -457,6 +490,23 @@ test('renderBooks(): search box + random pick button are present', () => {
     assert(html4.includes('value="zoo"'), 'query is kept in input value');
     RazReading.state.query = '';
     RazReading.state.levelId = null;
+});
+
+test('renderBooks()/renderBook(): every title has a pronunciation button', () => {
+    RazReading.state.levelId = 'C';
+    RazReading.state.bookId = null;
+    const html = RazReading.renderBooks();
+    assert((html.match(/data-raz="play-title"/g) || []).length === 102, 'one title play button per C book card');
+    assert(html.includes('data-book="C01" data-title="What Is at the Zoo?"'), 'C01 title play metadata');
+    assert(!/class="raz-book-card[^"]*"[^>]*type="button"/.test(html), 'book card is no longer a native button');
+    assert(html.includes('role="button" tabindex="0" data-raz="book"'), 'book card keeps button semantics');
+    RazReading.state.bookId = 'C01';
+    const bhtml = RazReading.renderBook();
+    assert((bhtml.match(/data-raz="play-title"/g) || []).length === 1, 'reader has exactly one title play button');
+    assert(bhtml.includes('data-book="C01" data-title="What Is at the Zoo?"'), 'reader title play targets C01');
+    assert(bhtml.includes('class="raz-book-title">What Is at the Zoo?</h1>'), 'h1 title text intact');
+    RazReading.state.levelId = null;
+    RazReading.state.bookId = null;
 });
 
 console.log('\n===== summary =====');

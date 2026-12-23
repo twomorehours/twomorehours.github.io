@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""生成 word-lists-src/raz/raz-data.json（RAZ aa 级 100 本 + A 级 99 本 + B 级 99 本 + C 级 102 本 + D 级 90 本阅读内容）。
+"""生成 word-lists-src/raz/raz-data.json（RAZ aa 100 + A 99 + B 99 + C 102 + D 90 + E 82 + F 81 + G 82 = 735 本阅读内容）。
 源数据脚本；运行后由 tools/build_raz_data.py 生成 js/games/raz-data.js。
 
 D 级内容在本文件的 BOOKS 里；aa 级内容在 tools/raz_aa_content.py 的 AA_BOOKS 里，
 A / B 级内容在 tools/raz_ab_content.py 的 A_BOOKS / B_BOOKS 里，
-C 级内容在 tools/raz_c_content.py 的 C_BOOKS 里。
-aa / A / B / C 级不设「重点短语 · 句型」；D 级保留 phrases。
+C 级内容在 tools/raz_c_content.py 的 C_BOOKS 里，
+E / F / G 级内容在 tools/raz_efg_content.py 的 E_BOOKS / F_BOOKS / G_BOOKS 里（按扫描 PDF 的 OCR 逐页校对）。
+aa / A / B / C 级不设「重点短语 · 句型」；D / E / F / G 级保留 phrases。
 
 原书同一页上的多个句子在展示时合并为一行：分组与阅读顺序见 tools/raz_page_groups.json
 （由原版 PDF 的页面文本对回得出；C 级为折叠小书，已按书页页码顺序重排）。
@@ -17,6 +18,7 @@ import os
 from raz_aa_content import AA_BOOKS
 from raz_ab_content import A_BOOKS, B_BOOKS
 from raz_c_content import C_BOOKS
+from raz_efg_content import E_BOOKS, F_BOOKS, G_BOOKS
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(_HERE, 'raz_page_groups.json'), encoding='utf-8') as _f:
@@ -3851,11 +3853,17 @@ def main():
     assert len(A_BOOKS) == 99, len(A_BOOKS)
     assert len(B_BOOKS) == 99, len(B_BOOKS)
     assert len(C_BOOKS) == 102, len(C_BOOKS)
+    assert len(E_BOOKS) == 82, len(E_BOOKS)
+    assert len(F_BOOKS) == 81, len(F_BOOKS)
+    assert len(G_BOOKS) == 82, len(G_BOOKS)
     aa_out = make_items(AA_BOOKS, 'aa')
     a_out = make_items(A_BOOKS, 'A')
     b_out = make_items(B_BOOKS, 'B')
     c_out = make_items(C_BOOKS, 'C')
     d_out = make_items(BOOKS, 'D')
+    e_out = make_items(E_BOOKS, 'E')
+    f_out = make_items(F_BOOKS, 'F')
+    g_out = make_items(G_BOOKS, 'G')
 
     data = {
         'levels': [
@@ -3888,6 +3896,24 @@ def main():
                 'name': 'D 级',
                 'intro': '每本都有原文、译文、重点词汇和句型解析',
                 'books': d_out,
+            },
+            {
+                'id': 'E',
+                'name': 'E 级',
+                'intro': '每本都有原文、译文、重点词汇和句型解析',
+                'books': e_out,
+            },
+            {
+                'id': 'F',
+                'name': 'F 级',
+                'intro': '每本都有原文、译文、重点词汇和句型解析',
+                'books': f_out,
+            },
+            {
+                'id': 'G',
+                'name': 'G 级',
+                'intro': '每本都有原文、译文、重点词汇和句型解析',
+                'books': g_out,
             }
         ]
     }

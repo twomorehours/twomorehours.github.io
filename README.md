@@ -13,8 +13,9 @@ twomorehours.github.io/
 ├── audio/
 │   ├── words/                          # 预生成的单词/短语发音（mp3，约 1670 条）
 │   ├── anims/                          # 动画词典的 68 条发音（mp3）
-│   ├── raz/                            # RAZ 重点词汇新增的 1472 条发音（其余 588 个复用 words/）
-│   └── raz-lines/                      # RAZ 整行原文朗读（mp3，3871 条，约 62.5MB）
+│   ├── raz/                            # RAZ 重点词汇新增的 2409 条发音（其余 722 个复用 words/）
+│   ├── raz-lines/                      # RAZ 整行原文朗读（mp3，6227 条，约 157MB）
+│   └── raz-titles/                     # RAZ 绘本标题朗读（mp3，734 条）
 ├── css/
 │   └── styles.css                      # 全局样式文件
 ├── js/
@@ -24,7 +25,7 @@ twomorehours.github.io/
 │       ├── word-game.js                # 背单词游戏模块
 │       ├── word-relations.js           # 同义词 / 反义词总表
 │       ├── word-animations.js          # 动画词典（位置介词/常用动作）
-│       ├── raz-data.js                 # RAZ aa / A / B / C / D 级 490 本绘本阅读数据
+│       ├── raz-data.js                 # RAZ aa / A / B / C / D / E / F / G 级 735 本绘本阅读数据
 │       ├── raz-reading.js              # RAZ 绘本阅读模块
 │       └── word-data.js                # 沪教版三至七年级单词数据
 └── README.md                           # 项目说明文档
@@ -142,18 +143,19 @@ selectGame(gameId) {
 
 ### 📖 RAZ 绘本阅读
 
-RAZ aa / A / B / C / D 级 490 本英文绘本的分级阅读：按「选级别 → 选绘本 → 读绘本」三步，先读原文再看译文，边读边积累重点词汇（D 级还能学短语和句型）。
+RAZ aa / A / B / C / D / E / F / G 级 735 本英文绘本的分级阅读：按「选级别 → 选绘本 → 读绘本」三步，先读原文再看译文，边读边积累重点词汇（D / E / F / G 级还能学短语和句型）。
 
-- **五级 490 本绘本**：aa 级 100 本（aa01《Farm Animals》→ aa100《These Are Opposites》，802 行、710 个重点词汇）；A 级 99 本（A01《Pond Animals》→ A99《This Lizard》，797 行、948 个重点词汇）；B 级 99 本（B01《Taking Care of Chase》→ B99《This Turtle》，800 行、973 个重点词汇）；C 级 102 本（C01《What Is at the Zoo?》→ C102《My Tree House》，817 行、1014 个重点词汇）；D 级 90 本（D01《A Day for Dad》→ D90《Workers》，810 行、1223 个重点词汇、358 条重点短语/句型，每本精选 2–4 条）。合计 4026 行、约 21605 词、4868 个重点词汇、358 条重点短语/句型（仅 D 级；aa / A / B / C 级不设短语）
+- **八级 735 本绘本**：aa 级 100 本（aa01《Farm Animals》→ aa100《These Are Opposites》，802 行、710 个重点词汇）；A 级 99 本（A01《Pond Animals》→ A99《This Lizard》，797 行、948 个重点词汇）；B 级 99 本（B01《Taking Care of Chase》→ B99《This Turtle》，800 行、973 个重点词汇）；C 级 102 本（C01《What Is at the Zoo?》→ C102《My Tree House》，817 行、1014 个重点词汇）；D 级 90 本（D01《A Day for Dad》→ D90《Workers》，810 行、1223 个重点词汇、358 条重点短语/句型，每本精选 2–4 条）；E 级 82 本（E01《A Day of Firsts》→ E82《Winter Sports》，789 行、984 个重点词汇、328 条重点短语/句型）；F 级 81 本（F01《A Clown Face》→ F81《Who Needs Rain》，777 行、972 个重点词汇、324 条重点短语/句型）；G 级 82 本（G01《A President’s Day》→ G82《Wiggly Worms》，802 行、990 个重点词汇、328 条重点短语/句型）。合计 6394 行、约 55759 词、7814 个重点词汇、1338 条重点短语/句型（D / E / F / G 级有短语；aa / A / B / C 级不设短语）
 - **按原书页分行，一行英文一行中文**：原书同一页上的多个句子合并为一行（如 `Are there bears at the zoo? Yes, there are.`）；译文默认隐藏，点「显示译文」后再看中文，方便先自己读；每本顶部显示词数、蓝思值和行数
 - **整行原文朗读**：每行原文右侧有 🔊 按钮，点一下朗读这一整行，再点一下暂停（播放行会高亮）；整行单独合成（不是单词拼接），连读、弱读和语调更自然，音色与词汇朗读一致（`en-GB-SoniaNeural`），缺少音频时回退浏览器语音合成
+- **标题朗读**：级别书单的每本书卡片、以及阅读页书名旁都有 🔊 按钮，点一下朗读书名，再点一下暂停；点卡片上的标题按钮不会进入绘本
 - **重点词汇**：带词性标注（n. / v. / adj. / adv. / prep. / conj. / pron. / phr. / interj. / num. / det.）和中文释义的词卡，部分附提示；每个词都有 🔊 朗读按钮（预生成神经语音，缺失时回退浏览器语音合成）
-- **重点短语·句型（仅 D 级）**：从书中挑出的重点短语或句型（每本 2–4 条，避免逐句照搬），给出中文意思和简短用法讲解（aa / A / B / C 级是单词/短语式短句，不设「重点短语 · 句型」版块）
+- **重点短语·句型（D / E / F / G 级）**：从书中挑出的重点短语或句型（每本 2–4 条，避免逐句照搬），给出中文意思和简短用法讲解（aa / A / B / C 级是单词/短语式短句，不设「重点短语 · 句型」版块）
 - **翻页与导航**：读完可点「上一本 / 下一本」连续阅读，或返回当前级别的书单重选；书单显示每本的词数与蓝思值
 - **搜索绘本**：书单顶部可按名字模糊搜索（英文名、中文名、编号都可以；忽略大小写和空格，支持连续子串与按顺序的字符匹配），边输入边筛选并显示「找到 N 本」；没结果时给空状态和「查看全部」按钮
 - **随机选一本**：点「🎲 随机选一本」后，会弹出一个居中的抽签浮层，在 emoji / 编号 / 书名之间快速轮转并逐渐减速，最后定格到一本随机绘本——抽签全程书单保持不动，不会上下滚动。可以点「📖 开始阅读」直接进入，或「🎲 再抽一本」重抽（会避开刚抽中的那本）；关闭浮层后书单才滚到选中的卡片（橙色框 + 🎯 随机选中徽标）。搜索之后随机只在搜索结果里抽
-- **移动端适配**：手机上两列书单，阅读页单栏排版
-- 内容来源：aa 级 100 本按 RAZ aa 级 PDF 绘本重新校对（标题、原文、Words to Know 与 PDF 一致）；A 级 99 本、B 99 本、C 级 102 本、D 级 90 本按 RAZ 原版 PDF 绘本重做（原文逐句取自 PDF 的页面文本，同一页的多句合并为一行；C 级为可折叠小书版式，已按书页页码顺序排列；标题按封面）
+- **移动端适配**：手机上两列书单，阅读页单栏排版； 🔊, 等朗读按钮在手机上加大（行朗读 44px、词汇 40px、标题 46px、卡片标题 36px），小屏好点
+- 内容来源：aa 级 100 本按 RAZ aa 级 PDF 绘本重新校对（标题、原文、Words to Know 与 PDF 一致）；A 级 99 本、B 99 本、C 级 102 本、D 级 90 本按 RAZ 原版 PDF 绘本重做（原文逐句取自 PDF 的页面文本，同一页的多句合并为一行；C 级为可折叠小书版式，已按书页页码顺序排列；标题按封面）；E 级 82 本、F 81 本、G 级 82 本为扫描版 PDF 绘本，经逐页 OCR 文字识别并逐句人工校对后录入（标题按封面/文件名，同页多句合并为一行）
 
 ## 技术栈
 
@@ -209,19 +211,21 @@ node tools/e2e_word_anim.js
 
 ### RAZ 绘本阅读数据维护
 
-RAZ aa 级 100 本 + A 级 99 本 + B 级 99 本 + C 级 102 本 + D 级 90 本绘本的内容在 `word-lists-src/raz/raz-data.json`（由 `tools/build_raz_content.py` 整理，结构为 `levels[] → books[] → lines / words / phrases`，`lines` 按 `tools/raz_page_groups.json` 的同页句组把多句并成一行，其中 `phrases` 仅 D 级有内容、aa / A / B / C 级为 `[]`；D 级原文在脚本的 `BOOKS` 里，aa 级原文在 `tools/raz_aa_content.py` 的 `AA_BOOKS` 里（按 RAZ aa 级 PDF 绘本重校），A / B 级原文在 `tools/raz_ab_content.py` 的 `A_BOOKS` / `B_BOOKS` 里，C 级原文在 `tools/raz_c_content.py` 的 `C_BOOKS` 里），生成游戏数据并测试：
+RAZ aa 级 100 本 + A 级 99 本 + B 级 99 本 + C 级 102 本 + D 级 90 本 + E 级 82 本 + F 级 81 本 + G 级 82 本绘本的内容在 `word-lists-src/raz/raz-data.json`（由 `tools/build_raz_content.py` 整理，结构为 `levels[] → books[] → lines / words / phrases`，`lines` 按 `tools/raz_page_groups.json` 的同页句组把多句并成一行，其中 `phrases` 在 D / E / F / G 级有内容、aa / A / B / C 级为 `[]`；D 级原文在脚本的 `BOOKS` 里，aa 级原文在 `tools/raz_aa_content.py` 的 `AA_BOOKS` 里（按 RAZ aa 级 PDF 绘本重校），A / B 级原文在 `tools/raz_ab_content.py` 的 `A_BOOKS` / `B_BOOKS` 里，C 级原文在 `tools/raz_c_content.py` 的 `C_BOOKS` 里，E / F / G 级原文在 `tools/raz_efg_content.py` 的 `E_BOOKS` / `F_BOOKS` / `G_BOOKS` 里（按扫描版 PDF 的 OCR 文本逐句校对）），生成游戏数据并测试：
 
 ```bash
 /opt/homebrew/bin/python3 tools/build_raz_content.py   # 源数据 → word-lists-src/raz/raz-data.json
 # 重点词汇发音：词表里已有的复用 audio/words，缺的生成到 audio/raz
 /tmp/edgevenv3/bin/python tools/audio/generate_raz_audio.py  # → audio/raz/*.mp3 + tools/audio/raz-manifest.json
-# 整行原文朗读：去重后 3871 条 → audio/raz-lines/*.mp3 + tools/audio/raz-line-manifest.json
+# 整行原文朗读：去重后 6227 条 → audio/raz-lines/*.mp3 + tools/audio/raz-line-manifest.json
 /tmp/edgevenv3/bin/python tools/audio/generate_raz_line_audio.py  # 默认 8 并发；可 --concurrency N / --force
-/opt/homebrew/bin/python3 tools/build_raz_data.py      # → js/games/raz-data.js（给每个 word、line 挂上 audio 路径）
+# 标题朗读：735 本书去重后 734 条 → audio/raz-titles/*.mp3 + tools/audio/raz-title-manifest.json
+/tmp/edgevenv3/bin/python tools/audio/generate_raz_title_audio.py
+/opt/homebrew/bin/python3 tools/build_raz_data.py      # → js/games/raz-data.js（给每个 word、line、book 标题挂上 audio 路径）
 
 node tools/test_raz_logic.js        # 数据与模块逻辑测试
 node tools/e2e_raz_reading.js       # 浏览器端 E2E（需本地静态服务 + Chrome 调试端口）
 node tools/e2e_raz_search_random.js # 搜索 + 随机选书 E2E（同上）
 ```
 
-每本书包含 `lines`（原文 + 译文 + 整行 `audio` 路径，**按原书页一行**：同页多句已合并，分组见 `tools/raz_page_groups.json`）、`words`（重点词 + 词性 + 中文 + 可选 note + audio 读音路径）、`phrases`（精选的重点短语/句型 + 中文 + 讲解；D 级每本 2–4 条、共 358 条，aa / A / B / C 级为 `[]`）等字段；后续按同格式扩充其他绘本或级别即可。重点词汇共 4868 个条目、2060 个不重复词：588 个复用 `audio/words` 已有发音，1472 个新生成到 `audio/raz`（约 17MB），映射表为 `tools/audio/raz-manifest.json`。整行朗读：4026 行去重后 3871 条，全部新生成到 `audio/raz-lines`（约 62.5MB，约 2.8 小时音频），映射表为 `tools/audio/raz-line-manifest.json`。
+每本书包含 `titleAudio`（标题朗读路径）、`lines`（原文 + 译文 + 整行 `audio` 路径，**按原书页一行**：同页多句已合并，分组见 `tools/raz_page_groups.json`）、`words`（重点词 + 词性 + 中文 + 可选 note + audio 读音路径）、`phrases`（精选的重点短语/句型 + 中文 + 讲解；D / E / F / G 级每本 2–4 条、共 1338 条，aa / A / B / C 级为 `[]`）等字段；后续按同格式扩充其他绘本或级别即可。重点词汇共 7814 个条目、3131 个不重复词：722 个复用 `audio/words` 已有发音，2409 个新生成到 `audio/raz`（约 23MB），映射表为 `tools/audio/raz-manifest.json`。整行朗读：6394 行去重后 6227 条，全部新生成到 `audio/raz-lines`（约 157MB，约 7.3 小时音频），映射表为 `tools/audio/raz-line-manifest.json`。标题朗读：735 本书去重后 734 条，生成到 `audio/raz-titles`，映射表为 `tools/audio/raz-title-manifest.json`。

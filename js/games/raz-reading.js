@@ -9,7 +9,8 @@ const RazReading = {
         query: '',
         pickedId: null,
         rolling: false,
-        playingLine: -1
+        playingLine: -1,
+        playingTitle: null
     },
 
     levels() {
@@ -78,6 +79,15 @@ const RazReading = {
         document.addEventListener('keydown', (e) => {
             if ((e.key === 'Escape' || e.key === 'Esc') && this.rollOpen()) this.closeRoll(true);
         });
+        // 书单卡片由 <button> 改为可嵌入标题朗读按钮的 role="button" 容器，这里补上键盘激活
+        app.addEventListener('keydown', (e) => {
+            const t = e.target;
+            if ((e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') && t && t.classList &&
+                t.classList.contains('raz-book-card') && t.getAttribute('data-raz') === 'book') {
+                e.preventDefault();
+                t.click();
+            }
+        });
     },
 
     onClick(e) {
@@ -115,6 +125,8 @@ const RazReading = {
             this.stepBook(1);
         } else if (action === 'toggle-zh') {
             this.toggleZh();
+        } else if (action === 'play-title') {
+            this.playTitle(el.getAttribute('data-book'));
         } else if (action === 'play-word') {
             this.playWord(Number(el.getAttribute('data-wi')));
         } else if (action === 'play-line') {
@@ -440,19 +452,22 @@ const RazReading = {
         const books = lv.books;
         const q = this.state.query || '';
         const picked = this.state.pickedId ? books.find(b => b.id === this.state.pickedId) : null;
-        const cards = books.map(b => `<button class="raz-book-card${this.state.pickedId === b.id ? ' is-picked' : ''}" type="button" data-raz="book" data-book="${this.esc(b.id)}">
+        const cards = books.map(b => `<div class="raz-book-card${this.state.pickedId === b.id ? ' is-picked' : ''}" role="button" tabindex="0" data-raz="book" data-book="${this.esc(b.id)}">
             <span class="raz-pick-badge">🎯 随机选中</span>
             <span class="raz-book-cover">
                 <span class="raz-book-emoji">${this.esc(b.emoji || '📘')}</span>
                 <span class="raz-book-num">${this.esc(b.id)}</span>
             </span>
-            <span class="raz-book-title">${this.esc(b.title)}</span>
+            <span class="raz-book-title-row">
+                <span class="raz-book-title">${this.esc(b.title)}</span>
+                <button class="raz-title-play raz-title-play-sm" type="button" data-raz="play-title" data-book="${this.esc(b.id)}" data-title="${this.esc(b.title)}" aria-label="朗读标题：${this.esc(b.title)}" title="朗读标题">🔊</button>
+            </span>
             <span class="raz-book-zh">${this.esc(b.titleZh || '')}</span>
             <span class="raz-book-meta">
                 <span class="raz-chip">${b.wordCount} 词</span>
                 ${b.lexile ? `<span class="raz-chip">蓝思 ${this.esc(b.lexile)}</span>` : ''}
             </span>
-        </button>`).join('');
+        </div>`).join('');
         const total = books.reduce((s, b) => s + (b.wordCount || 0), 0);
         const subDefault = `${books.length} 本 · 约 ${total} 词 · 选一本开始读`;
         const pickText = picked
@@ -550,7 +565,10 @@ const RazReading = {
             </div>
             <div class="raz-book-head-main">
                 <div class="raz-book-kicker">RAZ ${e(lv.name)} · 第 ${idx + 1} 本</div>
-                <h1 class="raz-book-title">${e(b.title)}</h1>
+                <div class="raz-book-title-row">
+                    <h1 class="raz-book-title">${e(b.title)}</h1>
+                    <button class="raz-title-play" type="button" data-raz="play-title" data-book="${e(b.id)}" data-title="${e(b.title)}" aria-label="朗读标题：${e(b.title)}" title="朗读标题">🔊</button>
+                </div>
                 <div class="raz-book-zh">${e(b.titleZh || '')}</div>
                 <div class="raz-book-meta">
                     <span class="raz-chip">${b.wordCount} 词</span>
@@ -671,6 +689,58 @@ const RazReading = {
         this.speak(w.en);
     },
 
+    // 播放标题朗读（每本书的 titleAudio）；再点同一个标题 = 暂停
+    playTitle(bookId) {
+        const lv = this.level();
+        if (!lv) return;
+        const b = lv.books.find(x => x.id === bookId);
+        if (!b) return;
+        if (this.state.playingTitle === bookId && this._titleAudioEl && !this._titleAudioEl.paused) {
+            try { this._titleAudioEl.pause(); } catch (e) { /* ignore */ }
+            this.markTitlePlaying(bookId, false);
+            this.state.playingTitle = null;
+            return;
+        }
+        this.stopAudio();
+        this.state.playingTitle = bookId;
+        if (b.titleAudio) {
+            try {
+                if (!this._titleAudioEl) {
+                    this._titleAudioEl = new Audio();
+                    this._titleAudioEl.addEventListener('ended', () => {
+                        const id = this.state.playingTitle;
+                        if (id) this.markTitlePlaying(id, false);
+                        this.state.playingTitle = null;
+                    });
+                }
+                const el = this._titleAudioEl;
+                el.onerror = () => this.speak(b.title);
+                el.pause();
+                el.currentTime = 0;
+                el.src = b.titleAudio;
+                el.playbackRate = 1;
+                this.markTitlePlaying(bookId, true);
+                const p = el.play();
+                if (p && typeof p.catch === 'function') p.catch(() => this.speak(b.title));
+                return;
+            } catch (e) {
+                /* fall through to speech synthesis */
+            }
+        }
+        this.state.playingTitle = null;
+        this.speak(b.title);
+    },
+
+    markTitlePlaying(bookId, on) {
+        document.querySelectorAll('#razApp .raz-title-play').forEach(btn => {
+            const isThis = on && btn.getAttribute('data-book') === bookId;
+            btn.classList.toggle('is-playing', isThis);
+            btn.textContent = isThis ? '⏸' : '🔊';
+            const t = btn.getAttribute('data-title') || '';
+            btn.setAttribute('aria-label', (isThis ? '暂停朗读标题：' : '朗读标题：') + t);
+        });
+    },
+
     stopAudio() {
         if (this._audioEl) {
             try {
@@ -684,9 +754,19 @@ const RazReading = {
                 this._lineAudioEl.currentTime = 0;
             } catch (e) { /* ignore */ }
         }
+        if (this._titleAudioEl) {
+            try {
+                this._titleAudioEl.pause();
+                this._titleAudioEl.currentTime = 0;
+            } catch (e) { /* ignore */ }
+        }
         if (this.state.playingLine >= 0) {
             this.markLinePlaying(this.state.playingLine, false);
             this.state.playingLine = -1;
+        }
+        if (this.state.playingTitle) {
+            this.markTitlePlaying(this.state.playingTitle, false);
+            this.state.playingTitle = null;
         }
         if (window.speechSynthesis) {
             try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }

@@ -1,6 +1,6 @@
 // End-to-end test for the RAZ reading game (Chrome DevTools Protocol).
 // Covers: collection entry, level → book list → reader, translations toggle,
-// vocabulary/phrase sections, pager, all 490 books (aa 100 + A 99 + B 99 + C 102 + D 90), navigation, mobile layout.
+// vocabulary/phrase sections, pager, all 735 books (aa 100 + A 99 + B 99 + C 102 + D 90 + E 82 + F 81 + G 82), navigation, mobile layout.
 // Usage: node tools/e2e_raz_reading.js
 const fs = require('fs');
 const path = require('path');
@@ -118,23 +118,23 @@ async function main() {
     await sleep(900); // let the collection cards' entrance animation settle
     await cdp.screenshot('70-collection.png');
 
-    // ---------- 1. level view: aa + A + B + C + D ----------
+    // ---------- 1. level view: aa + A + B + C + D + E + F + G ----------
     await cdp.eval(`selectGame('raz-reading')`);
     await sleep(300);
     check(await cdp.eval(`document.getElementById('razScreen').style.display === 'flex'`), 'RAZ screen visible');
     check(await cdp.eval(`document.getElementById('gamesCollectionScreen').style.display === 'none'`), 'collection hidden');
     check(await cdp.eval(`document.getElementById('wordGameStartScreen').style.display === 'none'`), 'word game screen hidden');
-    check(await cdp.eval(`typeof RAZ_LEVELS === 'object' && RAZ_LEVELS.length === 5 && RAZ_LEVELS[0].books.length === 100 && RAZ_LEVELS[1].books.length === 99 && RAZ_LEVELS[2].books.length === 99 && RAZ_LEVELS[3].books.length === 102 && RAZ_LEVELS[4].books.length === 90`), 'RAZ data loaded in page (aa 100 + A 99 + B 99 + C 102 + D 90)');
-    check(await cdp.eval(`document.querySelectorAll('#razApp [data-raz=level]').length === 5`), 'five level cards');
-    const levelCards = [['aa 级', '100 本绘本', false], ['A 级', '99 本绘本', false], ['B 级', '99 本绘本', false], ['C 级', '102 本绘本', false], ['D 级', '90 本绘本', true]];
+    check(await cdp.eval(`typeof RAZ_LEVELS === 'object' && RAZ_LEVELS.length === 8 && RAZ_LEVELS[0].books.length === 100 && RAZ_LEVELS[1].books.length === 99 && RAZ_LEVELS[2].books.length === 99 && RAZ_LEVELS[3].books.length === 102 && RAZ_LEVELS[4].books.length === 90 && RAZ_LEVELS[5].books.length === 82 && RAZ_LEVELS[6].books.length === 81 && RAZ_LEVELS[7].books.length === 82`), 'RAZ data loaded in page (aa 100 + A 99 + B 99 + C 102 + D 90 + E 82 + F 81 + G 82)');
+    check(await cdp.eval(`document.querySelectorAll('#razApp [data-raz=level]').length === 8`), 'eight level cards');
+    const levelCards = [['aa 级', '100 本绘本', false], ['A 级', '99 本绘本', false], ['B 级', '99 本绘本', false], ['C 级', '102 本绘本', false], ['D 级', '90 本绘本', true], ['E 级', '82 本绘本', true], ['F 级', '81 本绘本', true], ['G 级', '82 本绘本', true]];
     for (let i = 0; i < levelCards.length; i++) {
         const [name, count, hasPatterns] = levelCards[i];
         const text = await cdp.eval(`document.querySelectorAll('#razApp .raz-level-card')[${i}].textContent`);
         check(text.includes(name) && text.includes(count), `level card ${i} shows ${name} / ${count}`);
         check(text.includes('句型解析') === hasPatterns, `level card ${i} sentence-pattern intro ${hasPatterns ? 'kept' : 'omitted'}`);
     }
-    check(await cdp.eval(`document.querySelector('#razApp .raz-note').textContent.includes('A 级') && document.querySelector('#razApp .raz-note').textContent.includes('B 级') && document.querySelector('#razApp .raz-note').textContent.includes('C 级')`), 'level note lists A, B and C levels');
-    check(await cdp.eval(`document.querySelector('#razApp .raz-note').textContent.includes('共 490 本绘本')`), 'level note shows 490 total books');
+    check(await cdp.eval(`document.querySelector('#razApp .raz-note').textContent.includes('E 级') && document.querySelector('#razApp .raz-note').textContent.includes('F 级') && document.querySelector('#razApp .raz-note').textContent.includes('G 级')`), 'level note lists E, F and G levels');
+    check(await cdp.eval(`document.querySelector('#razApp .raz-note').textContent.includes('共 735 本绘本')`), 'level note shows 735 total books');
     await cdp.screenshot('71-raz-levels.png');
 
     // ---------- 2. aa book list ----------
@@ -144,6 +144,27 @@ async function main() {
     check(await cdp.eval(`document.querySelector('#razApp h1').textContent.includes('aa 级书单')`), 'aa 级书单 heading');
     check(await cdp.eval(`document.querySelectorAll('#razApp .raz-book-card')[0].textContent.includes('Farm Animals')`), 'first aa book card title');
     check(await cdp.eval(`document.querySelectorAll('#razApp .raz-book-card')[99].textContent.includes('These Are Opposites')`), 'last aa book card title');
+    check(await cdp.eval(`document.querySelectorAll('#razApp .raz-book-card .raz-title-play').length === 100`), 'every aa book card has a title play button');
+    check(await cdp.eval(`document.querySelector('#razApp .raz-book-card').getAttribute('role') === 'button' && document.querySelector('#razApp .raz-book-card').tabIndex === 0`), 'book cards keep role=button + tabindex');
+    check(await cdp.eval(`document.querySelector('#razApp .raz-book-card .raz-title-play').getAttribute('aria-label').includes('Farm Animals')`), 'card title play button has aria-label');
+    await cdp.eval(`(() => {
+        window.__played = [];
+        Audio.prototype.play = function () {
+            window.__played.push({ src: this.src, rate: this.playbackRate });
+            return Promise.resolve();
+        };
+        return true;
+    })()`);
+    await cdp.eval(`document.querySelector('#razApp .raz-book-card .raz-title-play').click()`);
+    await sleep(120);
+    const listTitlePlayed = await cdp.eval(`window.__played`);
+    check(listTitlePlayed.length === 1 && /\/audio\/raz-titles\/[0-9a-f]{16}\.mp3$/.test(listTitlePlayed[0].src) && listTitlePlayed[0].rate === 1,
+        'card title play uses audio/raz-titles clip: ' + JSON.stringify(listTitlePlayed));
+    check(await cdp.eval(`document.querySelector('#razApp .raz-book-card .raz-title-play').classList.contains('is-playing') && document.querySelector('#razApp .raz-book-card .raz-title-play').textContent === '⏸'`), 'card title button shows pause state');
+    check(await cdp.eval(`RazReading.state.bookId === null && document.querySelectorAll('#razApp .raz-book-card').length === 100`), 'card title play does not navigate into the book');
+    await cdp.eval(`RazReading.stopAudio()`);
+    await sleep(60);
+    check(await cdp.eval(`!document.querySelector('#razApp .raz-book-card .raz-title-play').classList.contains('is-playing') && document.querySelector('#razApp .raz-book-card .raz-title-play').textContent === '🔊'`), 'stopAudio clears card title playing state');
     await cdp.screenshot('72-raz-aa-books.png');
 
     // ---------- 3. aa reader ----------
@@ -209,6 +230,24 @@ async function main() {
     await sleep(60);
     check(await cdp.eval(`document.querySelectorAll('#razApp .raz-line.is-playing').length === 0 && document.querySelector('#razApp .raz-line-play[data-li="0"]').textContent === '🔊'`), 'stopAudio clears line playing state');
 
+    // ---------- 3d. title pronunciation buttons ----------
+    check(await cdp.eval(`document.querySelectorAll('#razApp .raz-title-play').length === 1`), 'one title pronunciation button in reader');
+    check(await cdp.eval(`document.querySelector('#razApp .raz-title-play').getAttribute('data-book') === 'aa01'`), 'title play button targets aa01');
+    check(await cdp.eval(`document.querySelector('#razApp .raz-title-play').getAttribute('aria-label').includes('Farm Animals')`), 'title play button has aria-label');
+    check(await cdp.eval(`RAZ_LEVELS.every(lv => lv.books.every(b => typeof b.titleAudio === 'string' && b.titleAudio.startsWith('audio/raz-titles/')))`), 'all books carry title audio paths');
+    await cdp.eval(`window.__played = []`);
+    await cdp.eval(`document.querySelector('#razApp .raz-title-play').click()`);
+    await sleep(120);
+    played = await cdp.eval(`window.__played`);
+    check(played.length === 1 && /\/audio\/raz-titles\/[0-9a-f]{16}\.mp3$/.test(played[0].src) && played[0].rate === 1,
+        'title play uses audio/raz-titles clip: ' + JSON.stringify(played));
+    check(await cdp.eval(`document.querySelector('#razApp .raz-title-play').classList.contains('is-playing') && document.querySelector('#razApp .raz-title-play').textContent === '⏸'`), 'title play button shows pause state');
+    await cdp.eval(`RazReading.stopAudio()`);
+    await sleep(60);
+    check(await cdp.eval(`document.querySelector('#razApp .raz-title-play').textContent === '🔊' && !document.querySelector('#razApp .raz-title-play').classList.contains('is-playing')`), 'stopAudio clears title playing state');
+    const btnSizesDesk = await cdp.eval(`(() => ({ line: document.querySelector('#razApp .raz-line-play').getBoundingClientRect().width, word: document.querySelector('#razApp .raz-word-play').getBoundingClientRect().width, title: document.querySelector('#razApp .raz-title-play').getBoundingClientRect().width }))()`);
+    check(btnSizesDesk.line >= 40 && btnSizesDesk.word >= 36 && btnSizesDesk.title >= 42, 'desktop pronunciation buttons enlarged: ' + JSON.stringify(btnSizesDesk));
+
     // ---------- 4. translation toggle ----------
     await cdp.eval(`document.querySelector('#razApp [data-raz=toggle-zh]').click()`);
     await sleep(150);
@@ -234,7 +273,7 @@ async function main() {
     await sleep(250);
     check(await cdp.eval(`document.querySelector('#razApp .raz-book-title').textContent === 'Farm Animals'`), 'prev goes back to aa01');
 
-    // ---------- 6. all 490 books render ----------
+    // ---------- 6. all 735 books render ----------
     await cdp.eval(`document.querySelector('#razApp [data-raz=books]').click()`);
     await sleep(200);
     check(await cdp.eval(`document.querySelectorAll('#razApp .raz-book-card').length === 100`), 'back to aa book list from reader');
@@ -267,15 +306,15 @@ async function main() {
         }
         return out;
     })()`);
-    check(allBooks.length === 490, 'iterated all 490 books');
-    check(allBooks.filter(x => x.id.startsWith('aa')).length === 100 && allBooks.filter(x => x.id.startsWith('A')).length === 99 && allBooks.filter(x => x.id.startsWith('B')).length === 99 && allBooks.filter(x => x.id.startsWith('C')).length === 102 && allBooks.filter(x => x.id.startsWith('D')).length === 90,
-        'iteration covered aa 100 + A 99 + B 99 + C 102 + D 90');
+    check(allBooks.length === 735, 'iterated all 735 books');
+    check(allBooks.filter(x => x.id.startsWith('aa')).length === 100 && allBooks.filter(x => x.id.startsWith('A')).length === 99 && allBooks.filter(x => x.id.startsWith('B')).length === 99 && allBooks.filter(x => x.id.startsWith('C')).length === 102 && allBooks.filter(x => x.id.startsWith('D')).length === 90 && allBooks.filter(x => x.id.startsWith('E')).length === 82 && allBooks.filter(x => x.id.startsWith('F')).length === 81 && allBooks.filter(x => x.id.startsWith('G')).length === 82,
+        'iteration covered aa 100 + A 99 + B 99 + C 102 + D 90 + E 82 + F 81 + G 82');
     check(allBooks.every(x => x.lineCount === x.expectLines && x.wordCount === x.expectWords && x.phraseCount === x.expectPhrases && x.playCount === x.expectWords),
-        'all 490 books render all lines/words and the right phrase count');
-    check(allBooks.every(x => x.sectionCount === (x.id.startsWith('D') ? 3 : 2)), 'aa / A / B / C books hide the phrase section, D books show it');
+        'all 735 books render all lines/words and the right phrase count');
+    check(allBooks.every(x => x.sectionCount === (x.id.startsWith('D') || x.id.startsWith('E') || x.id.startsWith('F') || x.id.startsWith('G') ? 3 : 2)), 'aa / A / B / C books hide the phrase section, D–G books show it');
     check(allBooks.every(x => x.title === x.expectTitle && x.firstEn === x.expectFirstEn && x.firstWord === x.expectFirstWord),
-        'all 490 books render the right title and first line/word');
-    check(allBooks.every(x => x.lineCount > 0 && x.wordCount > 0 && (x.id.startsWith('D') ? x.phraseCount > 0 : x.phraseCount === 0)), 'no empty book render, only D has phrases');
+        'all 735 books render the right title and first line/word');
+    check(allBooks.every(x => x.lineCount > 0 && x.wordCount > 0 && ((x.id.startsWith('D') || x.id.startsWith('E') || x.id.startsWith('F') || x.id.startsWith('G')) ? x.phraseCount > 0 : x.phraseCount === 0)), 'no empty book render, D–G have phrases');
 
     // every word in all levels carries an audio path
     check(await cdp.eval(`RAZ_LEVELS.every(lv => lv.books.every(b => b.words.every(w => typeof w.audio === 'string' && w.audio.startsWith('audio/'))))`), 'all levels and books carry word audio paths');
@@ -362,6 +401,46 @@ async function main() {
     await sleep(200);
     check(await cdp.eval(`document.querySelector('#razApp .raz-book-title').textContent === 'Why Does an Octopus Need Eight Arms?'`), 'prev from D90 goes to D89');
 
+    // spot-check E / F / G content (E01 / E82, F01 / F81, G01 / G82)
+    await cdp.eval(`RazReading.state.levelId = 'E'; RazReading.state.bookId = 'E01'; RazReading.render(); true`);
+    await sleep(200);
+    check(await cdp.eval(`document.querySelector('#razApp .raz-book-title').textContent === 'A Day of Firsts'`), 'E01 title');
+    check(await cdp.eval(`document.querySelectorAll('#razApp .raz-line').length === 10`), 'E01 has 10 lines');
+    check(await cdp.eval(`document.querySelectorAll('#razApp .raz-word').length === 12`), 'E01 has 12 words');
+    check(await cdp.eval(`document.querySelectorAll('#razApp .raz-phrase').length === 4`), 'E01 has 4 phrases');
+    check(await cdp.eval(`document.querySelector('#razApp .raz-crumb').textContent === 'E01 / 82'`), 'E pager count E01 / 82');
+    await cdp.eval(`RazReading.state.bookId = 'E82'; RazReading.render(); true`);
+    await sleep(200);
+    check(await cdp.eval(`document.querySelector('#razApp .raz-book-title').textContent === 'Winter Sports'`), 'E82 title');
+    check(await cdp.eval(`document.querySelector('#razApp [data-raz=next]').disabled === true`), 'next disabled on last E book');
+    await cdp.eval(`document.querySelector('#razApp [data-raz=prev]').click()`);
+    await sleep(200);
+    check(await cdp.eval(`document.querySelector('#razApp .raz-book-title').textContent === 'Which Tree'`), 'prev from E82 goes to E81');
+
+    await cdp.eval(`RazReading.state.levelId = 'F'; RazReading.state.bookId = 'F01'; RazReading.render(); true`);
+    await sleep(200);
+    check(await cdp.eval(`document.querySelector('#razApp .raz-book-title').textContent === 'A Clown Face'`), 'F01 title');
+    check(await cdp.eval(`document.querySelectorAll('#razApp .raz-line').length === 10`), 'F01 has 10 lines');
+    await cdp.eval(`RazReading.state.bookId = 'F81'; RazReading.render(); true`);
+    await sleep(200);
+    check(await cdp.eval(`document.querySelector('#razApp .raz-book-title').textContent === 'Who Needs Rain'`), 'F81 title');
+    check(await cdp.eval(`document.querySelector('#razApp [data-raz=next]').disabled === true`), 'next disabled on last F book');
+    await cdp.eval(`document.querySelector('#razApp [data-raz=prev]').click()`);
+    await sleep(200);
+    check(await cdp.eval(`document.querySelector('#razApp .raz-book-title').textContent === 'Where Is Cub'`), 'prev from F81 goes to F80');
+
+    await cdp.eval(`RazReading.state.levelId = 'G'; RazReading.state.bookId = 'G01'; RazReading.render(); true`);
+    await sleep(200);
+    check(await cdp.eval(`document.querySelector('#razApp .raz-book-title').textContent === "A President's Day"`), 'G01 title');
+    check(await cdp.eval(`document.querySelectorAll('#razApp .raz-line').length === 9`), 'G01 has 9 lines');
+    await cdp.eval(`RazReading.state.bookId = 'G82'; RazReading.render(); true`);
+    await sleep(200);
+    check(await cdp.eval(`document.querySelector('#razApp .raz-book-title').textContent === 'Wiggly Worms'`), 'G82 title');
+    check(await cdp.eval(`document.querySelector('#razApp [data-raz=next]').disabled === true`), 'next disabled on last G book');
+    await cdp.eval(`document.querySelector('#razApp [data-raz=prev]').click()`);
+    await sleep(200);
+    check(await cdp.eval(`document.querySelector('#razApp .raz-book-title').textContent === 'Why Do Leaves Change Color'`), 'prev from G82 goes to G81');
+
     // spot-check aa content (aa38 / aa100)
     await cdp.eval(`RazReading.state.levelId = 'aa'; RazReading.state.bookId = 'aa38'; RazReading.render(); true`);
     await sleep(200);
@@ -382,7 +461,7 @@ async function main() {
     check(await cdp.eval(`document.querySelector('.game-container').scrollTop === 0`), 'book list scrolls to top');
     await cdp.eval(`document.querySelector('#razApp [data-raz=levels]').click()`);
     await sleep(200);
-    check(await cdp.eval(`document.querySelectorAll('#razApp .raz-level-card').length === 5`), 'aa book list back -> level view');
+    check(await cdp.eval(`document.querySelectorAll('#razApp .raz-level-card').length === 8`), 'aa book list back -> level view');
     await cdp.eval(`document.querySelectorAll('#razApp [data-raz=level]')[1].click()`);
     await sleep(200);
     check(await cdp.eval(`document.querySelectorAll('#razApp .raz-book-card').length === 99`), 'A level opens the 99-book list');
@@ -404,7 +483,23 @@ async function main() {
     check(await cdp.eval(`document.querySelectorAll('#razApp .raz-book-card').length === 90`), 'D level opens the 90-book list');
     await cdp.eval(`document.querySelector('#razApp [data-raz=levels]').click()`);
     await sleep(200);
-    check(await cdp.eval(`document.querySelectorAll('#razApp .raz-level-card').length === 5`), 'D book list back -> level view');
+    await cdp.eval(`document.querySelectorAll('#razApp [data-raz=level]')[5].click()`);
+    await sleep(200);
+    check(await cdp.eval(`document.querySelectorAll('#razApp .raz-book-card').length === 82`), 'E level opens the 82-book list');
+    check(await cdp.eval(`document.querySelector('#razApp h1').textContent.includes('E 级书单')`), 'E 级书单 heading');
+    await cdp.eval(`document.querySelector('#razApp [data-raz=levels]').click()`);
+    await sleep(200);
+    await cdp.eval(`document.querySelectorAll('#razApp [data-raz=level]')[6].click()`);
+    await sleep(200);
+    check(await cdp.eval(`document.querySelectorAll('#razApp .raz-book-card').length === 81`), 'F level opens the 81-book list');
+    await cdp.eval(`document.querySelector('#razApp [data-raz=levels]').click()`);
+    await sleep(200);
+    await cdp.eval(`document.querySelectorAll('#razApp [data-raz=level]')[7].click()`);
+    await sleep(200);
+    check(await cdp.eval(`document.querySelectorAll('#razApp .raz-book-card').length === 82`), 'G level opens the 82-book list');
+    await cdp.eval(`document.querySelector('#razApp [data-raz=levels]').click()`);
+    await sleep(200);
+    check(await cdp.eval(`document.querySelectorAll('#razApp .raz-level-card').length === 8`), 'G book list back -> level view');
     await cdp.eval(`backToGamesCollection()`);
     await sleep(200);
     check(await cdp.eval(`document.getElementById('gamesCollectionScreen').style.display === 'flex'`), 'back to collection');
@@ -414,7 +509,7 @@ async function main() {
     await cdp.eval(`document.querySelectorAll('.game-card')[1].click()`);
     await sleep(300);
     check(await cdp.eval(`document.getElementById('razScreen').style.display === 'flex'`), 're-enter RAZ from card');
-    check(await cdp.eval(`document.querySelectorAll('#razApp .raz-level-card').length === 5`), 're-entry resets to level view');
+    check(await cdp.eval(`document.querySelectorAll('#razApp .raz-level-card').length === 8`), 're-entry resets to level view');
     await cdp.eval(`backToGamesCollection()`);
     await sleep(200);
 
@@ -442,7 +537,7 @@ async function main() {
     await cdp.screenshot('75-raz-mobile-levels.png');
     const over1 = await cdp.eval(`(() => { const c = document.querySelector('.game-container'); return { sw: c.scrollWidth, cw: c.clientWidth }; })()`);
     check(over1.sw <= over1.cw + 1, 'no horizontal overflow on mobile levels: ' + JSON.stringify(over1));
-    check(await cdp.eval(`document.querySelectorAll('#razApp .raz-level-card').length === 5`), 'five level cards on mobile');
+    check(await cdp.eval(`document.querySelectorAll('#razApp .raz-level-card').length === 8`), 'eight level cards on mobile');
 
     await cdp.eval(`document.querySelectorAll('#razApp .raz-level-card')[0].click()`);
     await sleep(250);
@@ -450,12 +545,15 @@ async function main() {
     const over2 = await cdp.eval(`(() => { const c = document.querySelector('.game-container'); return { sw: c.scrollWidth, cw: c.clientWidth }; })()`);
     check(over2.sw <= over2.cw + 1, 'no horizontal overflow on mobile book list: ' + JSON.stringify(over2));
     check(await cdp.eval(`getComputedStyle(document.querySelector('.raz-book-grid')).gridTemplateColumns.split(' ').length === 2`), 'mobile book grid is 2 columns');
+    check(await cdp.eval(`document.querySelector('#razApp .raz-book-card .raz-title-play').getBoundingClientRect().width >= 36`), 'mobile card title play button is at least 36px');
 
     await cdp.eval(`document.querySelector('#razApp .raz-book-card').click()`);
     await sleep(300);
     await cdp.screenshot('77-raz-mobile-aa-reader.png');
     const over3 = await cdp.eval(`(() => { const c = document.querySelector('.game-container'); return { sw: c.scrollWidth, cw: c.clientWidth }; })()`);
     check(over3.sw <= over3.cw + 1, 'no horizontal overflow on mobile reader: ' + JSON.stringify(over3));
+    const btnSizesMobile = await cdp.eval(`(() => ({ line: document.querySelector('#razApp .raz-line-play').getBoundingClientRect().width, word: document.querySelector('#razApp .raz-word-play').getBoundingClientRect().width, title: document.querySelector('#razApp .raz-title-play').getBoundingClientRect().width }))()`);
+    check(btnSizesMobile.line >= 44 && btnSizesMobile.word >= 40 && btnSizesMobile.title >= 44, 'mobile pronunciation buttons enlarged: ' + JSON.stringify(btnSizesMobile));
     await cdp.eval(`document.querySelector('.game-container').scrollTop = 99999`);
     await sleep(200);
     await cdp.screenshot('78-raz-mobile-aa-reader-bottom.png');
