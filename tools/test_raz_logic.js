@@ -24,6 +24,9 @@ const D = byId('D');
 const E = byId('E');
 const F = byId('F');
 const G = byId('G');
+const H = byId('H');
+const I = byId('I');
+const J = byId('J');
 
 let failures = 0;
 function assert(cond, msg) {
@@ -46,21 +49,21 @@ function allBooks() {
 }
 
 // ---------- data shape ----------
-test('RAZ_LEVELS has aa (100), A (99), B (99), C (102), D (90), E (82), F (81), G (82) in order', () => {
+test('RAZ_LEVELS has aa (100), A (99), B (99), C (102), D (90), E (82), F (81), G (82), H (71), I (71), J (76) in order', () => {
     assert(Array.isArray(RAZ_LEVELS), 'RAZ_LEVELS should be an array');
-    assert(RAZ_LEVELS.length === 8, 'expected 8 levels, got ' + RAZ_LEVELS.length);
-    const expect = [['aa', 'aa 级', 100], ['A', 'A 级', 99], ['B', 'B 级', 99], ['C', 'C 级', 102], ['D', 'D 级', 90], ['E', 'E 级', 82], ['F', 'F 级', 81], ['G', 'G 级', 82]];
+    assert(RAZ_LEVELS.length === 11, 'expected 11 levels, got ' + RAZ_LEVELS.length);
+    const expect = [['aa', 'aa 级', 100], ['A', 'A 级', 99], ['B', 'B 级', 99], ['C', 'C 级', 102], ['D', 'D 级', 90], ['E', 'E 级', 82], ['F', 'F 级', 81], ['G', 'G 级', 82], ['H', 'H 级', 71], ['I', 'I 级', 71], ['J', 'J 级', 76]];
     expect.forEach(([id, name, count], i) => {
         assert(RAZ_LEVELS[i].id === id && RAZ_LEVELS[i].name === name, 'level ' + i + ' is ' + name);
         assert(RAZ_LEVELS[i].books.length === count, 'expected ' + count + ' ' + id + ' books, got ' + RAZ_LEVELS[i].books.length);
         assert(RAZ_LEVELS[i].intro, id + ' intro');
     });
     ['aa', 'A', 'B', 'C'].forEach((id, i) => assert(RAZ_LEVELS[i].intro === '每本都有原文、译文和重点词汇', id + ' intro'));
-    ['D', 'E', 'F', 'G'].forEach(id => assert(byId(id).intro === '每本都有原文、译文、重点词汇和句型解析', id + ' intro'));
+    ['D', 'E', 'F', 'G', 'H', 'I', 'J'].forEach(id => assert(byId(id).intro === '每本都有原文、译文、重点词汇和句型解析', id + ' intro'));
 });
 
-test('books are aa01..aa100, A01..A99, B01..B99, C01..C102, D01..D90, E01..E82, F01..F81 and G01..G82 in order', () => {
-    [['aa', AA], ['A', A], ['B', B], ['C', C], ['D', D], ['E', E], ['F', F], ['G', G]].forEach(([id, lv]) => {
+test('books are aa01..aa100, A01..A99, B01..B99, C01..C102, D01..D90, E01..E82, F01..F81, G01..G82, H01..H71, I01..I71 and J01..J76 in order', () => {
+    [['aa', AA], ['A', A], ['B', B], ['C', C], ['D', D], ['E', E], ['F', F], ['G', G], ['H', H], ['I', I], ['J', J]].forEach(([id, lv]) => {
         lv.books.forEach((b, i) => {
             assert(b.id === id + String(i + 1).padStart(2, '0'), 'book id order at ' + i + ': ' + b.id);
             assert(b.no === i + 1, b.id + ' no');
@@ -80,21 +83,21 @@ test('every book has title, titleZh, emoji, wordCount and optional lexile', () =
     });
 });
 
-test('total counts: 735 books, 6394 lines, 7814 words, 1338 phrases, 55759 wordCount', () => {
+test('total counts: 953 books, 9096 lines, 10435 words, 2210 phrases, 128771 wordCount', () => {
     const books = allBooks();
     const lines = books.reduce((s, b) => s + b.lines.length, 0);
     const words = books.reduce((s, b) => s + b.words.length, 0);
     const phrases = books.reduce((s, b) => s + b.phrases.length, 0);
     const wc = books.reduce((s, b) => s + b.wordCount, 0);
-    assert(books.length === 735, 'books: ' + books.length);
-    assert(lines === 6394, 'lines: ' + lines);
-    assert(words === 7814, 'words: ' + words);
-    assert(phrases === 1338, 'phrases: ' + phrases);
-    assert(wc === 55759, 'wordCount total: ' + wc);
+    assert(books.length === 953, 'books: ' + books.length);
+    assert(lines === 9096, 'lines: ' + lines);
+    assert(words === 10435, 'words: ' + words);
+    assert(phrases === 2210, 'phrases: ' + phrases);
+    assert(wc === 128771, 'wordCount total: ' + wc);
 });
 
-test('per-level counts: aa 802/710/0/1823, A 797/948/0/3131, B 800/973/0/3978, C 817/1014/0/5609, D 810/1223/358/7064, E 789/984/328/8278, F 777/972/324/11329, G 802/990/328/14547', () => {
-    [['aa', AA, 802, 710, 0, 1823], ['A', A, 797, 948, 0, 3131], ['B', B, 800, 973, 0, 3978], ['C', C, 817, 1014, 0, 5609], ['D', D, 810, 1223, 358, 7064], ['E', E, 789, 984, 328, 8278], ['F', F, 777, 972, 324, 11329], ['G', G, 802, 990, 328, 14547]].forEach(([id, lv, l, w, p, c]) => {
+test('per-level counts: aa 802/710/0/1823, A 797/948/0/3131, B 800/973/0/3978, C 817/1014/0/5609, D 810/1223/358/7064, E 789/984/328/8278, F 777/972/324/11329, G 802/990/328/14547, H 858/852/284/19116, I 878/876/284/23572, J 966/893/304/30324', () => {
+    [['aa', AA, 802, 710, 0, 1823], ['A', A, 797, 948, 0, 3131], ['B', B, 800, 973, 0, 3978], ['C', C, 817, 1014, 0, 5609], ['D', D, 810, 1223, 358, 7064], ['E', E, 789, 984, 328, 8278], ['F', F, 777, 972, 324, 11329], ['G', G, 802, 990, 328, 14547], ['H', H, 858, 852, 284, 19116], ['I', I, 878, 876, 284, 23572], ['J', J, 966, 893, 304, 30324]].forEach(([id, lv, l, w, p, c]) => {
         const lines = lv.books.reduce((s, b) => s + b.lines.length, 0);
         const words = lv.books.reduce((s, b) => s + b.words.length, 0);
         const phrases = lv.books.reduce((s, b) => s + b.phrases.length, 0);
@@ -131,7 +134,7 @@ test('every book has a reasonable amount of content', () => {
         assert(b.words.length >= 7 && b.words.length <= 14, b.id + ' words: ' + b.words.length);
         assert(b.phrases.length >= 2 && b.phrases.length <= 4, b.id + ' phrases: ' + b.phrases.length);
     });
-    [E, F, G].forEach(lv => {
+    [E, F, G, H, I, J].forEach(lv => {
         lv.books.forEach(b => {
             assert(b.lines.length >= 4, b.id + ' lines: ' + b.lines.length);
             assert(b.words.length >= 6 && b.words.length <= 14, b.id + ' words: ' + b.words.length);
@@ -140,14 +143,21 @@ test('every book has a reasonable amount of content', () => {
     });
 });
 
-test('every line has non-empty en/zh, sentence-like English', () => {
+test('every line has non-empty en/zh, sentence-like English (H/I/J keep printed lines without .!?)', () => {
+    // H/I/J scanned books have some lines that do not end in .!? — map labels, list titles,
+    // cross-page continuation lines, etc. They are kept as printed (no artificial punctuation).
+    const NO_END_PUNCT = new Set(['H21', 'H22', 'I08', 'I63', 'J05', 'J11', 'J14', 'J25', 'J32', 'J33', 'J52', 'J63', 'J64', 'J65']);
+    let exempt = 0;
     allBooks().forEach(b => {
         b.lines.forEach((l, i) => {
             assert(typeof l.en === 'string' && l.en.trim().length > 0, b.id + ' line ' + i + ' en');
             assert(typeof l.zh === 'string' && l.zh.trim().length > 0, b.id + ' line ' + i + ' zh');
-            assert(/[.!?]["'”’]?$/.test(l.en.trim()), b.id + ' line ' + i + ' missing end punctuation: ' + l.en);
+            const endsOk = /[.!?]["'”’]?$/.test(l.en.trim());
+            if (NO_END_PUNCT.has(b.id)) { if (!endsOk) exempt++; }
+            else assert(endsOk, b.id + ' line ' + i + ' missing end punctuation: ' + l.en);
         });
     });
+    assert(exempt === 21, 'expected 21 printed H/I/J lines without end punctuation, got ' + exempt);
 });
 
 test('repeated refrains from the books are preserved', () => {
@@ -180,12 +190,12 @@ test('every word has an existing pronunciation file (audio field)', () => {
             all.push(w.audio);
         });
     });
-    assert(all.length === 7814, 'audio fields on all 7814 word entries: ' + all.length);
-    assert(new Set(all).size === 3131, 'expected 3131 unique audio files, got ' + new Set(all).size);
+    assert(all.length === 10435, 'audio fields on all 10435 word entries: ' + all.length);
+    assert(new Set(all).size === 4141, 'expected 4141 unique audio files, got ' + new Set(all).size);
     const razor = all.filter(a => a.startsWith('audio/raz/')).length;
     assert(razor > 0 && razor < all.length, 'expected a mix of reused audio/words and new audio/raz clips');
-    assert(new Set(all.filter(a => a.startsWith('audio/raz/'))).size === 2409, 'expected 2409 unique audio/raz clips');
-    assert(new Set(all.filter(a => a.startsWith('audio/words/'))).size === 722, 'expected 722 unique reused audio/words clips');
+    assert(new Set(all.filter(a => a.startsWith('audio/raz/'))).size === 3336, 'expected 3336 unique audio/raz clips');
+    assert(new Set(all.filter(a => a.startsWith('audio/words/'))).size === 805, 'expected 805 unique reused audio/words clips');
 });
 
 test('every phrase has en, zh and a note', () => {
@@ -211,8 +221,8 @@ test('every reading line has an existing whole-line pronunciation file (audio fi
             all.push(l.audio);
         });
     });
-    assert(all.length === 6394, 'line audio fields on all 6394 entries: ' + all.length);
-    assert(new Set(all).size === 6227, 'expected 6227 unique line audio files, got ' + new Set(all).size);
+    assert(all.length === 9096, 'line audio fields on all 9096 entries: ' + all.length);
+    assert(new Set(all).size === 8911, 'expected 8911 unique line audio files, got ' + new Set(all).size);
 });
 
 test('every book title has an existing pronunciation file (titleAudio field)', () => {
@@ -225,16 +235,16 @@ test('every book title has an existing pronunciation file (titleAudio field)', (
         assert(fs.statSync(file).size > 500, b.id + ' empty title audio file');
         all.push(b.titleAudio);
     });
-    assert(all.length === 735, 'title audio fields on all 735 books: ' + all.length);
-    assert(new Set(all).size === 734, 'expected 734 unique title audio files, got ' + new Set(all).size);
+    assert(all.length === 953, 'title audio fields on all 953 books: ' + all.length);
+    assert(new Set(all).size === 943, 'expected 943 unique title audio files, got ' + new Set(all).size);
 });
 
-test('US audio: all 735 aa–G books carry audioUs / titleAudioUs', () => {
+test('US audio: all 953 aa–J books carry audioUs / titleAudioUs', () => {
     const man = JSON.parse(fs.readFileSync(path.join(root, 'tools/audio/raz-us-manifest.json'), 'utf8'));
     const expectedIds = allBooks().map(b => b.id).sort();
-    assert(Array.isArray(man.books) && man.books.length === 735 && JSON.stringify([...man.books].sort()) === JSON.stringify(expectedIds),
-        'us manifest books = all 735 aa–G books');
-    assert(man.audio && Object.keys(man.audio).length === 10091, 'us manifest has 10091 unique audio entries, got ' + Object.keys(man.audio).length);
+    assert(Array.isArray(man.books) && man.books.length === 953 && JSON.stringify([...man.books].sort()) === JSON.stringify(expectedIds),
+        'us manifest books = all 953 aa–J books');
+    assert(man.audio && Object.keys(man.audio).length === 13988, 'us manifest has 13988 unique audio entries, got ' + Object.keys(man.audio).length);
     let fields = 0;
     const allUs = new Set();
     allBooks().forEach(b => {
@@ -243,14 +253,14 @@ test('US audio: all 735 aa–G books carry audioUs / titleAudioUs', () => {
         assert(b.lines.every(l => l.audioUs && /^audio\/raz-us\/[0-9a-f]{16}\.mp3$/.test(l.audioUs)), b.id + ' all lines have US audio');
         assert(b.words.every(w => w.audioUs && /^audio\/raz-us\/[0-9a-f]{16}\.mp3$/.test(w.audioUs)), b.id + ' all words have US audio');
     });
-    assert(fields === 14943, 'expected 14943 US audio fields (735 titles + 6394 lines + 7814 words): ' + fields);
-    assert(allUs.size === 10091, 'expected 10091 unique US audio files: ' + allUs.size);
+    assert(fields === 20484, 'expected 20484 US audio fields (953 titles + 9096 lines + 10435 words): ' + fields);
+    assert(allUs.size === 13988, 'expected 13988 unique US audio files: ' + allUs.size);
     assert([...allUs].every(p => fs.existsSync(path.join(root, p)) && fs.statSync(path.join(root, p)).size > 500),
         'all referenced US audio files exist and are non-empty');
     const d01 = D.books.find(b => b.id === 'D01');
     assert(d01.titleAudioUs !== d01.titleAudio, 'title US and UK clips differ');
     assert(man.audio[d01.lines[0].en] === d01.lines[0].audioUs, 'manifest maps D01 first line text to its US clip');
-    [AA.books[0], A.books[0], B.books[0], C.books[0], E.books[0], F.books[0], G.books[0]].forEach(b => {
+    [AA.books[0], A.books[0], B.books[0], C.books[0], E.books[0], F.books[0], G.books[0], H.books[0], I.books[0], J.books[0]].forEach(b => {
         assert(b.lines[0].audioUs && b.lines[0].audioUs !== b.lines[0].audio, b.id + ' first line has a distinct US clip');
     });
 });
@@ -288,6 +298,33 @@ test('D content is present (spot checks)', () => {
     assert(d90.id === 'D90' && d90.title === 'Workers' && d90.titleZh === '工作者们', 'D90 title');
     assert(d90.lines.length === 8 && d90.lines[7].en === 'What kinds of workers do you know? What kinds of work do they do?', 'D90 lines');
     assert(d90.words.length === 14 && d90.phrases.length === 4, 'D90 word/phrase count');
+});
+
+test('H / I / J content is present (spot checks)', () => {
+    const h01 = H.books[0];
+    assert(h01.id === 'H01' && h01.title === 'A Desert Counting Book' && h01.titleZh === '沙漠数数书', 'H01 title');
+    assert(h01.lines.length === 10 && h01.lines[0].en.startsWith('This is Bailey.') && h01.lines[9].en === 'These are the desert things that Bailey loves. How many things does Bailey love?', 'H01 lines');
+    assert(h01.words.length === 12 && h01.phrases.length === 4, 'H01 counts');
+    assert(h01.emoji === '\u{1F335}', 'H01 emoji');
+
+    const h71 = H.books[H.books.length - 1];
+    assert(h71.id === 'H71' && h71.title === 'Yellowstone A Place of Wild Wonders' && h71.lines.length === 12, 'H71 title');
+
+    const i01 = I.books[0];
+    assert(i01.id === 'I01' && i01.title === 'A Broken Leg for Bonk' && i01.lines.length === 14, 'I01 basics');
+    assert(i01.words.length === 13 && i01.phrases.length === 4, 'I01 counts');
+    const i71 = I.books[I.books.length - 1];
+    assert(i71.id === 'I71' && i71.title === 'Winter Vacation' && i71.lines.length === 10, 'I71 title');
+
+    const j01 = J.books[0];
+    assert(j01.id === 'J01' && j01.title === 'A Rainbow of Food' && j01.lines.length === 13, 'J01 basics');
+    assert(j01.words.length === 12 && j01.phrases.length === 4, 'J01 counts');
+    const j76 = J.books[J.books.length - 1];
+    assert(j76.id === 'J76' && j76.title === 'Wonders of Nature' && j76.lines.length === 12, 'J76 title');
+
+    const h35 = H.books.find(b => b.id === 'H35');
+    assert(h35.lines.length === 13, 'H35 pure-image page H35 p11 removed -> 13 lines');
+    [H, I, J].forEach(lv => assert(new Set(lv.books.map(b => b.emoji)).size === lv.books.length, lv.id + ' emojis unique'));
 });
 
 test('aa content is present (spot checks)', () => {
@@ -365,13 +402,13 @@ test('A, B and C content is present (spot checks)', () => {
     assert(b86.emoji === '\u{1F43B}', 'B86 bear emoji');
 });
 
-test('D / E / F / G have curated phrase sections; aa / A / B / C levels have none', () => {
+test('D / E / F / G / H / I / J have curated phrase sections; aa / A / B / C levels have none', () => {
     [AA, A, B, C].forEach(lv => {
         assert(lv.books.every(b => Array.isArray(b.phrases) && b.phrases.length === 0), 'all ' + lv.id + ' books have empty phrases');
         assert(lv.books.reduce((s, b) => s + b.phrases.length, 0) === 0, lv.id + ' phrase total is 0');
         assert(!lv.intro.includes('句型'), lv.id + ' intro does not mention phrase/sentence patterns');
     });
-    [['D', D, 358], ['E', E, 328], ['F', F, 324], ['G', G, 328]].forEach(([id, lv, total]) => {
+    [['D', D, 358], ['E', E, 328], ['F', F, 324], ['G', G, 328], ['H', H, 284], ['I', I, 284], ['J', J, 304]].forEach(([id, lv, total]) => {
         assert(lv.books.every(b => b.phrases.length >= 2 && b.phrases.length <= 4), 'all ' + id + ' books keep 2-4 curated phrases');
         assert(lv.books.reduce((s, b) => s + b.phrases.length, 0) === total, id + ' phrase total ' + total);
     });
@@ -380,7 +417,7 @@ test('D / E / F / G have curated phrase sections; aa / A / B / C levels have non
 // ---------- UI module (pure parts) ----------
 test('RazReading exposes data helpers and default state', () => {
     assert(RazReading && typeof RazReading === 'object', 'RazReading global');
-    assert(RazReading.levels().length === 8, 'levels()');
+    assert(RazReading.levels().length === 11, 'levels()');
     assert(RazReading.state.showZh === false, 'translations hidden by default');
     assert(RazReading.state.levelId === null && RazReading.state.bookId === null, 'starts on level view');
     assert(typeof RazReading.show === 'function' && typeof RazReading.render === 'function', 'methods exist');
@@ -422,23 +459,30 @@ test('esc() escapes HTML special characters', () => {
     assert(RazReading.esc(undefined) === '', 'undefined -> empty');
 });
 
-test('renderLevels() lists all eight levels and their book counts', () => {
+test('renderLevels() lists all eleven levels and their book counts', () => {
     const html = RazReading.renderLevels();
-    assert((html.match(/class="raz-level-card"/g) || []).length === 8, 'eight level cards');
-    ['aa 级', 'A 级', 'B 级', 'C 级', 'D 级', 'E 级', 'F 级', 'G 级'].forEach(n => assert(html.includes(n), 'level name ' + n));
-    assert(html.includes('100 本绘本 · 802 行 · 约 1823 词'), 'aa level meta');
-    assert(html.includes('99 本绘本 · 797 行 · 约 3131 词'), 'A level meta');
-    assert(html.includes('99 本绘本 · 800 行 · 约 3978 词'), 'B level meta');
-    assert(html.includes('102 本绘本 · 817 行 · 约 5609 词'), 'C level meta');
-    assert(html.includes('90 本绘本 · 810 行 · 约 7064 词'), 'D level meta');
-    assert(html.includes('82 本绘本 · 789 行 · 约 8278 词'), 'E level meta');
-    assert(html.includes('81 本绘本 · 777 行 · 约 11329 词'), 'F level meta');
-    assert(html.includes('82 本绘本 · 802 行 · 约 14547 词'), 'G level meta');
-    assert(html.includes('目前收录 aa 级、A 级、B 级、C 级、D 级、E 级、F 级、G 级，共 735 本绘本'), 'footer note totals');
+    const plain = html.replace(/<[^>]+>/g, '');
+    assert((html.match(/class="raz-level-card"/g) || []).length === 11, 'eleven level cards');
+    ['aa 级', 'A 级', 'B 级', 'C 级', 'D 级', 'E 级', 'F 级', 'G 级', 'H 级', 'I 级', 'J 级'].forEach(n => assert(html.includes(n), 'level name ' + n));
+    assert(plain.includes('100 本 · 802 行 · 1823 词'), 'aa level meta');
+    assert(plain.includes('99 本 · 797 行 · 3131 词'), 'A level meta');
+    assert(plain.includes('99 本 · 800 行 · 3978 词'), 'B level meta');
+    assert(plain.includes('102 本 · 817 行 · 5609 词'), 'C level meta');
+    assert(plain.includes('90 本 · 810 行 · 7064 词'), 'D level meta');
+    assert(plain.includes('82 本 · 789 行 · 8278 词'), 'E level meta');
+    assert(plain.includes('81 本 · 777 行 · 11329 词'), 'F level meta');
+    assert(plain.includes('82 本 · 802 行 · 14547 词'), 'G level meta');
+    assert(plain.includes('71 本 · 858 行 · 19116 词'), 'H level meta');
+    assert(plain.includes('71 本 · 878 行 · 23572 词'), 'I level meta');
+    assert(plain.includes('76 本 · 966 行 · 30324 词'), 'J level meta');
+    assert(html.includes('目前收录 aa 级、A 级、B 级、C 级、D 级、E 级、F 级、G 级、H 级、I 级、J 级，共 953 本绘本'), 'footer note totals');
+    assert((html.match(/class="raz-level-tag"/g) || []).length === 7, 'D–J cards show the phrase tag (7 cards)');
+    assert(html.includes('raz-level-tip') && html.includes('D–J 级：另有重点短语 · 句型'), 'one legend line explains the phrase levels');
+    assert(!html.includes('raz-level-desc'), 'verbose per-card intro is no longer rendered');
 });
 
 test('renderBooks() works for the aa / A / B / C levels', () => {
-    [['aa', 100, 'Farm Animals', 'These Are Opposites'], ['A', 99, 'Pond Animals', 'This Lizard'], ['B', 99, 'Taking Care of Chase', 'This Turtle'], ['C', 102, 'What Is at the Zoo?', 'My Tree House'], ['E', 82, 'A Day of Firsts', 'Winter Sports'], ['F', 81, 'A Clown Face', 'Who Needs Rain'], ['G', 82, 'A President&#39;s Day', 'Wiggly Worms']].forEach(([id, count, first, last]) => {
+    [['aa', 100, 'Farm Animals', 'These Are Opposites'], ['A', 99, 'Pond Animals', 'This Lizard'], ['B', 99, 'Taking Care of Chase', 'This Turtle'], ['C', 102, 'What Is at the Zoo?', 'My Tree House'], ['E', 82, 'A Day of Firsts', 'Winter Sports'], ['F', 81, 'A Clown Face', 'Who Needs Rain'], ['G', 82, 'A President&#39;s Day', 'Wiggly Worms'], ['H', 71, 'A Desert Counting Book', 'Yellowstone A Place of Wild Wonders'], ['I', 71, 'A Broken Leg for Bonk', 'Winter Vacation'], ['J', 76, 'A Rainbow of Food', 'Wonders of Nature']].forEach(([id, count, first, last]) => {
         RazReading.state.levelId = id;
         RazReading.state.bookId = null;
         const html = RazReading.renderBooks();
@@ -464,7 +508,7 @@ test('every book can be selected by id and has unique title', () => {
     RazReading.state.bookId = null;
 });
 
-test('renderBook(): aa / A / B / C have no phrase section; D / E / F / G have one', () => {
+test('renderBook(): aa / A / B / C have no phrase section; D / E / F / G / H / I / J have one', () => {
     [['aa', 'aa01'], ['A', 'A01'], ['B', 'B01'], ['C', 'C01']].forEach(([id, bookId]) => {
         RazReading.state.levelId = id;
         RazReading.state.bookId = bookId;
@@ -473,7 +517,7 @@ test('renderBook(): aa / A / B / C have no phrase section; D / E / F / G have on
         assert(!html2.includes('raz-phrase'), id + ' book has no phrase markup');
         assert(!html2.includes('重点短语'), id + ' book has no phrase heading');
     });
-    [['D', 'D01'], ['E', 'E01'], ['F', 'F01'], ['G', 'G01']].forEach(([id, bookId]) => {
+    [['D', 'D01'], ['E', 'E01'], ['F', 'F01'], ['G', 'G01'], ['H', 'H01'], ['I', 'I01'], ['J', 'J01']].forEach(([id, bookId]) => {
         RazReading.state.levelId = id;
         RazReading.state.bookId = bookId;
         html = RazReading.renderBook();

@@ -14,7 +14,7 @@ const GamesCollection = {
             id: 'raz-reading',
             title: 'RAZ 阅读',
             icon: '📖',
-            description: 'RAZ aa / A / B / C / D / E / F / G 级 735 本英文绘本：原文、译文、重点词汇和整行朗读',
+            description: 'RAZ aa / A / B / C / D / E / F / G / H / I / J 级 953 本英文绘本：原文、译文、重点词汇和整行朗读',
             note: '读绘本学阅读：先读原句，再对照译文，边读边积累词汇和表达'
         }
         // 未来可以在这里添加更多游戏

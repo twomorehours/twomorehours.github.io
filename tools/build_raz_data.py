@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build js/games/raz-data.js from word-lists-src/raz/raz-data.json.
 
-RAZ 绘本阅读数据：aa 100 + A 99 + B 99 + C 102 + D 90 + E 82 + F 81 + G 82 = 735 本。
-aa / A / B / C 为原文、译文、重点词汇；D / E / F / G 另附重点短语 / 句型解析。
+RAZ 绘本阅读数据：aa 100 + A 99 + B 99 + C 102 + D 90 + E 82 + F 81 + G 82 + H 71 + I 71 + J 76 = 953 本。
+aa / A / B / C 为原文、译文、重点词汇；D / E / F / G / H / I / J 另附重点短语 / 句型解析。
 源文件由 tools/build_raz_content.py 生成后保存到 word-lists-src/raz/raz-data.json
 （word-lists-src 不入库，与单词表原稿的处理方式一致）。
 
@@ -13,7 +13,7 @@ aa / A / B / C 为原文、译文、重点词汇；D / E / F / G 另附重点短
   - 取自 tools/audio/raz-line-manifest.json（audio/raz-lines，见 generate_raz_line_audio.py）
 并给每本书的标题挂上朗读路径（titleAudio）：
   - 取自 tools/audio/raz-title-manifest.json（audio/raz-titles，见 generate_raz_title_audio.py）
-美音（US TTS）：八级 735 本都带可选的 titleAudioUs / audioUs：
+美音（US TTS）：十一级 953 本都带可选的 titleAudioUs / audioUs：
   - 取自 tools/audio/raz-us-manifest.json（audio/raz-us，见 generate_raz_us_audio.py）
   - 没有美音的书不写这些字段，前端仍按原来的英音播放
 """
@@ -30,12 +30,12 @@ TITLE_MANIFEST = ROOT / 'tools' / 'audio' / 'raz-title-manifest.json'
 US_MANIFEST = ROOT / 'tools' / 'audio' / 'raz-us-manifest.json'
 
 # 级别的展示顺序与各自的书目数
-LEVEL_SPECS = [('aa', 100), ('A', 99), ('B', 99), ('C', 102), ('D', 90), ('E', 82), ('F', 81), ('G', 82)]
+LEVEL_SPECS = [('aa', 100), ('A', 99), ('B', 99), ('C', 102), ('D', 90), ('E', 82), ('F', 81), ('G', 82), ('H', 71), ('I', 71), ('J', 76)]
 
 
 def validate(data):
     levels = data.get('levels')
-    assert isinstance(levels, list) and len(levels) == len(LEVEL_SPECS), 'expected eight levels'
+    assert isinstance(levels, list) and len(levels) == len(LEVEL_SPECS), 'expected eleven levels'
     for level, (lv_id, count) in zip(levels, LEVEL_SPECS):
         assert level['id'] == lv_id, f'expected level {lv_id}'
         assert level.get('name') and level.get('intro')
@@ -52,7 +52,7 @@ def validate(data):
             assert b['lines'] and all(l.get('en') and l.get('zh') for l in b['lines'])
             assert b['words'] and all(w.get('en') and w.get('zh') for w in b['words'])
             assert isinstance(b.get('phrases'), list), f'{b["id"]} phrases must be a list'
-            if lv_id in ('D', 'E', 'F', 'G'):
+            if lv_id in ('D', 'E', 'F', 'G', 'H', 'I', 'J'):
                 assert 2 <= len(b['phrases']) <= 4, f'{b["id"]} phrases count'
                 assert all(p.get('en') and p.get('zh') for p in b['phrases'])
             else:
@@ -117,7 +117,7 @@ def attach_title_audio(levels):
 
 
 def attach_us_audio(levels):
-    """给已在 raz-us-manifest 里的文本挂美音路径（八级 735 本全部有）。
+    """给已在 raz-us-manifest 里的文本挂美音路径（十一级 953 本全部有）。
 
     manifest = {"books": ["D01", ...], "audio": {text: path}}；只有 books 里列出的书才挂，
     其余书（即使同词同句）仍用原来的英音。只写 titleAudioUs / audioUs 可选字段，
@@ -166,13 +166,13 @@ def main():
     us_audio = attach_us_audio(levels)
     payload = json.dumps(data['levels'], ensure_ascii=False, separators=(',', ':'))
     js = (
-        '// RAZ 绘本阅读数据：aa 100 + A 99 + B 99 + C 102 + D 90 + E 82 + F 81 + G 82 = 735 本（原文 / 译文 / 重点词汇；D–G 另有重点短语与句型解析）\n'
-        '// 原文为 RAZ aa–G 级 PDF 绘本（逐页校准；同一页的多句合并为一行；E/F/G 为扫描 PDF，按 OCR 逐页校对）；译文与词汇、短语解析为本站整理。\n'
+        '// RAZ 绘本阅读数据：aa 100 + A 99 + B 99 + C 102 + D 90 + E 82 + F 81 + G 82 + H 71 + I 71 + J 76 = 953 本（原文 / 译文 / 重点词汇；D–J 另有重点短语与句型解析）\n'
+        '// 原文为 RAZ aa–J 级 PDF 绘本（逐页校准；同一页的多句合并为一行；E/F/G/H/I/J 为扫描 PDF，按 OCR 逐页校对）；译文与词汇、短语解析为本站整理。\n'
         '// 数据结构：RAZ_LEVELS[] -> {id,name,intro,books[]}；\n'
         '// book -> {id,level,no,emoji,title,titleZh,wordCount,lexile,lines[],words[],phrases[]}；\n'
-        '// lines[] -> {en,zh,audio,audioUs?}；words[] -> {en,pos,zh,note?,audio,audioUs?}；phrases[] -> {en,zh,note}（D / E / F / G 有内容，aa–C 为 []）。\n'
+        '// lines[] -> {en,zh,audio,audioUs?}；words[] -> {en,pos,zh,note?,audio,audioUs?}；phrases[] -> {en,zh,note}（D–J 有内容，aa–C 为 []）。\n'
         '// lines[].audio = audio/raz-lines/<hash>.mp3（整行原文的预生成朗读）；words[].audio = audio/words 或 audio/raz。\n'
-        '// 美音（新 TTS）：八级 735 本全部带 titleAudioUs / lines[].audioUs / words[].audioUs（audio/raz-us 路径）；旧英音字段保留。\n'
+        '// 美音（新 TTS）：十一级 953 本全部带 titleAudioUs / lines[].audioUs / words[].audioUs（audio/raz-us 路径）；旧英音字段保留。\n'
         f'const RAZ_LEVELS = {payload};\n'
     )
     OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -183,7 +183,7 @@ def main():
     print('US audio fields:', us_audio)
     for level in levels:
         books = level['books']
-        extra = ' | phrases: ' + str(sum(len(b['phrases']) for b in books)) if level['id'] in ('D', 'E', 'F', 'G') else ''
+        extra = ' | phrases: ' + str(sum(len(b['phrases']) for b in books)) if level['id'] in ('D', 'E', 'F', 'G', 'H', 'I', 'J') else ''
         print(f"{level['id']} books:", len(books),
               '| lines:', sum(len(b['lines']) for b in books),
               '| words:', sum(len(b['words']) for b in books), extra)

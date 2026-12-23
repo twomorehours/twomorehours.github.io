@@ -446,14 +446,13 @@ const RazReading = {
             const n = lv.books.length;
             const words = lv.books.reduce((s, b) => s + (b.wordCount || 0), 0);
             const lines = lv.books.reduce((s, b) => s + (b.lines || []).length, 0);
+            const hasPhrases = lv.books.some(b => (b.phrases || []).length > 0);
             return `<button class="raz-level-card" type="button" data-raz="level" data-level="${this.esc(lv.id)}">
-                <span class="raz-level-letter">${this.esc(lv.id)}</span>
-                <span class="raz-level-main">
-                    <span class="raz-level-name">${this.esc(lv.name)}</span>
-                    <span class="raz-level-desc">${this.esc(lv.intro || '')}</span>
-                    <span class="raz-level-meta">${n} 本绘本 · ${lines} 行 · 约 ${words} 词</span>
+                <span class="raz-level-top">
+                    <span class="raz-level-letter">${this.esc(lv.id)}</span>${hasPhrases ? '<span class="raz-level-tag">含短语</span>' : ''}
                 </span>
-                <span class="raz-level-arrow">开始阅读 →</span>
+                <span class="raz-level-name">${this.esc(lv.name)}</span>
+                <span class="raz-level-meta">${n} 本<span class="raz-level-stats"> · ${lines} 行 · ${words} 词</span></span>
             </button>`;
         }).join('');
         const total = levels.reduce((s, lv) => s + lv.books.length, 0);
@@ -462,6 +461,7 @@ const RazReading = {
             <h1>RAZ 绘本阅读</h1>
             <p class="raz-hero-sub">选一本绘本：读原文、看译文，积累重点词汇。</p>
         </div>
+        <p class="raz-level-tip">aa–C 级：原文、译文、重点词汇　｜　D–J 级：另有重点短语 · 句型</p>
         <div class="raz-level-list">${cards}</div>
         <div class="raz-note">目前收录 ${levels.map(lv => this.esc(lv.name)).join('、')}，共 ${total} 本绘本，后续可以按同样的格式继续扩充。</div>`;
     },

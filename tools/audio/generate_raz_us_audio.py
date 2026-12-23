@@ -7,7 +7,7 @@ qwen-audio-3.0-tts-plus，longanlingxin，speed 0.95，en）。
   {"books": ["D01", ...], "audio": {"display text": "audio/raz-us/<hash>.mp3"}}
 其中 books 记录挂美音的书（只有这些书会挂 audioUs / titleAudioUs）。
 
-已给全部八级 735 本书生成美音。
+已给全部十一级 953 本书生成美音（H / I / J 于 2026-12-23 补齐）。
 重跑相同的 --level / --book 命令会跳过已有文件（需要重做可加 --force）。
 每条新生成的美音会用 ffmpeg loudnorm 归一到 -17.5 LUFS（和原先整行英音的音量对齐）。
 

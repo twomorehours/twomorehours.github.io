@@ -2132,84 +2132,92 @@ body {
     max-width: 540px;
 }
 
+.raz-level-tip {
+    margin: 0 0 12px;
+    text-align: center;
+    font-size: 12.5px;
+    color: #7d83ab;
+    line-height: 1.5;
+}
+
 .raz-level-list {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
 }
 
 .raz-level-card {
     display: flex;
-    align-items: center;
-    gap: 18px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
     width: 100%;
-    padding: 24px 28px;
+    padding: 12px 14px 11px;
     border: none;
-    border-radius: 24px;
+    border-radius: 18px;
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: #fff;
     font-family: inherit;
     text-align: left;
     cursor: pointer;
-    box-shadow: 0 12px 30px rgba(102, 126, 234, 0.32);
+    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.26);
     transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .raz-level-card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 16px 36px rgba(102, 126, 234, 0.4);
+    box-shadow: 0 12px 24px rgba(102, 126, 234, 0.36);
 }
 
 .raz-level-card:active {
     transform: translateY(0);
 }
 
+.raz-level-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: 5px;
+}
+
 .raz-level-letter {
     flex: 0 0 auto;
-    width: 68px;
-    height: 68px;
+    width: 46px;
+    height: 46px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 18px;
+    border-radius: 12px;
     background: rgba(255, 255, 255, 0.18);
-    font-size: 36px;
+    font-size: 25px;
     font-weight: 800;
     line-height: 1;
 }
 
-.raz-level-main {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
+.raz-level-tag {
+    flex: 0 0 auto;
+    font-size: 10px;
+    line-height: 1;
+    padding: 4px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+    white-space: nowrap;
 }
 
 .raz-level-name {
-    font-size: 22px;
+    font-size: 17px;
     font-weight: bold;
-}
-
-.raz-level-desc {
-    font-size: 14px;
-    opacity: 0.92;
-    line-height: 1.5;
 }
 
 .raz-level-meta {
-    font-size: 12.5px;
-    opacity: 0.8;
-    margin-top: 2px;
+    font-size: 11px;
+    opacity: 0.82;
+    white-space: nowrap;
 }
 
-.raz-level-arrow {
-    margin-left: auto;
-    flex: 0 0 auto;
-    font-size: 14px;
-    font-weight: bold;
-    padding: 8px 14px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.18);
+.raz-level-stats {
+    /* 手机端隐藏行数/词数，只留「N 本」（见 768px 媒体查询） */
 }
 
 .raz-note {
@@ -3126,37 +3134,68 @@ body {
 }
 
 @media (max-width: 768px) {
+    .raz-hero {
+        padding: 2px 0 8px;
+    }
+
     .raz-screen .raz-hero h1 {
-        font-size: 30px;
+        font-size: 25px;
     }
 
     .raz-hero-icon {
-        font-size: 34px;
+        font-size: 24px;
+    }
+
+    .raz-screen .raz-hero-sub {
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
+    .raz-level-tip {
+        font-size: 11px;
+        margin-bottom: 8px;
+    }
+
+    .raz-level-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
     }
 
     .raz-level-card {
-        padding: 16px 16px;
-        gap: 12px;
-        border-radius: 20px;
+        padding: 7px 10px 6px;
+        border-radius: 15px;
+    }
+
+    .raz-level-top {
+        margin-bottom: 2px;
     }
 
     .raz-level-letter {
-        width: 50px;
-        height: 50px;
-        font-size: 27px;
-        border-radius: 14px;
+        width: 36px;
+        height: 36px;
+        font-size: 20px;
+        border-radius: 10px;
     }
 
     .raz-level-name {
-        font-size: 18px;
+        font-size: 15px;
     }
 
-    .raz-level-desc {
-        font-size: 12.5px;
+    .raz-level-meta {
+        font-size: 10px;
     }
 
-    .raz-level-arrow {
+    .raz-level-stats {
         display: none;
+    }
+
+    .raz-level-tag {
+        font-size: 9px;
+        padding: 3px 6px;
+    }
+
+    .raz-note {
+        margin-top: 8px;
     }
 
     .raz-screen .raz-list-head h1 {
