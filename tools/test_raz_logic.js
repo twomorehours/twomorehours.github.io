@@ -229,6 +229,32 @@ test('every book title has an existing pronunciation file (titleAudio field)', (
     assert(new Set(all).size === 734, 'expected 734 unique title audio files, got ' + new Set(all).size);
 });
 
+test('US audio: all 735 aa–G books carry audioUs / titleAudioUs', () => {
+    const man = JSON.parse(fs.readFileSync(path.join(root, 'tools/audio/raz-us-manifest.json'), 'utf8'));
+    const expectedIds = allBooks().map(b => b.id).sort();
+    assert(Array.isArray(man.books) && man.books.length === 735 && JSON.stringify([...man.books].sort()) === JSON.stringify(expectedIds),
+        'us manifest books = all 735 aa–G books');
+    assert(man.audio && Object.keys(man.audio).length === 10091, 'us manifest has 10091 unique audio entries, got ' + Object.keys(man.audio).length);
+    let fields = 0;
+    const allUs = new Set();
+    allBooks().forEach(b => {
+        [b.titleAudioUs, ...b.lines.map(l => l.audioUs), ...b.words.map(w => w.audioUs)].forEach(v => { if (v) { fields++; allUs.add(v); } });
+        assert(b.titleAudioUs && /^audio\/raz-us\/[0-9a-f]{16}\.mp3$/.test(b.titleAudioUs), b.id + ' titleAudioUs');
+        assert(b.lines.every(l => l.audioUs && /^audio\/raz-us\/[0-9a-f]{16}\.mp3$/.test(l.audioUs)), b.id + ' all lines have US audio');
+        assert(b.words.every(w => w.audioUs && /^audio\/raz-us\/[0-9a-f]{16}\.mp3$/.test(w.audioUs)), b.id + ' all words have US audio');
+    });
+    assert(fields === 14943, 'expected 14943 US audio fields (735 titles + 6394 lines + 7814 words): ' + fields);
+    assert(allUs.size === 10091, 'expected 10091 unique US audio files: ' + allUs.size);
+    assert([...allUs].every(p => fs.existsSync(path.join(root, p)) && fs.statSync(path.join(root, p)).size > 500),
+        'all referenced US audio files exist and are non-empty');
+    const d01 = D.books.find(b => b.id === 'D01');
+    assert(d01.titleAudioUs !== d01.titleAudio, 'title US and UK clips differ');
+    assert(man.audio[d01.lines[0].en] === d01.lines[0].audioUs, 'manifest maps D01 first line text to its US clip');
+    [AA.books[0], A.books[0], B.books[0], C.books[0], E.books[0], F.books[0], G.books[0]].forEach(b => {
+        assert(b.lines[0].audioUs && b.lines[0].audioUs !== b.lines[0].audio, b.id + ' first line has a distinct US clip');
+    });
+});
+
 test('no replacement chars / placeholder markers in any text', () => {
     const dump = JSON.stringify(RAZ_LEVELS);
     assert(dump.indexOf('\ufffd') === -1, 'replacement character found');
@@ -363,6 +389,10 @@ test('RazReading exposes data helpers and default state', () => {
     assert(RazReading.state.playingLine === -1, 'no line playing by default');
     assert(typeof RazReading.playTitle === 'function' && typeof RazReading.markTitlePlaying === 'function', 'title-audio methods exist');
     assert(RazReading.state.playingTitle === null, 'no title playing by default');
+    assert(RazReading.HOLD_MS === 500, 'long-press threshold is 500ms');
+    assert(typeof RazReading.onPointerDown === 'function' && typeof RazReading.onPointerUp === 'function' &&
+        typeof RazReading.fireHold === 'function' && typeof RazReading.cancelHold === 'function' &&
+        typeof RazReading.clearUkTag === 'function', 'US/UK long-press helpers exist');
 });
 
 test('RazReading.level()/book() resolve by state', () => {

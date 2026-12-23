@@ -3374,3 +3374,63 @@ body {
         transform: none !important;
     }
 }
+
+/* ===== 美音 / 英音：单击美音，按住 0.5 秒英音 ===== */
+.raz-us-btn {
+    position: relative;
+    overflow: visible;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.raz-screen .raz-us-btn.is-pressing {
+    border-color: #f59e0b;
+    background: #fff7e6;
+    color: #b45309;
+    transform: scale(0.94);
+}
+
+.raz-us-btn.is-pressing::before {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    background: conic-gradient(from -90deg, #f59e0b var(--hold-deg, 0deg), rgba(245, 158, 11, 0.18) 0);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+    pointer-events: none;
+}
+
+.raz-screen .raz-us-btn.is-uk {
+    border-color: #f59e0b;
+    background: #f59e0b;
+    color: #fff;
+}
+
+.raz-us-btn.is-uk::after {
+    content: '英音';
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 7px);
+    transform: translateX(-50%);
+    background: #1f2937;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    padding: 5px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 6;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+    animation: razUkTagIn 0.16s ease-out;
+}
+
+@keyframes razUkTagIn {
+    from { opacity: 0; transform: translate(-50%, 4px) scale(0.9); }
+    to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}

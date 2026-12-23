@@ -13,6 +13,9 @@ aa / A / B / C 为原文、译文、重点词汇；D / E / F / G 另附重点短
   - 取自 tools/audio/raz-line-manifest.json（audio/raz-lines，见 generate_raz_line_audio.py）
 并给每本书的标题挂上朗读路径（titleAudio）：
   - 取自 tools/audio/raz-title-manifest.json（audio/raz-titles，见 generate_raz_title_audio.py）
+美音（US TTS）：八级 735 本都带可选的 titleAudioUs / audioUs：
+  - 取自 tools/audio/raz-us-manifest.json（audio/raz-us，见 generate_raz_us_audio.py）
+  - 没有美音的书不写这些字段，前端仍按原来的英音播放
 """
 import json
 from pathlib import Path
@@ -24,6 +27,7 @@ WORD_MANIFEST = ROOT / 'tools' / 'audio' / 'manifest.json'
 RAZ_MANIFEST = ROOT / 'tools' / 'audio' / 'raz-manifest.json'
 LINE_MANIFEST = ROOT / 'tools' / 'audio' / 'raz-line-manifest.json'
 TITLE_MANIFEST = ROOT / 'tools' / 'audio' / 'raz-title-manifest.json'
+US_MANIFEST = ROOT / 'tools' / 'audio' / 'raz-us-manifest.json'
 
 # 级别的展示顺序与各自的书目数
 LEVEL_SPECS = [('aa', 100), ('A', 99), ('B', 99), ('C', 102), ('D', 90), ('E', 82), ('F', 81), ('G', 82)]
@@ -112,6 +116,46 @@ def attach_title_audio(levels):
     return total
 
 
+def attach_us_audio(levels):
+    """给已在 raz-us-manifest 里的文本挂美音路径（八级 735 本全部有）。
+
+    manifest = {"books": ["D01", ...], "audio": {text: path}}；只有 books 里列出的书才挂，
+    其余书（即使同词同句）仍用原来的英音。只写 titleAudioUs / audioUs 可选字段，
+    没有美音的书不写；返回挂上的总数。
+    """
+    if not US_MANIFEST.exists():
+        return 0
+    manifest = json.loads(US_MANIFEST.read_text(encoding='utf-8'))
+    allowed = set(manifest.get('books', []))
+    audios = manifest.get('audio', {})
+    total = 0
+    for level in levels:
+        for b in level['books']:
+            if b['id'] not in allowed:
+                continue
+            rel = audios.get(b['title'])
+            if rel:
+                assert rel.startswith('audio/raz-us/'), f'bad us title audio path: {rel}'
+                assert (ROOT / rel).is_file(), f'missing us audio file: {rel}'
+                b['titleAudioUs'] = rel
+                total += 1
+            for l in b['lines']:
+                rel = audios.get(l['en'])
+                if rel:
+                    assert rel.startswith('audio/raz-us/'), f'bad us line audio path: {rel}'
+                    assert (ROOT / rel).is_file(), f'missing us audio file: {rel}'
+                    l['audioUs'] = rel
+                    total += 1
+            for w in b['words']:
+                rel = audios.get(w['en'])
+                if rel:
+                    assert rel.startswith('audio/raz-us/'), f'bad us word audio path: {rel}'
+                    assert (ROOT / rel).is_file(), f'missing us audio file: {rel}'
+                    w['audioUs'] = rel
+                    total += 1
+    return total
+
+
 def main():
     data = json.loads(SRC.read_text(encoding='utf-8'))
     levels = validate(data)
@@ -119,14 +163,16 @@ def main():
         attach_audio(level)
     line_audio = attach_line_audio(levels)
     title_audio = attach_title_audio(levels)
+    us_audio = attach_us_audio(levels)
     payload = json.dumps(data['levels'], ensure_ascii=False, separators=(',', ':'))
     js = (
         '// RAZ 绘本阅读数据：aa 100 + A 99 + B 99 + C 102 + D 90 + E 82 + F 81 + G 82 = 735 本（原文 / 译文 / 重点词汇；D–G 另有重点短语与句型解析）\n'
         '// 原文为 RAZ aa–G 级 PDF 绘本（逐页校准；同一页的多句合并为一行；E/F/G 为扫描 PDF，按 OCR 逐页校对）；译文与词汇、短语解析为本站整理。\n'
         '// 数据结构：RAZ_LEVELS[] -> {id,name,intro,books[]}；\n'
         '// book -> {id,level,no,emoji,title,titleZh,wordCount,lexile,lines[],words[],phrases[]}；\n'
-        '// lines[] -> {en,zh,audio}；words[] -> {en,pos,zh,note?,audio}；phrases[] -> {en,zh,note}（D / E / F / G 有内容，aa–C 为 []）。\n'
+        '// lines[] -> {en,zh,audio,audioUs?}；words[] -> {en,pos,zh,note?,audio,audioUs?}；phrases[] -> {en,zh,note}（D / E / F / G 有内容，aa–C 为 []）。\n'
         '// lines[].audio = audio/raz-lines/<hash>.mp3（整行原文的预生成朗读）；words[].audio = audio/words 或 audio/raz。\n'
+        '// 美音（新 TTS）：八级 735 本全部带 titleAudioUs / lines[].audioUs / words[].audioUs（audio/raz-us 路径）；旧英音字段保留。\n'
         f'const RAZ_LEVELS = {payload};\n'
     )
     OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -134,6 +180,7 @@ def main():
     print('wrote', OUT, f'({OUT.stat().st_size / 1024:.1f} KB)')
     print('line audio fields:', line_audio)
     print('title audio fields:', title_audio)
+    print('US audio fields:', us_audio)
     for level in levels:
         books = level['books']
         extra = ' | phrases: ' + str(sum(len(b['phrases']) for b in books)) if level['id'] in ('D', 'E', 'F', 'G') else ''

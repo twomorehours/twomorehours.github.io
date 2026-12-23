@@ -1,6 +1,8 @@
 // RAZ 绘本阅读：选级别 → 选绘本 → 原文 + 译文 + 重点词汇（D 级另有短语/句型解析）
 // 数据来自 js/games/raz-data.js 里的 RAZ_LEVELS
 const RazReading = {
+    HOLD_MS: 500,
+
     state: {
         levelId: null,
         bookId: null,
@@ -35,6 +37,8 @@ const RazReading = {
 
     // 进入 RAZ 阅读：总是从「选级别」开始
     show() {
+        this.cancelHold();
+        this.clearUkTag();
         this.stopAudio();
         this.cancelRandom();
         this.hideOtherScreens();
@@ -76,6 +80,15 @@ const RazReading = {
         app.addEventListener('touchmove', (e) => {
             if (this.rollOpen()) e.preventDefault();
         }, { passive: false });
+        // 美音 / 英音：单击播美音，按住 0.5 秒播英音（只有挂了美音的书才会进入这里）
+        app.addEventListener('pointerdown', (e) => this.onPointerDown(e));
+        app.addEventListener('pointerup', (e) => this.onPointerUp(e));
+        app.addEventListener('pointercancel', (e) => this.onPointerCancel(e));
+        app.addEventListener('pointerout', (e) => this.onPointerOut(e));
+        app.addEventListener('contextmenu', (e) => {
+            const btn = e.target && e.target.closest ? e.target.closest('.raz-us-btn') : null;
+            if (btn) e.preventDefault();
+        });
         document.addEventListener('keydown', (e) => {
             if ((e.key === 'Escape' || e.key === 'Esc') && this.rollOpen()) this.closeRoll(true);
         });
@@ -91,6 +104,12 @@ const RazReading = {
     },
 
     onClick(e) {
+        if (this._suppressClickUntil && Date.now() <= this._suppressClickUntil) {
+            this._suppressClickUntil = 0;
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+        }
         if (e.target && e.target.id === 'razRollOverlay') {
             this.closeRoll(true);
             return;
@@ -460,7 +479,7 @@ const RazReading = {
             </span>
             <span class="raz-book-title-row">
                 <span class="raz-book-title">${this.esc(b.title)}</span>
-                <button class="raz-title-play raz-title-play-sm" type="button" data-raz="play-title" data-book="${this.esc(b.id)}" data-title="${this.esc(b.title)}" aria-label="朗读标题：${this.esc(b.title)}" title="朗读标题">🔊</button>
+                <button class="raz-title-play raz-title-play-sm${b.titleAudioUs ? ' raz-us-btn' : ''}" type="button" data-raz="play-title" data-book="${this.esc(b.id)}" data-title="${this.esc(b.title)}"${b.titleAudioUs ? ' data-us="1"' : ''} aria-label="朗读标题：${this.esc(b.title)}" title="${b.titleAudioUs ? '单击听美音，按住 0.5 秒听英音' : '朗读标题'}">🔊</button>
             </span>
             <span class="raz-book-zh">${this.esc(b.titleZh || '')}</span>
             <span class="raz-book-meta">
@@ -526,7 +545,7 @@ const RazReading = {
         const lines = b.lines.map((l, li) => `<div class="raz-line" data-li="${li}">
             <div class="raz-line-head">
                 <p class="raz-line-en">${e(l.en)}</p>
-                <button class="raz-line-play" type="button" data-raz="play-line" data-li="${li}" aria-label="朗读：${e(l.en)}" title="朗读整行">🔊</button>
+                <button class="raz-line-play${l.audioUs ? ' raz-us-btn' : ''}" type="button" data-raz="play-line" data-li="${li}"${l.audioUs ? ' data-us="1"' : ''} aria-label="朗读：${e(l.en)}" title="${l.audioUs ? '单击听美音，按住 0.5 秒听英音' : '朗读整行'}">🔊</button>
             </div>
             <p class="raz-line-zh">${e(l.zh)}</p>
         </div>`).join('');
@@ -535,7 +554,7 @@ const RazReading = {
             <div class="raz-word-head">
                 <span class="raz-word-en">${e(w.en)}</span>
                 <span class="raz-word-pos">${e(w.pos)}</span>
-                <button class="raz-word-play" type="button" data-raz="play-word" data-wi="${wi}" aria-label="听 ${e(w.en)} 的读音" title="听读音">🔊</button>
+                <button class="raz-word-play${w.audioUs ? ' raz-us-btn' : ''}" type="button" data-raz="play-word" data-wi="${wi}"${w.audioUs ? ' data-us="1"' : ''} aria-label="听 ${e(w.en)} 的读音" title="${w.audioUs ? '单击听美音，按住 0.5 秒听英音' : '听读音'}">🔊</button>
             </div>
             <div class="raz-word-zh">${e(w.zh)}</div>
             ${w.note ? `<div class="raz-word-note">${e(w.note)}</div>` : ''}
@@ -567,7 +586,7 @@ const RazReading = {
                 <div class="raz-book-kicker">RAZ ${e(lv.name)} · 第 ${idx + 1} 本</div>
                 <div class="raz-book-title-row">
                     <h1 class="raz-book-title">${e(b.title)}</h1>
-                    <button class="raz-title-play" type="button" data-raz="play-title" data-book="${e(b.id)}" data-title="${e(b.title)}" aria-label="朗读标题：${e(b.title)}" title="朗读标题">🔊</button>
+                    <button class="raz-title-play${b.titleAudioUs ? ' raz-us-btn' : ''}" type="button" data-raz="play-title" data-book="${e(b.id)}" data-title="${e(b.title)}"${b.titleAudioUs ? ' data-us="1"' : ''} aria-label="朗读标题：${e(b.title)}" title="${b.titleAudioUs ? '单击听美音，按住 0.5 秒听英音' : '朗读标题'}">🔊</button>
                 </div>
                 <div class="raz-book-zh">${e(b.titleZh || '')}</div>
                 <div class="raz-book-meta">
@@ -601,6 +620,8 @@ const RazReading = {
 
     // 返回游戏合集时清掉停留的绘本状态
     stop() {
+        this.cancelHold();
+        this.clearUkTag();
         this.stopAudio();
         this.cancelRandom();
         this.state.levelId = null;
@@ -611,13 +632,13 @@ const RazReading = {
     },
 
     // 播放整行朗读（整行原文的预生成音频）；缺失或播放失败时回退到浏览器语音合成
-    playLine(index) {
+    playLine(index, accent, force) {
         const b = this.book();
         if (!b) return;
         const l = b.lines[index];
         if (!l) return;
         // 再点同一行 = 暂停
-        if (this.state.playingLine === index && this._lineAudioEl && !this._lineAudioEl.paused) {
+        if (!force && this.state.playingLine === index && this._lineAudioEl && !this._lineAudioEl.paused) {
             try { this._lineAudioEl.pause(); } catch (e) { /* ignore */ }
             this.markLinePlaying(index, false);
             this.state.playingLine = -1;
@@ -625,7 +646,8 @@ const RazReading = {
         }
         this.stopAudio();
         this.state.playingLine = index;
-        if (l.audio) {
+        const src = accent === 'uk' ? (l.audio || '') : (l.audioUs || l.audio || '');
+        if (src) {
             try {
                 if (!this._lineAudioEl) {
                     this._lineAudioEl = new Audio();
@@ -639,7 +661,7 @@ const RazReading = {
                 el.onerror = () => this.speak(l.en);
                 el.pause();
                 el.currentTime = 0;
-                el.src = l.audio;
+                el.src = src;
                 el.playbackRate = 1;
                 this.markLinePlaying(index, true);
                 const p = el.play();
@@ -664,20 +686,21 @@ const RazReading = {
     },
 
     // 播放重点词汇预生成读音；缺失或播放失败时回退到浏览器语音合成
-    playWord(index) {
+    playWord(index, accent) {
         const b = this.book();
         if (!b) return;
         const w = b.words[index];
         if (!w) return;
         this.stopAudio();
-        if (w.audio) {
+        const src = accent === 'uk' ? (w.audio || '') : (w.audioUs || w.audio || '');
+        if (src) {
             try {
                 if (!this._audioEl) this._audioEl = new Audio();
                 const el = this._audioEl;
                 el.onerror = () => this.speak(w.en);
                 el.pause();
                 el.currentTime = 0;
-                el.src = w.audio;
+                el.src = src;
                 el.playbackRate = 1;
                 const p = el.play();
                 if (p && typeof p.catch === 'function') p.catch(() => this.speak(w.en));
@@ -690,12 +713,12 @@ const RazReading = {
     },
 
     // 播放标题朗读（每本书的 titleAudio）；再点同一个标题 = 暂停
-    playTitle(bookId) {
+    playTitle(bookId, accent, force) {
         const lv = this.level();
         if (!lv) return;
         const b = lv.books.find(x => x.id === bookId);
         if (!b) return;
-        if (this.state.playingTitle === bookId && this._titleAudioEl && !this._titleAudioEl.paused) {
+        if (!force && this.state.playingTitle === bookId && this._titleAudioEl && !this._titleAudioEl.paused) {
             try { this._titleAudioEl.pause(); } catch (e) { /* ignore */ }
             this.markTitlePlaying(bookId, false);
             this.state.playingTitle = null;
@@ -703,7 +726,8 @@ const RazReading = {
         }
         this.stopAudio();
         this.state.playingTitle = bookId;
-        if (b.titleAudio) {
+        const src = accent === 'uk' ? (b.titleAudio || '') : (b.titleAudioUs || b.titleAudio || '');
+        if (src) {
             try {
                 if (!this._titleAudioEl) {
                     this._titleAudioEl = new Audio();
@@ -717,7 +741,7 @@ const RazReading = {
                 el.onerror = () => this.speak(b.title);
                 el.pause();
                 el.currentTime = 0;
-                el.src = b.titleAudio;
+                el.src = src;
                 el.playbackRate = 1;
                 this.markTitlePlaying(bookId, true);
                 const p = el.play();
@@ -739,6 +763,87 @@ const RazReading = {
             const t = btn.getAttribute('data-title') || '';
             btn.setAttribute('aria-label', (isThis ? '暂停朗读标题：' : '朗读标题：') + t);
         });
+    },
+
+    // ===== 美音 / 英音长按：只对挂了 data-us="1" 的按钮生效 =====
+    onPointerDown(e) {
+        if (e.button !== undefined && e.button !== 0) return;
+        if (e.isPrimary === false) return;
+        const t = e.target;
+        const btn = t && t.closest ? t.closest('.raz-us-btn') : null;
+        if (!btn) return;
+        this.cancelHold();
+        this.clearUkTag();
+        btn.classList.add('is-pressing');
+        btn.style.setProperty('--hold-deg', '0deg');
+        const now = () => (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+        const h = { btn, fired: false, start: now(), timer: 0, raf: 0 };
+        this._hold = h;
+        h.timer = setTimeout(() => this.fireHold(), this.HOLD_MS);
+        const tick = () => {
+            if (this._hold !== h || h.fired) return;
+            const p = Math.min(1, (now() - h.start) / this.HOLD_MS);
+            btn.style.setProperty('--hold-deg', (p * 360).toFixed(1) + 'deg');
+            if (p < 1) h.raf = requestAnimationFrame(tick);
+        };
+        h.raf = requestAnimationFrame(tick);
+    },
+
+    onPointerUp() {
+        const h = this._hold;
+        if (!h) return;
+        if (h.fired) {
+            // 长按已经播了英音：紧接着的 click 必须丢掉
+            this._suppressClickUntil = Date.now() + 600;
+            this._hold = null;
+        } else {
+            this.cancelHold();
+        }
+    },
+
+    onPointerCancel() {
+        this.cancelHold();
+    },
+
+    onPointerOut(e) {
+        const h = this._hold;
+        if (!h || h.fired) return;
+        if (e.target === h.btn && !(e.relatedTarget && h.btn.contains(e.relatedTarget))) this.cancelHold();
+    },
+
+    fireHold() {
+        const h = this._hold;
+        if (!h || h.fired) return;
+        h.fired = true;
+        try { clearTimeout(h.timer); cancelAnimationFrame(h.raf); } catch (e) { /* ignore */ }
+        const btn = h.btn;
+        btn.classList.remove('is-pressing');
+        btn.classList.add('is-uk');
+        btn.style.setProperty('--hold-deg', '360deg');
+        this._suppressClickUntil = Date.now() + 600;
+        if (this._ukTagTimer) clearTimeout(this._ukTagTimer);
+        this._ukTagTimer = setTimeout(() => { btn.classList.remove('is-uk'); this._ukTagTimer = 0; }, 900);
+        try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* ignore */ }
+        const action = btn.getAttribute('data-raz');
+        if (action === 'play-title') this.playTitle(btn.getAttribute('data-book'), 'uk', true);
+        else if (action === 'play-word') this.playWord(Number(btn.getAttribute('data-wi')), 'uk', true);
+        else if (action === 'play-line') this.playLine(Number(btn.getAttribute('data-li')), 'uk', true);
+    },
+
+    cancelHold() {
+        const h = this._hold;
+        if (!h) return;
+        try { clearTimeout(h.timer); cancelAnimationFrame(h.raf); } catch (e) { /* ignore */ }
+        if (h.btn) {
+            h.btn.classList.remove('is-pressing');
+            h.btn.style.removeProperty('--hold-deg');
+        }
+        this._hold = null;
+    },
+
+    clearUkTag() {
+        if (this._ukTagTimer) { clearTimeout(this._ukTagTimer); this._ukTagTimer = 0; }
+        document.querySelectorAll('#razApp .raz-us-btn.is-uk').forEach(b => b.classList.remove('is-uk'));
     },
 
     stopAudio() {

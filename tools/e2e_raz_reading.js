@@ -158,8 +158,8 @@ async function main() {
     await cdp.eval(`document.querySelector('#razApp .raz-book-card .raz-title-play').click()`);
     await sleep(120);
     const listTitlePlayed = await cdp.eval(`window.__played`);
-    check(listTitlePlayed.length === 1 && /\/audio\/raz-titles\/[0-9a-f]{16}\.mp3$/.test(listTitlePlayed[0].src) && listTitlePlayed[0].rate === 1,
-        'card title play uses audio/raz-titles clip: ' + JSON.stringify(listTitlePlayed));
+    check(listTitlePlayed.length === 1 && /\/audio\/raz-us\/[0-9a-f]{16}\.mp3$/.test(listTitlePlayed[0].src) && listTitlePlayed[0].rate === 1,
+        'card title play (default click) uses US clip: ' + JSON.stringify(listTitlePlayed));
     check(await cdp.eval(`document.querySelector('#razApp .raz-book-card .raz-title-play').classList.contains('is-playing') && document.querySelector('#razApp .raz-book-card .raz-title-play').textContent === '⏸'`), 'card title button shows pause state');
     check(await cdp.eval(`RazReading.state.bookId === null && document.querySelectorAll('#razApp .raz-book-card').length === 100`), 'card title play does not navigate into the book');
     await cdp.eval(`RazReading.stopAudio()`);
@@ -202,8 +202,8 @@ async function main() {
     await cdp.eval(`document.querySelector('#razApp .raz-word-play').click()`);
     await sleep(120);
     let played = await cdp.eval(`window.__played`);
-    check(played.length === 1 && /\/audio\/words\/[0-9a-f]{16}\.mp3$/.test(played[0].src) && played[0].rate === 1,
-        'aa reused word play uses audio/words clip: ' + JSON.stringify(played));
+    check(played.length === 1 && /\/audio\/raz-us\/[0-9a-f]{16}\.mp3$/.test(played[0].src) && played[0].rate === 1,
+        'aa word play (default click) uses US clip: ' + JSON.stringify(played));
     await cdp.eval(`(() => {
         const i = [...document.querySelectorAll('#razApp .raz-word-en')].findIndex(el => el.textContent === 'goat');
         document.querySelectorAll('#razApp .raz-word-play')[i].click();
@@ -211,8 +211,8 @@ async function main() {
     })()`);
     await sleep(120);
     played = await cdp.eval(`window.__played`);
-    check(played.length === 2 && /\/audio\/raz\/[0-9a-f]{16}\.mp3$/.test(played[1].src),
-        'aa new word play uses audio/raz clip: ' + JSON.stringify(played));
+    check(played.length === 2 && /\/audio\/raz-us\/[0-9a-f]{16}\.mp3$/.test(played[1].src),
+        'aa second word play (default click) uses US clip: ' + JSON.stringify(played));
 
     // ---------- 3c. whole-line pronunciation buttons ----------
     check(await cdp.eval(`document.querySelectorAll('#razApp .raz-line-play').length === 8`), '8 line pronunciation buttons on aa01');
@@ -222,8 +222,8 @@ async function main() {
     await cdp.eval(`document.querySelector('#razApp .raz-line-play').click()`);
     await sleep(120);
     played = await cdp.eval(`window.__played`);
-    check(played.length === 1 && /\/audio\/raz-lines\/[0-9a-f]{16}\.mp3$/.test(played[0].src) && played[0].rate === 1,
-        'line play uses audio/raz-lines clip: ' + JSON.stringify(played));
+    check(played.length === 1 && /\/audio\/raz-us\/[0-9a-f]{16}\.mp3$/.test(played[0].src) && played[0].rate === 1,
+        'line play (default click) uses US clip: ' + JSON.stringify(played));
     check(await cdp.eval(`document.querySelector('#razApp .raz-line[data-li="0"]').classList.contains('is-playing')`), 'playing line gets highlighted');
     check(await cdp.eval(`document.querySelector('#razApp .raz-line-play[data-li="0"]').textContent === '⏸'`), 'playing line button shows pause');
     await cdp.eval(`RazReading.stopAudio()`);
@@ -239,8 +239,8 @@ async function main() {
     await cdp.eval(`document.querySelector('#razApp .raz-title-play').click()`);
     await sleep(120);
     played = await cdp.eval(`window.__played`);
-    check(played.length === 1 && /\/audio\/raz-titles\/[0-9a-f]{16}\.mp3$/.test(played[0].src) && played[0].rate === 1,
-        'title play uses audio/raz-titles clip: ' + JSON.stringify(played));
+    check(played.length === 1 && /\/audio\/raz-us\/[0-9a-f]{16}\.mp3$/.test(played[0].src) && played[0].rate === 1,
+        'title play (default click) uses US clip: ' + JSON.stringify(played));
     check(await cdp.eval(`document.querySelector('#razApp .raz-title-play').classList.contains('is-playing') && document.querySelector('#razApp .raz-title-play').textContent === '⏸'`), 'title play button shows pause state');
     await cdp.eval(`RazReading.stopAudio()`);
     await sleep(60);

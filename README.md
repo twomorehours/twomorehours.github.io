@@ -15,7 +15,8 @@ twomorehours.github.io/
 │   ├── anims/                          # 动画词典的 68 条发音（mp3）
 │   ├── raz/                            # RAZ 重点词汇新增的 2409 条发音（其余 722 个复用 words/）
 │   ├── raz-lines/                      # RAZ 整行原文朗读（mp3，6227 条，约 157MB）
-│   └── raz-titles/                     # RAZ 绘本标题朗读（mp3，734 条）
+│   ├── raz-titles/                     # RAZ 绘本标题朗读（mp3，734 条）
+│   └── raz-us/                         # 八级 735 本的美音朗读（mp3，10091 条，约 569MB）
 ├── css/
 │   └── styles.css                      # 全局样式文件
 ├── js/
@@ -149,6 +150,7 @@ RAZ aa / A / B / C / D / E / F / G 级 735 本英文绘本的分级阅读：按�
 - **按原书页分行，一行英文一行中文**：原书同一页上的多个句子合并为一行（如 `Are there bears at the zoo? Yes, there are.`）；译文默认隐藏，点「显示译文」后再看中文，方便先自己读；每本顶部显示词数、蓝思值和行数
 - **整行原文朗读**：每行原文右侧有 🔊 按钮，点一下朗读这一整行，再点一下暂停（播放行会高亮）；整行单独合成（不是单词拼接），连读、弱读和语调更自然，音色与词汇朗读一致（`en-GB-SoniaNeural`），缺少音频时回退浏览器语音合成
 - **标题朗读**：级别书单的每本书卡片、以及阅读页书名旁都有 🔊 按钮，点一下朗读书名，再点一下暂停；点卡片上的标题按钮不会进入绘本
+- **八级美音 / 英音双口音**：全部 735 本（全部标题、6394 行原文、7814 个重点词）的 🔊 按钮支持双口音——**单击播新生成的美音**；**按住约 0.5 秒播原来的英音**（按住时按钮出现进度环并变色，到 0.5 秒变橙色、弹出「英音」小标签后播放；松手后紧接着的 click 会被忽略，不会又切成美音）。按住期间屏蔽手机端长按菜单、选中文字。美音已用 ffmpeg loudnorm 归一到 **-17.5 LUFS**（和原英音整行朗读的约 -17.2 LUFS 对齐，比生成时的原始美音大约 +5 LU）
 - **重点词汇**：带词性标注（n. / v. / adj. / adv. / prep. / conj. / pron. / phr. / interj. / num. / det.）和中文释义的词卡，部分附提示；每个词都有 🔊 朗读按钮（预生成神经语音，缺失时回退浏览器语音合成）
 - **重点短语·句型（D / E / F / G 级）**：从书中挑出的重点短语或句型（每本 2–4 条，避免逐句照搬），给出中文意思和简短用法讲解（aa / A / B / C 级是单词/短语式短句，不设「重点短语 · 句型」版块）
 - **翻页与导航**：读完可点「上一本 / 下一本」连续阅读，或返回当前级别的书单重选；书单显示每本的词数与蓝思值
@@ -221,11 +223,14 @@ RAZ aa 级 100 本 + A 级 99 本 + B 级 99 本 + C 级 102 本 + D 级 90 本 
 /tmp/edgevenv3/bin/python tools/audio/generate_raz_line_audio.py  # 默认 8 并发；可 --concurrency N / --force
 # 标题朗读：735 本书去重后 734 条 → audio/raz-titles/*.mp3 + tools/audio/raz-title-manifest.json
 /tmp/edgevenv3/bin/python tools/audio/generate_raz_title_audio.py
+# 美音（八级 735 本，去重后 10091 条；生成后自动 loudnorm 到 -17.5 LUFS）→ audio/raz-us/*.mp3 + tools/audio/raz-us-manifest.json
+for LV in aa A B C D E F G; do /opt/homebrew/bin/python3 tools/audio/generate_raz_us_audio.py --level "$LV"; done   # 单本可改用 --book D05
 /opt/homebrew/bin/python3 tools/build_raz_data.py      # → js/games/raz-data.js（给每个 word、line、book 标题挂上 audio 路径）
 
 node tools/test_raz_logic.js        # 数据与模块逻辑测试
 node tools/e2e_raz_reading.js       # 浏览器端 E2E（需本地静态服务 + Chrome 调试端口）
 node tools/e2e_raz_search_random.js # 搜索 + 随机选书 E2E（同上）
+node tools/e2e_raz_us_audio.js      # 八级美音 / 英音长按 E2E（同上）
 ```
 
-每本书包含 `titleAudio`（标题朗读路径）、`lines`（原文 + 译文 + 整行 `audio` 路径，**按原书页一行**：同页多句已合并，分组见 `tools/raz_page_groups.json`）、`words`（重点词 + 词性 + 中文 + 可选 note + audio 读音路径）、`phrases`（精选的重点短语/句型 + 中文 + 讲解；D / E / F / G 级每本 2–4 条、共 1338 条，aa / A / B / C 级为 `[]`）等字段；后续按同格式扩充其他绘本或级别即可。重点词汇共 7814 个条目、3131 个不重复词：722 个复用 `audio/words` 已有发音，2409 个新生成到 `audio/raz`（约 23MB），映射表为 `tools/audio/raz-manifest.json`。整行朗读：6394 行去重后 6227 条，全部新生成到 `audio/raz-lines`（约 157MB，约 7.3 小时音频），映射表为 `tools/audio/raz-line-manifest.json`。标题朗读：735 本书去重后 734 条，生成到 `audio/raz-titles`，映射表为 `tools/audio/raz-title-manifest.json`。
+每本书包含 `titleAudio`（标题朗读路径）、`lines`（原文 + 译文 + 整行 `audio` 路径，**按原书页一行**：同页多句已合并，分组见 `tools/raz_page_groups.json`）、`words`（重点词 + 词性 + 中文 + 可选 note + audio 读音路径）、`phrases`（精选的重点短语/句型 + 中文 + 讲解；D / E / F / G 级每本 2–4 条、共 1338 条，aa / A / B / C 级为 `[]`）等字段；后续按同格式扩充其他绘本或级别即可。重点词汇共 7814 个条目、3131 个不重复词：722 个复用 `audio/words` 已有发音，2409 个新生成到 `audio/raz`（约 23MB），映射表为 `tools/audio/raz-manifest.json`。整行朗读：6394 行去重后 6227 条，全部新生成到 `audio/raz-lines`（约 157MB，约 7.3 小时音频），映射表为 `tools/audio/raz-line-manifest.json`。标题朗读：735 本书去重后 734 条，生成到 `audio/raz-titles`，映射表为 `tools/audio/raz-title-manifest.json`。美音（八级 735 本）：`tools/audio/raz-us-manifest.json` 形如 `{"books": ["D01", ..., "G82"], "audio": {文本: "audio/raz-us/xxx.mp3"}}`，`books` 里列出的书会挂上可选的 `titleAudioUs` / `lines[].audioUs` / `words[].audioUs` 字段——当前八级 735 本全部挂上（735 个标题 + 6394 行 + 7814 个词 = 14943 个字段，去重后 10091 个音频文件）。
