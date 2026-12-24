@@ -12,7 +12,9 @@ const RazReading = {
         pickedId: null,
         rolling: false,
         playingLine: -1,
-        playingTitle: null
+        playingTitle: null,
+        readingAll: false,
+        readAllBookId: null
     },
 
     levels() {
@@ -145,11 +147,16 @@ const RazReading = {
         } else if (action === 'toggle-zh') {
             this.toggleZh();
         } else if (action === 'play-title') {
+            this.leaveReadAll();
             this.playTitle(el.getAttribute('data-book'));
         } else if (action === 'play-word') {
+            this.leaveReadAll();
             this.playWord(Number(el.getAttribute('data-wi')));
         } else if (action === 'play-line') {
+            this.leaveReadAll();
             this.playLine(Number(el.getAttribute('data-li')));
+        } else if (action === 'read-all') {
+            this.toggleReadAll(el.getAttribute('data-book'));
         } else if (action === 'random') {
             this.pickRandom();
         } else if (action === 'roll-start') {
@@ -486,6 +493,9 @@ const RazReading = {
                 <span class="raz-chip">${b.wordCount} 词</span>
                 ${b.lexile ? `<span class="raz-chip">蓝思 ${this.esc(b.lexile)}</span>` : ''}
             </span>
+            <div class="raz-book-actions">
+                <button class="raz-read-all-btn raz-read-all-btn-sm" type="button" data-raz="read-all" data-book="${this.esc(b.id)}" data-title="${this.esc(b.title)}" aria-label="读全本：${this.esc(b.title)}" aria-pressed="false" title="从书名开始，连续朗读整本绘本">🔊 读全本</button>
+            </div>
         </div>`).join('');
         const total = books.reduce((s, b) => s + (b.wordCount || 0), 0);
         const subDefault = `${books.length} 本 · 约 ${total} 词 · 选一本开始读`;
@@ -594,6 +604,10 @@ const RazReading = {
                     ${b.lexile ? `<span class="raz-chip">蓝思 ${e(b.lexile)}</span>` : ''}
                     <span class="raz-chip">${b.lines.length} 行</span>
                 </div>
+                <div class="raz-book-actions">
+                    <button class="raz-read-all-btn" type="button" data-raz="read-all" data-book="${e(b.id)}" data-title="${e(b.title)}" aria-label="读全本：${e(b.title)}" aria-pressed="false" title="从书名开始，连续朗读整本绘本">🔊 读全本</button>
+                    <span class="raz-read-all-hint">从书名开始，逐行连续朗读整本</span>
+                </div>
             </div>
         </header>
         <section class="raz-section">
@@ -649,15 +663,7 @@ const RazReading = {
         const src = accent === 'uk' ? (l.audio || '') : (l.audioUs || l.audio || '');
         if (src) {
             try {
-                if (!this._lineAudioEl) {
-                    this._lineAudioEl = new Audio();
-                    this._lineAudioEl.addEventListener('ended', () => {
-                        const i = this.state.playingLine;
-                        if (i >= 0) this.markLinePlaying(i, false);
-                        this.state.playingLine = -1;
-                    });
-                }
-                const el = this._lineAudioEl;
+                const el = this.ensureLineAudioEl();
                 el.onerror = () => this.speak(l.en);
                 el.pause();
                 el.currentTime = 0;
@@ -683,6 +689,243 @@ const RazReading = {
             btn.textContent = on ? '⏸' : '🔊';
             btn.setAttribute('aria-label', (on ? '暂停朗读' : '朗读') + '：' + (this.book() && this.book().lines[index] ? this.book().lines[index].en : ''));
         }
+    },
+
+    // 整行音频元素懒创建；播放结束（或整本连读时）在这里统一收尾
+    ensureLineAudioEl() {
+        if (!this._lineAudioEl) {
+            this._lineAudioEl = new Audio();
+            this._lineAudioEl.addEventListener('ended', () => {
+                if (this._readAllSession) {
+                    this.readAllOnAudioEnded(this._readAllSession);
+                    return;
+                }
+                const i = this.state.playingLine;
+                if (i >= 0) this.markLinePlaying(i, false);
+                this.state.playingLine = -1;
+            });
+        }
+        return this._lineAudioEl;
+    },
+
+    // ---------- 读全本：从书名开始，按顺序一行接一行朗读整本 ----------
+    startReadAll() {
+        const b = this.book();
+        if (!b) return;
+        this.cancelHold();
+        this.clearUkTag();
+        this.stopAudio();
+        const session = { bookId: b.id, phase: 'title', timer: 0, fallback: false };
+        this._readAllSession = session;
+        this.state.readingAll = true;
+        this.state.readAllBookId = b.id;
+        this.syncReadAllUi();
+        this.readAllPlayTitle(session);
+    },
+
+    // 书单卡片上的「读全本」：进入绘本并开始连读；阅读页里再点一次 = 停止
+    toggleReadAll(bookId) {
+        if (this.state.rolling) return;
+        const id = bookId || this.state.bookId;
+        if (!id) return;
+        const lv = this.level();
+        if (!lv) return;
+        if (this.state.readingAll && this.state.readAllBookId === id) {
+            this.stopAudio();
+            return;
+        }
+        if (this.state.bookId !== id) {
+            if (!lv.books.some(x => x.id === id)) return;
+            this.state.bookId = id;
+            this.render();
+        }
+        this.startReadAll();
+    },
+
+    // 手动点了单行 / 标题 / 单词时退出连读（音频由各 play 方法自行处理）
+    leaveReadAll() {
+        const session = this._readAllSession;
+        if (session && session.timer) clearTimeout(session.timer);
+        this._readAllSession = null;
+        if (this.state.readingAll || this.state.readAllBookId) {
+            this.state.readingAll = false;
+            this.state.readAllBookId = null;
+            this.syncReadAllUi();
+        }
+    },
+
+    readAllOn(session) {
+        return !!session && this._readAllSession === session;
+    },
+
+    readAllAfter(ms, session, fn) {
+        if (!this.readAllOn(session)) return;
+        if (session.timer) clearTimeout(session.timer);
+        session.timer = setTimeout(() => {
+            session.timer = 0;
+            if (this.readAllOn(session)) fn();
+        }, ms);
+    },
+
+    readAllPlayTitle(session) {
+        if (!this.readAllOn(session)) return;
+        const b = this.book();
+        if (!b || b.id !== session.bookId) return;
+        session.phase = 'title';
+        session.fallback = false;
+        this.state.playingLine = -1;
+        this.state.playingTitle = b.id;
+        this.markTitlePlaying(b.id, true);
+        this.syncReadAllUi();
+        const src = b.titleAudioUs || b.titleAudio || '';
+        if (src) {
+            try {
+                const el = this.ensureLineAudioEl();
+                const fallback = () => {
+                    if (!this.readAllOn(session) || session.fallback) return;
+                    session.fallback = true;
+                    this.readAllSpeakTitle(session);
+                };
+                el.onerror = fallback;
+                el.pause();
+                el.currentTime = 0;
+                el.src = src;
+                el.playbackRate = 1;
+                const p = el.play();
+                if (p && typeof p.catch === 'function') p.catch(fallback);
+                return;
+            } catch (e) { /* fall through to speech synthesis */ }
+        }
+        session.fallback = true;
+        this.readAllSpeakTitle(session);
+    },
+
+    readAllSpeakTitle(session) {
+        if (!this.readAllOn(session)) return;
+        const b = this.book();
+        if (!b) return;
+        let done = false;
+        const finish = () => {
+            if (done) return;
+            done = true;
+            if (!this.readAllOn(session)) return;
+            this.state.playingTitle = null;
+            this.markTitlePlaying(b.id, false);
+            this.readAllAfter(200, session, () => this.readAllPlayLine(session, 0));
+        };
+        // 部分浏览器不触发 onend：按文本长度估个上限，到点也继续下一行
+        const ms = Math.max(4000, String(b.title).length * 180 + 3000);
+        this.readAllAfter(ms, session, finish);
+        if (!this.speak(b.title, finish)) finish();
+    },
+
+    readAllPlayLine(session, index) {
+        if (!this.readAllOn(session)) return;
+        const b = this.book();
+        if (!b || b.id !== session.bookId) return;
+        const l = b.lines[index];
+        if (!l) { this.stopAudio(); return; }
+        session.phase = 'line';
+        session.fallback = false;
+        this.state.playingTitle = null;
+        this.state.playingLine = index;
+        this.markLinePlaying(index, true);
+        this.syncReadAllUi();
+        this.readAllScrollTo(index);
+        const src = l.audioUs || l.audio || '';
+        if (src) {
+            try {
+                const el = this.ensureLineAudioEl();
+                const fallback = () => {
+                    if (!this.readAllOn(session) || session.fallback) return;
+                    session.fallback = true;
+                    this.readAllSpeakLine(session, index);
+                };
+                el.onerror = fallback;
+                el.pause();
+                el.currentTime = 0;
+                el.src = src;
+                el.playbackRate = 1;
+                const p = el.play();
+                if (p && typeof p.catch === 'function') p.catch(fallback);
+                return;
+            } catch (e) { /* fall through to speech synthesis */ }
+        }
+        session.fallback = true;
+        this.readAllSpeakLine(session, index);
+    },
+
+    readAllSpeakLine(session, index) {
+        if (!this.readAllOn(session)) return;
+        const b = this.book();
+        const l = b && b.lines[index];
+        if (!l) { this.stopAudio(); return; }
+        let done = false;
+        const finish = () => {
+            if (done) return;
+            done = true;
+            if (!this.readAllOn(session)) return;
+            this.readAllAfterLine(session, index);
+        };
+        const words = String(l.en).trim().split(/\s+/).length;
+        this.readAllAfter(Math.max(4000, words * 450 + 3000), session, finish);
+        if (!this.speak(l.en, finish)) finish();
+    },
+
+    readAllOnAudioEnded(session) {
+        if (!this.readAllOn(session) || session.fallback) return;
+        const b = this.book();
+        if (session.phase === 'title') {
+            this.state.playingTitle = null;
+            if (b) this.markTitlePlaying(b.id, false);
+            this.readAllAfter(200, session, () => this.readAllPlayLine(session, 0));
+            return;
+        }
+        const i = this.state.playingLine;
+        if (i >= 0) this.markLinePlaying(i, false);
+        this.state.playingLine = -1;
+        if (i >= 0) this.readAllAfterLine(session, i);
+    },
+
+    readAllAfterLine(session, index) {
+        if (!this.readAllOn(session)) return;
+        const b = this.book();
+        if (!b) return;
+        const next = index + 1;
+        if (next >= b.lines.length) {
+            this.stopAudio();
+            return;
+        }
+        this.readAllAfter(350, session, () => this.readAllPlayLine(session, next));
+    },
+
+    readAllScrollTo(index) {
+        const line = document.querySelector(`#razApp .raz-line[data-li="${index}"]`);
+        if (!line || !line.scrollIntoView) return;
+        const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        try {
+            line.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
+        } catch (e) {
+            try { line.scrollIntoView(); } catch (e2) { /* ignore */ }
+        }
+    },
+
+    syncReadAllUi() {
+        document.querySelectorAll('#razApp [data-raz="read-all"]').forEach(btn => {
+            const on = !!this.state.readingAll && btn.getAttribute('data-book') === this.state.readAllBookId;
+            const t = btn.getAttribute('data-title') || '';
+            const b = on ? this.book() : null;
+            let label = '🔊 读全本';
+            if (on) {
+                const i = this.state.playingLine;
+                label = (b && i >= 0 && b.lines[i]) ? `⏹ 停止 ${i + 1}/${b.lines.length}` : '⏹ 停止';
+            }
+            btn.classList.toggle('is-playing', on);
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            btn.setAttribute('aria-label', (on ? '停止朗读：' : '读全本：') + t);
+            btn.title = on ? '点击停止朗读' : '从书名开始，连续朗读整本绘本';
+            btn.textContent = label;
+        });
     },
 
     // 播放重点词汇预生成读音；缺失或播放失败时回退到浏览器语音合成
@@ -876,17 +1119,25 @@ const RazReading = {
         if (window.speechSynthesis) {
             try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
         }
+        this.leaveReadAll();
     },
 
-    speak(text) {
+    speak(text, onEnd) {
         try {
-            if (!window.speechSynthesis || !text) return;
+            if (!window.speechSynthesis || !text) return false;
             window.speechSynthesis.cancel();
             const utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = 'en-GB';
             utterance.rate = 0.85;
+            if (typeof onEnd === 'function') {
+                utterance.onend = onEnd;
+                utterance.onerror = onEnd;
+            }
             window.speechSynthesis.speak(utterance);
-        } catch (e) { /* ignore */ }
+            return true;
+        } catch (e) {
+            return false;
+        }
     }
 };
 

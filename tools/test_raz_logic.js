@@ -426,6 +426,10 @@ test('RazReading exposes data helpers and default state', () => {
     assert(RazReading.state.playingLine === -1, 'no line playing by default');
     assert(typeof RazReading.playTitle === 'function' && typeof RazReading.markTitlePlaying === 'function', 'title-audio methods exist');
     assert(RazReading.state.playingTitle === null, 'no title playing by default');
+    assert(RazReading.state.readingAll === false && RazReading.state.readAllBookId === null, 'read-all is idle by default');
+    ['startReadAll', 'toggleReadAll', 'leaveReadAll', 'syncReadAllUi', 'readAllPlayTitle', 'readAllPlayLine',
+        'readAllSpeakLine', 'readAllAfterLine', 'readAllOnAudioEnded', 'readAllScrollTo', 'ensureLineAudioEl']
+        .forEach(fn => assert(typeof RazReading[fn] === 'function', 'read-all helper ' + fn));
     assert(RazReading.HOLD_MS === 500, 'long-press threshold is 500ms');
     assert(typeof RazReading.onPointerDown === 'function' && typeof RazReading.onPointerUp === 'function' &&
         typeof RazReading.fireHold === 'function' && typeof RazReading.cancelHold === 'function' &&
@@ -579,6 +583,35 @@ test('renderBooks()/renderBook(): every title has a pronunciation button', () =>
     assert((bhtml.match(/data-raz="play-title"/g) || []).length === 1, 'reader has exactly one title play button');
     assert(bhtml.includes('data-book="C01" data-title="What Is at the Zoo?"'), 'reader title play targets C01');
     assert(bhtml.includes('class="raz-book-title">What Is at the Zoo?</h1>'), 'h1 title text intact');
+    RazReading.state.levelId = null;
+    RazReading.state.bookId = null;
+});
+
+test('renderBooks()/renderBook(): every book has exactly one 读全本 button', () => {
+    RAZ_LEVELS.forEach(lv => {
+        RazReading.state.levelId = lv.id;
+        RazReading.state.bookId = null;
+        RazReading.state.query = '';
+        RazReading.state.pickedId = null;
+        const html = RazReading.renderBooks();
+        const n = (html.match(/data-raz="read-all"/g) || []).length;
+        assert(n === lv.books.length, lv.id + ' list: one 读全本 button per book, got ' + n);
+        lv.books.forEach(b => {
+            assert(html.includes(`data-raz="read-all" data-book="${b.id}" data-title="${RazReading.esc(b.title)}"`),
+                lv.id + ' ' + b.id + ' has its 读全本 button');
+        });
+        assert(html.includes('aria-label="读全本：'), lv.id + ' read-all buttons have an aria-label');
+        assert(!/class="[^"]*raz-us-btn[^"]*"[^>]*data-raz="read-all"/.test(html), lv.id + ' read-all buttons are not US/UK hold buttons');
+        assert(!/data-raz="read-all"[^>]*class="[^"]*raz-us-btn/.test(html), lv.id + ' read-all buttons have no raz-us-btn class');
+        lv.books.forEach(b => {
+            RazReading.state.bookId = b.id;
+            const bhtml = RazReading.renderBook();
+            const bn = (bhtml.match(/data-raz="read-all"/g) || []).length;
+            assert(bn === 1, lv.id + ' ' + b.id + ' reader has exactly one 读全本 button, got ' + bn);
+            assert(bhtml.includes(`data-raz="read-all" data-book="${b.id}" data-title="${RazReading.esc(b.title)}"`),
+                lv.id + ' ' + b.id + ' reader 读全本 targets the book');
+        });
+    });
     RazReading.state.levelId = null;
     RazReading.state.bookId = null;
 });
