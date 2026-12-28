@@ -468,11 +468,44 @@ const RazReading = {
         return (map && map.get(src)) || src;
     },
 
+    // 把当前预取进度画到阅读页顶部的进度条上
+    syncPrefetchUi() {
+        const bar = document.getElementById('razPrefetch');
+        if (!bar) return;
+        const total = this._prefetchTotal || 0;
+        const done = Math.min(this._prefetchDone || 0, total);
+        const pct = total ? Math.round(done / total * 100) : 0;
+        const fill = document.getElementById('razPrefetchFill');
+        const count = document.getElementById('razPrefetchCount');
+        const label = document.getElementById('razPrefetchLabel');
+        const track = bar.querySelector('.raz-prefetch-track');
+        const finished = total > 0 && done >= total;
+        if (fill) fill.style.width = pct + '%';
+        if (count) count.textContent = done + '/' + total;
+        if (track) track.setAttribute('aria-valuenow', String(pct));
+        if (label) label.textContent = finished ? '✅ 整本音频已就绪' : '🎧 正在预取整本音频…';
+        bar.classList.toggle('is-done', finished);
+        bar.hidden = false;
+        if (finished && !this._prefetchHideTimer) {
+            const token = this._prefetchToken;
+            this._prefetchHideTimer = setTimeout(() => {
+                this._prefetchHideTimer = 0;
+                if (token !== this._prefetchToken) return;
+                const el = document.getElementById('razPrefetch');
+                if (el) el.hidden = true;
+            }, 900);
+        }
+    },
+
     cancelPrefetch() {
         this._prefetchToken = (this._prefetchToken || 0) + 1;
         if (this._prefetchTimer) {
             clearTimeout(this._prefetchTimer);
             this._prefetchTimer = 0;
+        }
+        if (this._prefetchHideTimer) {
+            clearTimeout(this._prefetchHideTimer);
+            this._prefetchHideTimer = 0;
         }
         if (this._prefetchControllers && this._prefetchControllers.length) {
             this._prefetchControllers.forEach(c => { try { c.abort(); } catch (e) { /* ignore */ } });
@@ -483,6 +516,10 @@ const RazReading = {
         }
         this._audioBlobUrls = new Map();
         this._audioBlobToSrc = new Map();
+        this._prefetchTotal = 0;
+        this._prefetchDone = 0;
+        const bar = document.getElementById('razPrefetch');
+        if (bar) bar.hidden = true;
     },
 
     prefetchBookAudio(b) {
@@ -491,6 +528,9 @@ const RazReading = {
         const token = this._prefetchToken;
         const urls = this.prefetchAudioUrls(b);
         if (!urls.length) return;
+        this._prefetchTotal = urls.length;
+        this._prefetchDone = 0;
+        this.syncPrefetchUi();
         // 稍等一拍再开始：快速连续翻书时只预取最后停下来的那本
         this._prefetchTimer = setTimeout(() => {
             this._prefetchTimer = 0;
@@ -517,7 +557,12 @@ const RazReading = {
                         this._audioBlobToSrc.set(blobUrl, new URL(url, location.href).href);
                     })
                     .catch(() => { /* 预取失败就继续用原 URL 正常请求，不影响播放 */ })
-                    .then(() => { pump(); });
+                    .then(() => {
+                        if (token !== this._prefetchToken) return;
+                        this._prefetchDone = (this._prefetchDone || 0) + 1;
+                        this.syncPrefetchUi();
+                        pump();
+                    });
             };
             for (let i = 0; i < Math.min(CONCURRENCY, urls.length); i++) pump();
         }, 80);
@@ -689,6 +734,15 @@ const RazReading = {
                 </div>
             </div>
         </header>
+        <div class="raz-prefetch" id="razPrefetch" hidden>
+            <div class="raz-prefetch-head">
+                <span class="raz-prefetch-label" id="razPrefetchLabel">🎧 正在预取整本音频…</span>
+                <span class="raz-prefetch-count" id="razPrefetchCount">0/0</span>
+            </div>
+            <div class="raz-prefetch-track" role="progressbar" aria-label="整本音频预取进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="raz-prefetch-fill" id="razPrefetchFill"></div>
+            </div>
+        </div>
         <section class="raz-section">
             <div class="raz-section-head">
                 <h2>📖 原文 · 译文</h2>

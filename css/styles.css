@@ -2855,6 +2855,56 @@ body {
     color: #8a90b8;
 }
 
+/* 整本音频预取进度条 */
+.raz-prefetch {
+    margin-top: 12px;
+    padding: 10px 14px 11px;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 6px 18px rgba(90, 100, 180, 0.08);
+}
+
+.raz-prefetch[hidden] {
+    display: none;
+}
+
+.raz-prefetch-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: #5560a8;
+}
+
+.raz-prefetch-count {
+    flex: none;
+    font-size: 12px;
+    color: #8a90b8;
+    font-variant-numeric: tabular-nums;
+}
+
+.raz-prefetch-track {
+    height: 8px;
+    border-radius: 999px;
+    background: #eef0ff;
+    overflow: hidden;
+}
+
+.raz-prefetch-fill {
+    height: 100%;
+    width: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #667eea, #8b6fd8);
+    transition: width 0.18s ease;
+}
+
+.raz-prefetch.is-done .raz-prefetch-fill {
+    background: linear-gradient(90deg, #34d399, #10b981);
+}
+
 /* 绘本详情 */
 .raz-book-head {
     display: flex;
@@ -3328,6 +3378,15 @@ body {
 
     .raz-read-all-hint {
         font-size: 11px;
+    }
+
+    .raz-prefetch {
+        margin-top: 10px;
+        padding: 8px 10px 9px;
+    }
+
+    .raz-prefetch-head {
+        font-size: 12px;
     }
 
     .raz-book-head {

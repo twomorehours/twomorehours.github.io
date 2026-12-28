@@ -176,6 +176,10 @@ async function main() {
     await waitFor(cdp, `(() => { const b = RazReading.book(); return !!(b && RazReading._audioBlobUrls && RazReading._audioBlobUrls.size === RazReading.prefetchAudioUrls(b).length && RazReading._audioBlobUrls.size > 0); })()`, 20000, 'whole-book audio prefetch');
     check(await cdp.eval(`[...RazReading._audioBlobUrls.values()].every(u => u.startsWith('blob:'))`), 'aa01: whole-book audio prefetched as blob URLs');
     check(await cdp.eval(`(() => { const b = RazReading.book(); const us = b.lines.map(l => l.audioUs); return us.every(u => RazReading._audioBlobUrls.has(u)) && RazReading._audioBlobUrls.has(b.titleAudioUs) && RazReading._audioBlobUrls.has(b.lines[0].audio); })()`), 'aa01: US + UK clips for the whole book are prefetched');
+    check(await cdp.eval(`document.getElementById('razPrefetch') !== null && document.getElementById('razPrefetchLabel').textContent.includes('整本音频已就绪')`), 'aa01: prefetch progress bar reaches ready state');
+    check(await cdp.eval(`document.getElementById('razPrefetchFill').style.width === '100%' && document.getElementById('razPrefetchCount').textContent === '34/34' && document.querySelector('.raz-prefetch-track').getAttribute('aria-valuenow') === '100'`), 'aa01: progress bar shows 100% (34/34)');
+    await sleep(1000);
+    check(await cdp.eval(`document.getElementById('razPrefetch').hidden === true`), 'aa01: prefetch progress bar hides after completion');
     check(await cdp.eval(`document.querySelector('#razApp .raz-book-zh').textContent === '农场动物'`), 'book detail titleZh aa01');
     check(await cdp.eval(`document.querySelectorAll('#razApp .raz-line').length === 8`), 'aa01 has 8 lines');
     check(await cdp.eval(`document.querySelectorAll('#razApp .raz-word').length === 8`), 'aa01 has 8 words');
@@ -633,6 +637,15 @@ async function main() {
     // reset viewport
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
     await sleep(200);
+
+    // ---------- 9b. prefetch progress bar: intermediate state (slow fetch) ----------
+    await cdp.eval(`(() => { window.__realFetch = window.fetch.bind(window); window.fetch = (...args) => new Promise((res, rej) => setTimeout(() => window.__realFetch(...args).then(res, rej), 120)); return true; })()`);
+    await cdp.eval(`RazReading.state.levelId = 'D'; RazReading.state.bookId = 'D01'; RazReading.state.query = ''; RazReading.render(); true`);
+    await sleep(250);
+    check(await cdp.eval(`(() => { const bar = document.getElementById('razPrefetch'); return !!bar && !bar.hidden && RazReading._prefetchDone > 0 && RazReading._prefetchDone < RazReading._prefetchTotal; })()`), 'prefetch progress bar: visible with partial progress');
+    check(await cdp.eval(`(() => { const c = document.getElementById('razPrefetchCount').textContent; const w = document.getElementById('razPrefetchFill').style.width; return /^\\d+\\/\\d+$/.test(c) && /%$/.test(w) && w !== '0%' && w !== '100%'; })()`), 'prefetch progress bar: count and width update while loading');
+    await cdp.eval(`window.fetch = window.__realFetch; true`);
+    await waitFor(cdp, `RazReading._prefetchDone === RazReading._prefetchTotal && RazReading._prefetchTotal > 0`, 20000, 'D01 prefetch after slow fetch');
 
     // ---------- 10. console ----------
     const pageErrors = cdp.exceptions.concat(cdp.consoleLogs.filter(l => /error/i.test(l)));

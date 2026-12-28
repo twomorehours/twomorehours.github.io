@@ -628,6 +628,7 @@ test('prefetchAudioUrls(): whole-book audio list, US first then UK, deduped', ()
     assert(urls.every(u => /^audio\//.test(u)), 'book audio keeps relative URLs');
     assert(typeof RazReading.prefetchBookAudio === 'function' && typeof RazReading.cancelPrefetch === 'function', 'prefetch helpers exist');
     assert(typeof RazReading.prefetchedAudioSrc === 'function', 'prefetch lookup exists');
+    assert(typeof RazReading.syncPrefetchUi === 'function', 'prefetch progress UI sync exists');
     assert(RazReading.prefetchedAudioSrc('audio/raz-us/0123456789abcdef.mp3') === 'audio/raz-us/0123456789abcdef.mp3', 'no prefetched blob -> falls back to original src');
     RazReading.state.levelId = null;
     RazReading.state.bookId = null;
