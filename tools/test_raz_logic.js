@@ -616,6 +616,23 @@ test('renderBooks()/renderBook(): every book has exactly one 读全本 button', 
     RazReading.state.bookId = null;
 });
 
+test('prefetchAudioUrls(): whole-book audio list, US first then UK, deduped', () => {
+    RazReading.state.levelId = 'D';
+    RazReading.state.bookId = 'D01';
+    const b = RazReading.book();
+    const urls = RazReading.prefetchAudioUrls(b);
+    const us = [b.titleAudioUs, ...b.lines.map(l => l.audioUs), ...b.words.map(w => w.audioUs)].filter(Boolean);
+    const uk = [b.titleAudio, ...b.lines.map(l => l.audio), ...b.words.map(w => w.audio)].filter(Boolean);
+    const want = [...new Set([...us, ...uk])];
+    assert(JSON.stringify(urls) === JSON.stringify(want), 'US clips first, then UK clips, deduped');
+    assert(urls.every(u => /^audio\//.test(u)), 'book audio keeps relative URLs');
+    assert(typeof RazReading.prefetchBookAudio === 'function' && typeof RazReading.cancelPrefetch === 'function', 'prefetch helpers exist');
+    assert(typeof RazReading.prefetchedAudioSrc === 'function', 'prefetch lookup exists');
+    assert(RazReading.prefetchedAudioSrc('audio/raz-us/0123456789abcdef.mp3') === 'audio/raz-us/0123456789abcdef.mp3', 'no prefetched blob -> falls back to original src');
+    RazReading.state.levelId = null;
+    RazReading.state.bookId = null;
+});
+
 console.log('\n===== summary =====');
 if (failures) {
     console.error('failures:', failures);

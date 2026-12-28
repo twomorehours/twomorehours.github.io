@@ -114,7 +114,7 @@ async function main() {
     await sleep(300);
     await cdp.eval(`(() => {
         window.__played = [];
-        Audio.prototype.play = function () { window.__played.push({ src: this.src, rate: this.playbackRate }); this.paused = false; return Promise.resolve(); };
+        Audio.prototype.play = function () { window.__played.push({ src: (RazReading._audioBlobToSrc && RazReading._audioBlobToSrc.get(this.src)) || this.src, rate: this.playbackRate }); this.paused = false; return Promise.resolve(); };
         Audio.prototype.pause = function () { this.paused = true; };
         return true;
     })()`);

@@ -432,16 +432,95 @@ const RazReading = {
         if (!app) return;
         if (this.state.levelId && this.state.bookId && this.book()) {
             app.innerHTML = this.renderBook();
+            this.prefetchBookAudio(this.book());
         } else if (this.level()) {
+            this.cancelPrefetch();
             this.state.bookId = null;
             app.innerHTML = this.renderBooks();
             this.applyFilter();
         } else {
+            this.cancelPrefetch();
             this.state.levelId = null;
             this.state.bookId = null;
             app.innerHTML = this.renderLevels();
         }
         this.scrollTop();
+    },
+
+    // ===== 整本预取 =====
+    // 进入阅读页后，后台把这本书的标题 / 全部行 / 全部词音频（美音在前、英音在后）下载成 blob；
+    // 点击 🔊 时优先用已预取好的 blob URL，不用再等网络。翻书或离开阅读页时释放。
+    prefetchAudioUrls(b) {
+        const urls = [];
+        const seen = new Set();
+        const add = (u) => { if (u && !seen.has(u)) { seen.add(u); urls.push(u); } };
+        add(b.titleAudioUs);
+        b.lines.forEach(l => add(l.audioUs));
+        b.words.forEach(w => add(w.audioUs));
+        add(b.titleAudio);
+        b.lines.forEach(l => add(l.audio));
+        b.words.forEach(w => add(w.audio));
+        return urls;
+    },
+
+    prefetchedAudioSrc(src) {
+        const map = this._audioBlobUrls;
+        return (map && map.get(src)) || src;
+    },
+
+    cancelPrefetch() {
+        this._prefetchToken = (this._prefetchToken || 0) + 1;
+        if (this._prefetchTimer) {
+            clearTimeout(this._prefetchTimer);
+            this._prefetchTimer = 0;
+        }
+        if (this._prefetchControllers && this._prefetchControllers.length) {
+            this._prefetchControllers.forEach(c => { try { c.abort(); } catch (e) { /* ignore */ } });
+        }
+        this._prefetchControllers = [];
+        if (this._audioBlobUrls && this._audioBlobUrls.size) {
+            this._audioBlobUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) { /* ignore */ } });
+        }
+        this._audioBlobUrls = new Map();
+        this._audioBlobToSrc = new Map();
+    },
+
+    prefetchBookAudio(b) {
+        this.cancelPrefetch();
+        if (!b || typeof fetch !== 'function' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return;
+        const token = this._prefetchToken;
+        const urls = this.prefetchAudioUrls(b);
+        if (!urls.length) return;
+        // 稍等一拍再开始：快速连续翻书时只预取最后停下来的那本
+        this._prefetchTimer = setTimeout(() => {
+            this._prefetchTimer = 0;
+            if (token !== this._prefetchToken) return;
+            let next = 0;
+            const CONCURRENCY = 4;
+            const pump = () => {
+                if (token !== this._prefetchToken || next >= urls.length) return;
+                const url = urls[next++];
+                let ctrl = null;
+                if (typeof AbortController !== 'undefined') {
+                    ctrl = new AbortController();
+                    this._prefetchControllers.push(ctrl);
+                }
+                fetch(url, ctrl ? { signal: ctrl.signal } : undefined)
+                    .then(res => {
+                        if (!res.ok) throw new Error('HTTP ' + res.status);
+                        return res.blob();
+                    })
+                    .then(blob => {
+                        if (token !== this._prefetchToken || this._audioBlobUrls.has(url)) return;
+                        const blobUrl = URL.createObjectURL(blob);
+                        this._audioBlobUrls.set(url, blobUrl);
+                        this._audioBlobToSrc.set(blobUrl, new URL(url, location.href).href);
+                    })
+                    .catch(() => { /* 预取失败就继续用原 URL 正常请求，不影响播放 */ })
+                    .then(() => { pump(); });
+            };
+            for (let i = 0; i < Math.min(CONCURRENCY, urls.length); i++) pump();
+        }, 80);
     },
 
     renderLevels() {
@@ -643,6 +722,7 @@ const RazReading = {
         this.state.showZh = false;
         this.state.query = '';
         this.state.pickedId = null;
+        this.cancelPrefetch();
     },
 
     // 播放整行朗读（整行原文的预生成音频）；缺失或播放失败时回退到浏览器语音合成
@@ -667,7 +747,7 @@ const RazReading = {
                 el.onerror = () => this.speak(l.en);
                 el.pause();
                 el.currentTime = 0;
-                el.src = src;
+                el.src = this.prefetchedAudioSrc(src);
                 el.playbackRate = 1;
                 this.markLinePlaying(index, true);
                 const p = el.play();
@@ -789,7 +869,7 @@ const RazReading = {
                 el.onerror = fallback;
                 el.pause();
                 el.currentTime = 0;
-                el.src = src;
+                el.src = this.prefetchedAudioSrc(src);
                 el.playbackRate = 1;
                 const p = el.play();
                 if (p && typeof p.catch === 'function') p.catch(fallback);
@@ -844,7 +924,7 @@ const RazReading = {
                 el.onerror = fallback;
                 el.pause();
                 el.currentTime = 0;
-                el.src = src;
+                el.src = this.prefetchedAudioSrc(src);
                 el.playbackRate = 1;
                 const p = el.play();
                 if (p && typeof p.catch === 'function') p.catch(fallback);
@@ -943,7 +1023,7 @@ const RazReading = {
                 el.onerror = () => this.speak(w.en);
                 el.pause();
                 el.currentTime = 0;
-                el.src = src;
+                el.src = this.prefetchedAudioSrc(src);
                 el.playbackRate = 1;
                 const p = el.play();
                 if (p && typeof p.catch === 'function') p.catch(() => this.speak(w.en));
@@ -984,7 +1064,7 @@ const RazReading = {
                 el.onerror = () => this.speak(b.title);
                 el.pause();
                 el.currentTime = 0;
-                el.src = src;
+                el.src = this.prefetchedAudioSrc(src);
                 el.playbackRate = 1;
                 this.markTitlePlaying(bookId, true);
                 const p = el.play();

@@ -126,7 +126,7 @@ async function main() {
     await cdp.eval(`(() => {
         window.__played = [];
         Audio.prototype.play = function () {
-            window.__played.push(this.src);
+            window.__played.push((RazReading._audioBlobToSrc && RazReading._audioBlobToSrc.get(this.src)) || this.src);
             this.paused = false;
             return Promise.resolve();
         };

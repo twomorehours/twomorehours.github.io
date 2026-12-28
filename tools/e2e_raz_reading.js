@@ -152,7 +152,7 @@ async function main() {
     await cdp.eval(`(() => {
         window.__played = [];
         Audio.prototype.play = function () {
-            window.__played.push({ src: this.src, rate: this.playbackRate });
+            window.__played.push({ src: (RazReading._audioBlobToSrc && RazReading._audioBlobToSrc.get(this.src)) || this.src, rate: this.playbackRate });
             return Promise.resolve();
         };
         return true;
@@ -173,6 +173,9 @@ async function main() {
     await cdp.eval(`document.querySelector('#razApp .raz-book-card').click()`);
     await sleep(250);
     check(await cdp.eval(`document.querySelector('#razApp .raz-book-title').textContent === 'Farm Animals'`), 'book detail title aa01');
+    await waitFor(cdp, `(() => { const b = RazReading.book(); return !!(b && RazReading._audioBlobUrls && RazReading._audioBlobUrls.size === RazReading.prefetchAudioUrls(b).length && RazReading._audioBlobUrls.size > 0); })()`, 20000, 'whole-book audio prefetch');
+    check(await cdp.eval(`[...RazReading._audioBlobUrls.values()].every(u => u.startsWith('blob:'))`), 'aa01: whole-book audio prefetched as blob URLs');
+    check(await cdp.eval(`(() => { const b = RazReading.book(); const us = b.lines.map(l => l.audioUs); return us.every(u => RazReading._audioBlobUrls.has(u)) && RazReading._audioBlobUrls.has(b.titleAudioUs) && RazReading._audioBlobUrls.has(b.lines[0].audio); })()`), 'aa01: US + UK clips for the whole book are prefetched');
     check(await cdp.eval(`document.querySelector('#razApp .raz-book-zh').textContent === '农场动物'`), 'book detail titleZh aa01');
     check(await cdp.eval(`document.querySelectorAll('#razApp .raz-line').length === 8`), 'aa01 has 8 lines');
     check(await cdp.eval(`document.querySelectorAll('#razApp .raz-word').length === 8`), 'aa01 has 8 words');
@@ -196,7 +199,7 @@ async function main() {
     await cdp.eval(`(() => {
         window.__played = [];
         Audio.prototype.play = function () {
-            window.__played.push({ src: this.src, rate: this.playbackRate });
+            window.__played.push({ src: (RazReading._audioBlobToSrc && RazReading._audioBlobToSrc.get(this.src)) || this.src, rate: this.playbackRate });
             return Promise.resolve();
         };
         return true;
