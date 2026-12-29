@@ -119,6 +119,9 @@ async function main() {
     await waitFor(cdp, `document.readyState === 'complete' && typeof selectGame === 'function'`, 45000, 'app boot');
     await cdp.eval(`localStorage.clear()`);
 
+    // 脚本按需加载：先进入背单词，确保相关数据脚本已加载
+    await cdp.eval(`selectGame('word-game')`);
+
     // ---------- 模块与数据 ----------
     check(await cdp.eval(`typeof WordAnimations === 'object'`), 'WordAnimations module available');
     check(await cdp.eval(`typeof WordAnimScene === 'object' && typeof WordAnimScene.play === 'function' && typeof WordAnimScene.render === 'function'`), 'WordAnimScene API available');
@@ -145,7 +148,7 @@ async function main() {
     check(Object.values(newFrames).every(Boolean), 'new animations render distinct frames: ' + JSON.stringify(newFrames));
 
     // 打开动画词典
-    await cdp.eval(`selectGame('word-game'); openWordAnimations()`);
+    await cdp.eval(`(async () => { await selectGame('word-game'); openWordAnimations(); })()`);
     await sleep(600);
     check(await cdp.eval(`document.getElementById('wordAnimScreen').style.display === 'flex'`), 'animation screen visible');
     check(await cdp.eval(`document.getElementById('wordGameStartScreen').style.display === 'none'`), 'setup hidden while animation dictionary open');

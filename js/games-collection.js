@@ -29,6 +29,47 @@ const GamesCollection = {
     // 当前游戏ID
     currentGameId: null,
 
+    // 点击游戏时再加载对应脚本（按需加载，避免首页下载全部数据）
+    scriptGroups: {
+        'word-game': [
+            'js/games/word-data.js?v=3',
+            'js/confetti.js?v=1',
+            'js/games/word-game.js?v=7',
+            'js/games/word-relations.js?v=2',
+            'js/games/word-animations.js?v=21'
+        ],
+        'raz-reading': [
+            'js/games/raz-data.js?v=17',
+            'js/games/raz-reading.js?v=15'
+        ]
+    },
+
+    // 已开始加载的脚本（src -> Promise），避免重复加载
+    scriptCache: Object.create(null),
+    loadingGameId: null,
+
+    loadScript(src) {
+        if (this.scriptCache[src]) return this.scriptCache[src];
+        const promise = new Promise((resolve, reject) => {
+            const s = document.createElement('script');
+            s.src = src;
+            s.async = false; // 保持插入顺序执行
+            s.onload = () => resolve();
+            s.onerror = () => {
+                delete this.scriptCache[src];
+                if (s.parentNode) s.parentNode.removeChild(s);
+                reject(new Error('加载脚本失败：' + src));
+            };
+            document.head.appendChild(s);
+        });
+        this.scriptCache[src] = promise;
+        return promise;
+    },
+
+    loadScripts(list) {
+        return Promise.all(list.map(src => this.loadScript(src)));
+    },
+
     // 初始化游戏合集页面
     init() {
         this.renderGames();
@@ -44,6 +85,7 @@ const GamesCollection = {
         this.games.forEach(game => {
             const gameCard = document.createElement('div');
             gameCard.className = 'game-card';
+            gameCard.dataset.gameId = game.id;
             gameCard.onclick = () => this.selectGame(game.id);
 
             gameCard.innerHTML = `
@@ -51,6 +93,7 @@ const GamesCollection = {
                 <div class="game-card-title">${game.title}</div>
                 <div class="game-card-description">${game.description}</div>
                 ${game.note ? `<div class="game-card-note">${game.note}</div>` : ''}
+                <div class="game-card-loading" aria-live="polite">⏳ 正在加载…</div>
             `;
 
             gamesGrid.appendChild(gameCard);
@@ -58,7 +101,27 @@ const GamesCollection = {
     },
 
     // 选择游戏
-    selectGame(gameId) {
+    async selectGame(gameId) {
+        if (this.loadingGameId) return;
+        if (!this.games.some(game => game.id === gameId)) return;
+        if (this.currentGameId === gameId) return;
+
+        const card = document.querySelector(`.game-card[data-game-id="${gameId}"]`);
+        this.loadingGameId = gameId;
+        if (card) card.classList.add('is-loading');
+
+        try {
+            await this.loadScripts(this.scriptGroups[gameId] || []);
+        } catch (err) {
+            console.error(err);
+            this.loadingGameId = null;
+            if (card) card.classList.remove('is-loading');
+            alert('加载失败，请检查网络后重试');
+            return;
+        }
+
+        this.loadingGameId = null;
+        if (card) card.classList.remove('is-loading');
         this.currentGameId = gameId;
 
         // 隐藏游戏合集页面
@@ -107,7 +170,7 @@ function initGamesCollection() {
 }
 
 function selectGame(gameId) {
-    GamesCollection.selectGame(gameId);
+    return GamesCollection.selectGame(gameId);
 }
 
 function backToGamesCollection() {

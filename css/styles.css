@@ -76,6 +76,22 @@ body {
     border-color: #667eea;
 }
 
+.game-card.is-loading {
+    pointer-events: none;
+    opacity: 0.75;
+}
+
+.game-card-loading {
+    display: none;
+    margin-top: 12px;
+    font-size: 14px;
+    color: #667eea;
+}
+
+.game-card.is-loading .game-card-loading {
+    display: block;
+}
+
 .game-card-icon {
     font-size: 64px;
     margin-bottom: 20px;

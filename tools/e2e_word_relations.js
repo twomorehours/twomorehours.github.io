@@ -116,6 +116,9 @@ async function main() {
     await waitFor(cdp, `document.readyState === 'complete' && typeof selectGame === 'function'`, 45000, 'app boot');
     await cdp.eval(`localStorage.clear()`);
 
+    // 脚本按需加载：先进入背单词，确保相关数据脚本已加载
+    await cdp.eval(`selectGame('word-game')`);
+
     // ---------- 数据完整性 ----------
     check(await cdp.eval(`typeof WordRelations === 'object'`), 'WordRelations module available');
     check(await cdp.eval(`typeof WORD_RELATION_DATA === 'object'`), 'relation data available');
@@ -135,7 +138,7 @@ async function main() {
     check(invalid.length === 0, 'every relation has at least 2 words');
 
     // ---------- 打开页面 ----------
-    await cdp.eval(`selectGame('word-game'); openWordRelations()`);
+    await cdp.eval(`(async () => { await selectGame('word-game'); openWordRelations(); })()`);
     await sleep(450);
     check(await cdp.eval(`document.getElementById('wordRelationsScreen').style.display === 'flex'`), 'relations screen visible');
     check(await cdp.eval(`document.getElementById('wordGameStartScreen').style.display === 'none'`), 'setup hidden while relations open');

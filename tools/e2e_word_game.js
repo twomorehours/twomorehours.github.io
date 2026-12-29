@@ -136,7 +136,7 @@ async function main() {
     check(await cdp.eval(`!document.getElementById('startScreen') && !document.getElementById('threeViewStartScreen')`), 'removed games are not in the page');
 
     // 无头 Chrome 没有音频设备，屏蔽音效/朗读避免卡顿（不影响功能验证）
-    await cdp.eval(`selectGame('word-game'); WordGame.speak = () => {}; WordGame.playTone = () => {}; true`);
+    await cdp.eval(`(async () => { await selectGame('word-game'); WordGame.speak = () => {}; WordGame.playTone = () => {}; return true; })()`);
     await sleep(250);
 
     // ---------- 1. collection & setup UI ----------
