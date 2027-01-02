@@ -2189,6 +2189,22 @@ body {
     transform: translateY(0);
 }
 
+.raz-level-card.is-loading {
+    opacity: 0.72;
+    cursor: wait;
+}
+
+.raz-level-card.is-loading .raz-level-meta::after {
+    content: ' · 加载中…';
+}
+
+.raz-level-error {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 13px;
+    color: #d9534f;
+}
+
 .raz-level-top {
     display: flex;
     align-items: center;

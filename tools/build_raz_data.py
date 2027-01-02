@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build js/games/raz-data.js from word-lists-src/raz/raz-data.json.
+"""Build js/games/raz-data/index.js and level-*.js from word-lists-src/raz/raz-data.json.
 
 RAZ 绘本阅读数据：aa 100 + A 99 + B 99 + C 102 + D 90 + E 82 + F 81 + G 82 + H 71 + I 71 + J 76 = 953 本。
 aa / A / B / C 为原文、译文、重点词汇；D / E / F / G / H / I / J 另附重点短语 / 句型解析。
@@ -22,7 +22,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'word-lists-src' / 'raz' / 'raz-data.json'
-OUT = ROOT / 'js' / 'games' / 'raz-data.js'
+OUT_DIR = ROOT / 'js' / 'games' / 'raz-data'
+DATA_VERSION = '1'
 WORD_MANIFEST = ROOT / 'tools' / 'audio' / 'manifest.json'
 RAZ_MANIFEST = ROOT / 'tools' / 'audio' / 'raz-manifest.json'
 LINE_MANIFEST = ROOT / 'tools' / 'audio' / 'raz-line-manifest.json'
@@ -164,20 +165,49 @@ def main():
     line_audio = attach_line_audio(levels)
     title_audio = attach_title_audio(levels)
     us_audio = attach_us_audio(levels)
-    payload = json.dumps(data['levels'], ensure_ascii=False, separators=(',', ':'))
-    js = (
-        '// RAZ 绘本阅读数据：aa 100 + A 99 + B 99 + C 102 + D 90 + E 82 + F 81 + G 82 + H 71 + I 71 + J 76 = 953 本（原文 / 译文 / 重点词汇；D–J 另有重点短语与句型解析）\n'
-        '// 原文为 RAZ aa–J 级 PDF 绘本（逐页校准；同一页的多句合并为一行；E/F/G/H/I/J 为扫描 PDF，按 OCR 逐页校对）；译文与词汇、短语解析为本站整理。\n'
-        '// 数据结构：RAZ_LEVELS[] -> {id,name,intro,books[]}；\n'
-        '// book -> {id,level,no,emoji,title,titleZh,wordCount,lexile,lines[],words[],phrases[]}；\n'
-        '// lines[] -> {en,zh,audio,audioUs?}；words[] -> {en,pos,zh,note?,audio,audioUs?}；phrases[] -> {en,zh,note}（D–J 有内容，aa–C 为 []）。\n'
-        '// lines[].audio = audio/raz-lines/<hash>.mp3（整行原文的预生成朗读）；words[].audio = audio/words 或 audio/raz。\n'
-        '// 美音（新 TTS）：十一级 953 本全部带 titleAudioUs / lines[].audioUs / words[].audioUs（audio/raz-us 路径）；旧英音字段保留。\n'
-        f'const RAZ_LEVELS = {payload};\n'
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    index_entries = []
+    for level in levels:
+        lv_id = level['id']
+        slug = lv_id.lower()
+        fname = f'level-{slug}.js'
+        books = level['books']
+        books_json = json.dumps(books, ensure_ascii=False, separators=(',', ':'))
+        level_js = (
+            f'// RAZ {level["name"]} 数据（{len(books)} 本），由 tools/build_raz_data.py 生成，按需加载\n'
+            f'registerRazLevel({json.dumps(lv_id)}, {books_json});\n'
+        )
+        out_file = OUT_DIR / fname
+        out_file.write_text(level_js, encoding='utf-8')
+        index_entries.append({
+            'id': lv_id,
+            'name': level['name'],
+            'intro': level['intro'],
+            'bookCount': len(books),
+            'lineCount': sum(len(b.get('lines') or []) for b in books),
+            'wordCount': sum(b.get('wordCount') or 0 for b in books),
+            'hasPhrases': any(bool(b.get('phrases')) for b in books),
+            'file': f'js/games/raz-data/{fname}?v={DATA_VERSION}',
+            'loaded': False,
+            'books': [],
+        })
+        print(f"wrote {out_file} ({out_file.stat().st_size / 1024:.1f} KB)")
+
+    index_json = json.dumps(index_entries, ensure_ascii=False, separators=(',', ':'))
+    index_js = (
+        '// RAZ 绘本阅读级别索引：进入「RAZ 阅读」时仅加载此文件（约 2.8 KB），各级别书单按需加载。\n'
+        '// 数据结构：RAZ_LEVELS[] -> {id,name,intro,bookCount,lineCount,wordCount,hasPhrases,file,loaded,books[]}\n'
+        f'const RAZ_LEVELS = {index_json};\n'
+        'function registerRazLevel(id, books) {\n'
+        '    const lv = RAZ_LEVELS.find(x => x.id === id);\n'
+        '    if (!lv) return;\n'
+        '    lv.books = books;\n'
+        '    lv.loaded = true;\n'
+        '}\n'
     )
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(js, encoding='utf-8')
-    print('wrote', OUT, f'({OUT.stat().st_size / 1024:.1f} KB)')
+    index_file = OUT_DIR / 'index.js'
+    index_file.write_text(index_js, encoding='utf-8')
+    print(f"wrote {index_file} ({index_file.stat().st_size / 1024:.1f} KB)")
     print('line audio fields:', line_audio)
     print('title audio fields:', title_audio)
     print('US audio fields:', us_audio)

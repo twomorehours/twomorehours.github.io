@@ -111,7 +111,8 @@ async function main() {
     await cdp.send('Page.reload', { ignoreCache: true });
     await waitFor(cdp, `document.readyState === 'complete' && typeof selectGame === 'function'`, 45000, 'app boot after reload');
     await cdp.eval(`selectGame('raz-reading')`);
-    await sleep(300);
+    await waitFor(cdp, `typeof RazReading !== 'undefined' && typeof RAZ_LEVELS === 'object'`, 15000, 'RAZ index load');
+    await cdp.eval(`Promise.all(RAZ_LEVELS.map(lv => RazReading.loadLevel(lv.id))).then(() => true)`);
     await cdp.eval(`(() => {
         window.__played = [];
         Audio.prototype.play = function () { window.__played.push({ src: (RazReading._audioBlobToSrc && RazReading._audioBlobToSrc.get(this.src)) || this.src, rate: this.playbackRate }); this.paused = false; return Promise.resolve(); };

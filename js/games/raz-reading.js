@@ -1,10 +1,12 @@
 // RAZ 绘本阅读：选级别 → 选绘本 → 原文 + 译文 + 重点词汇（D 级另有短语/句型解析）
-// 数据来自 js/games/raz-data.js 里的 RAZ_LEVELS
+// 级别索引来自 js/games/raz-data/index.js，各级别书单按需加载
 const RazReading = {
     HOLD_MS: 500,
 
     state: {
         levelId: null,
+        loadingLevelId: null,
+        levelError: '',
         bookId: null,
         showZh: false,
         bound: false,
@@ -15,6 +17,94 @@ const RazReading = {
         playingTitle: null,
         readingAll: false,
         readAllBookId: null
+    },
+
+    _levelPromises: Object.create(null),
+
+    isLevelLoaded(lv) {
+        if (!lv) return false;
+        if (lv.loaded === true) return true;
+        if (lv.loaded === false) return false;
+        return Array.isArray(lv.books) && lv.books.length > 0;
+    },
+
+    loadLevel(levelId) {
+        const lv = this.levels().find(x => x.id === levelId);
+        if (!lv) return Promise.reject(new Error('未知级别：' + levelId));
+        if (this.isLevelLoaded(lv)) return Promise.resolve(lv);
+        if (!lv.file) return Promise.reject(new Error('缺少级别数据文件：' + levelId));
+        if (this._levelPromises[levelId]) return this._levelPromises[levelId];
+        const loader = (typeof GamesCollection !== 'undefined' && typeof GamesCollection.loadScript === 'function')
+            ? GamesCollection.loadScript(lv.file)
+            : new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = lv.file;
+                s.async = false;
+                s.onload = () => resolve();
+                s.onerror = () => {
+                    if (s.parentNode) s.parentNode.removeChild(s);
+                    reject(new Error('加载级别数据失败：' + lv.file));
+                };
+                document.head.appendChild(s);
+            });
+        const promise = loader.then(() => {
+            if (!this.isLevelLoaded(lv)) {
+                throw new Error('级别数据未注册：' + levelId);
+            }
+            return lv;
+        }).catch(err => {
+            delete this._levelPromises[levelId];
+            throw err;
+        });
+        this._levelPromises[levelId] = promise;
+        return promise;
+    },
+
+    async selectLevel(levelId) {
+        const lv = this.levels().find(x => x.id === levelId);
+        if (!lv) return;
+        this.cancelRandom();
+        this.state.levelError = '';
+        if (this.isLevelLoaded(lv)) {
+            this.state.loadingLevelId = null;
+            this.state.levelId = levelId;
+            this.state.bookId = null;
+            this.state.query = '';
+            this.state.pickedId = null;
+            this.render();
+            return;
+        }
+        this.state.loadingLevelId = levelId;
+        this.syncLevelLoadingUi();
+        try {
+            await this.loadLevel(levelId);
+            if (this.state.loadingLevelId !== levelId) return;
+            this.state.loadingLevelId = null;
+            this.state.levelId = levelId;
+            this.state.bookId = null;
+            this.state.query = '';
+            this.state.pickedId = null;
+            this.render();
+        } catch (err) {
+            console.error(err);
+            if (this.state.loadingLevelId !== levelId) return;
+            this.state.loadingLevelId = null;
+            this.state.levelError = `${lv.name}加载失败，请检查网络后重试`;
+            this.syncLevelLoadingUi();
+        }
+    },
+
+    syncLevelLoadingUi() {
+        document.querySelectorAll('#razApp [data-raz="level"]').forEach(btn => {
+            const on = btn.getAttribute('data-level') === this.state.loadingLevelId;
+            btn.classList.toggle('is-loading', on);
+            btn.setAttribute('aria-busy', on ? 'true' : 'false');
+        });
+        const err = document.getElementById('razLevelError');
+        if (err) {
+            err.textContent = this.state.levelError || '';
+            err.hidden = !this.state.levelError;
+        }
     },
 
     levels() {
@@ -45,6 +135,8 @@ const RazReading = {
         this.cancelRandom();
         this.hideOtherScreens();
         this.state.levelId = null;
+        this.state.loadingLevelId = null;
+        this.state.levelError = '';
         this.state.bookId = null;
         this.state.showZh = false;
         this.state.query = '';
@@ -120,12 +212,7 @@ const RazReading = {
         if (!el || el.disabled) return;
         const action = el.getAttribute('data-raz');
         if (action === 'level') {
-            this.cancelRandom();
-            this.state.levelId = el.getAttribute('data-level');
-            this.state.bookId = null;
-            this.state.query = '';
-            this.state.pickedId = null;
-            this.render();
+            this.selectLevel(el.getAttribute('data-level'));
         } else if (action === 'book') {
             if (this.state.rolling) return;
             this.state.bookId = el.getAttribute('data-book');
@@ -133,6 +220,8 @@ const RazReading = {
         } else if (action === 'levels') {
             this.cancelRandom();
             this.state.levelId = null;
+            this.state.loadingLevelId = null;
+            this.state.levelError = '';
             this.state.bookId = null;
             this.state.query = '';
             this.state.pickedId = null;
@@ -433,7 +522,7 @@ const RazReading = {
         if (this.state.levelId && this.state.bookId && this.book()) {
             app.innerHTML = this.renderBook();
             this.prefetchBookAudio(this.book());
-        } else if (this.level()) {
+        } else if (this.level() && this.isLevelLoaded(this.level())) {
             this.cancelPrefetch();
             this.state.bookId = null;
             app.innerHTML = this.renderBooks();
@@ -574,11 +663,19 @@ const RazReading = {
             return '<div class="raz-empty">绘本数据没有加载出来，请刷新页面再试一次。</div>';
         }
         const cards = levels.map(lv => {
-            const n = lv.books.length;
-            const words = lv.books.reduce((s, b) => s + (b.wordCount || 0), 0);
-            const lines = lv.books.reduce((s, b) => s + (b.lines || []).length, 0);
-            const hasPhrases = lv.books.some(b => (b.phrases || []).length > 0);
-            return `<button class="raz-level-card" type="button" data-raz="level" data-level="${this.esc(lv.id)}">
+            const loaded = this.isLevelLoaded(lv);
+            const n = typeof lv.bookCount === 'number' ? lv.bookCount : (lv.books || []).length;
+            const words = typeof lv.wordCount === 'number'
+                ? lv.wordCount
+                : (lv.books || []).reduce((s, b) => s + (b.wordCount || 0), 0);
+            const lines = typeof lv.lineCount === 'number'
+                ? lv.lineCount
+                : (lv.books || []).reduce((s, b) => s + (b.lines || []).length, 0);
+            const hasPhrases = typeof lv.hasPhrases === 'boolean'
+                ? lv.hasPhrases
+                : (lv.books || []).some(b => (b.phrases || []).length > 0);
+            const loading = this.state.loadingLevelId === lv.id;
+            return `<button class="raz-level-card${loading ? ' is-loading' : ''}" type="button" data-raz="level" data-level="${this.esc(lv.id)}"${loading ? ' aria-busy="true"' : ''}${loaded ? ' data-loaded="1"' : ''}>
                 <span class="raz-level-top">
                     <span class="raz-level-letter">${this.esc(lv.id)}</span>${hasPhrases ? '<span class="raz-level-tag">含短语</span>' : ''}
                 </span>
@@ -586,7 +683,7 @@ const RazReading = {
                 <span class="raz-level-meta">${n} 本<span class="raz-level-stats"> · ${lines} 行 · ${words} 词</span></span>
             </button>`;
         }).join('');
-        const total = levels.reduce((s, lv) => s + lv.books.length, 0);
+        const total = levels.reduce((s, lv) => s + (typeof lv.bookCount === 'number' ? lv.bookCount : (lv.books || []).length), 0);
         return `<div class="raz-hero">
             <div class="raz-hero-icon">📖</div>
             <h1>RAZ 绘本阅读</h1>
@@ -594,6 +691,7 @@ const RazReading = {
         </div>
         <p class="raz-level-tip">aa–C 级：原文、译文、重点词汇　｜　D–J 级：另有重点短语 · 句型</p>
         <div class="raz-level-list">${cards}</div>
+        <p class="raz-level-error" id="razLevelError" role="alert"${this.state.levelError ? '' : ' hidden'}>${this.esc(this.state.levelError || '')}</p>
         <div class="raz-note">目前收录 ${levels.map(lv => this.esc(lv.name)).join('、')}，共 ${total} 本绘本，后续可以按同样的格式继续扩充。</div>`;
     },
 
@@ -772,6 +870,8 @@ const RazReading = {
         this.stopAudio();
         this.cancelRandom();
         this.state.levelId = null;
+        this.state.loadingLevelId = null;
+        this.state.levelError = '';
         this.state.bookId = null;
         this.state.showZh = false;
         this.state.query = '';

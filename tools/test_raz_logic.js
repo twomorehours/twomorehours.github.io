@@ -5,16 +5,40 @@ const path = require('path');
 const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
-const dataSrc = fs.readFileSync(path.join(root, 'js/games/raz-data.js'), 'utf8');
+const dataDir = path.join(root, 'js/games/raz-data');
+const indexSrc = fs.readFileSync(path.join(dataDir, 'index.js'), 'utf8');
 const uiSrc = fs.readFileSync(path.join(root, 'js/games/raz-reading.js'), 'utf8');
 
 const sandbox = { console };
 vm.createContext(sandbox);
-vm.runInContext(dataSrc + '\n;this.RAZ_LEVELS = RAZ_LEVELS;', sandbox);
+vm.runInContext(indexSrc + '\n;this.RAZ_LEVELS = RAZ_LEVELS;', sandbox);
 vm.runInContext(uiSrc + '\n;this.RazReading = RazReading;', sandbox);
 
 const RAZ_LEVELS = sandbox.RAZ_LEVELS;
 const RazReading = sandbox.RazReading;
+
+// Verify metadata index works BEFORE any level file is loaded
+const indexSizeBytes = fs.statSync(path.join(dataDir, 'index.js')).size;
+if (indexSizeBytes >= 5 * 1024) {
+    throw new Error('raz-data/index.js should stay tiny (<5KB), got ' + indexSizeBytes + ' bytes');
+}
+const preLoadHtml = RazReading.renderLevels();
+RAZ_LEVELS.forEach(lv => {
+    if (lv.loaded !== false || lv.books.length !== 0) {
+        throw new Error('level should start unloaded: ' + lv.id);
+    }
+    const cleanRel = lv.file.split('?')[0];
+    if (!fs.existsSync(path.join(root, cleanRel))) {
+        throw new Error('missing level data file: ' + cleanRel);
+    }
+    if (!preLoadHtml.includes(`${lv.bookCount} 本`)) {
+        throw new Error('pre-load renderLevels missing bookCount for ' + lv.id);
+    }
+    vm.runInContext(fs.readFileSync(path.join(root, cleanRel), 'utf8'), sandbox);
+    if (lv.loaded !== true) {
+        throw new Error('level failed to register: ' + lv.id);
+    }
+});
 const byId = id => RAZ_LEVELS.find(lv => lv.id === id);
 const AA = byId('aa');
 const A = byId('A');
@@ -614,6 +638,17 @@ test('renderBooks()/renderBook(): every book has exactly one 读全本 button', 
     });
     RazReading.state.levelId = null;
     RazReading.state.bookId = null;
+});
+
+test('index.js metadata matches loaded per-level counts and stays tiny', () => {
+    assert(indexSizeBytes < 5 * 1024, 'index.js bytes: ' + indexSizeBytes);
+    RAZ_LEVELS.forEach(lv => {
+        assert(lv.loaded === true, lv.id + ' loaded');
+        assert(lv.bookCount === lv.books.length, lv.id + ' bookCount mismatch');
+        assert(lv.lineCount === lv.books.reduce((s, b) => s + b.lines.length, 0), lv.id + ' lineCount mismatch');
+        assert(lv.wordCount === lv.books.reduce((s, b) => s + b.wordCount, 0), lv.id + ' wordCount mismatch');
+        assert(lv.hasPhrases === lv.books.some(b => b.phrases.length > 0), lv.id + ' hasPhrases mismatch');
+    });
 });
 
 test('prefetchAudioUrls(): whole-book audio list, US first then UK, deduped', () => {

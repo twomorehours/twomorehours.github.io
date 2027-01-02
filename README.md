@@ -11,11 +11,11 @@ twomorehours.github.io/
 ├── favicon-32.png                      # 网站图标（PNG 回退）
 ├── apple-touch-icon.png                # iOS 主屏图标（180×180）
 ├── audio/
-│   ├── words/                          # 预生成的单词/短语发音（mp3，约 1670 条）
-│   ├── anims/                          # 动画词典的 68 条发音（mp3）
-│   ├── raz/                            # RAZ 重点词汇新增的 3336 条发音（其余 805 个复用 words/）
-│   ├── raz-lines/                      # RAZ 整行原文朗读（mp3，8911 条，约 392MB）
-│   ├── raz-titles/                     # RAZ 绘本标题朗读（mp3，943 条）
+│   ├── words/                          # 预生成的单词/短语发音（mp3，约 1670 条，约 13MB）
+│   ├── anims/                          # 动画词典的 68 条发音（mp3，约 0.4MB）
+│   ├── raz/                            # RAZ 重点词汇新增的 3336 条发音（其余 805 个复用 words/，约 31MB）
+│   ├── raz-lines/                      # RAZ 整行原文朗读（mp3，8911 条，约 327MB）
+│   ├── raz-titles/                     # RAZ 绘本标题朗读（mp3，943 条，约 11MB）
 │   └── raz-us/                         # 十一级 953 本的美音朗读（mp3，13988 条，约 1.1GB）
 ├── css/
 │   └── styles.css                      # 全局样式文件
@@ -26,7 +26,9 @@ twomorehours.github.io/
 │       ├── word-game.js                # 背单词游戏模块
 │       ├── word-relations.js           # 同义词 / 反义词总表
 │       ├── word-animations.js          # 动画词典（位置介词/常用动作）
-│       ├── raz-data.js                 # RAZ aa / A / B / C / D / E / F / G / H / I / J 级 953 本绘本阅读数据
+│       ├── raz-data/                   # RAZ aa / A–J 级 953 本绘本数据（按级别拆分，按需加载）
+│       │   ├── index.js                # 级别元数据索引（约 2.8KB，进入 RAZ 时仅加载此文件）
+│       │   └── level-*.js              # 各级别书单（251KB–648KB，点击对应级别时再加载）
 │       ├── raz-reading.js              # RAZ 绘本阅读模块
 │       └── word-data.js                # 沪教版三至七年级单词数据
 └── README.md                           # 项目说明文档
@@ -229,7 +231,7 @@ RAZ aa 级 100 本 + A 级 99 本 + B 级 99 本 + C 级 102 本 + D 级 90 本 
 /tmp/edgevenv3/bin/python tools/audio/generate_raz_title_audio.py
 # 美音（十一级 953 本，去重后 13988 条；生成后自动 loudnorm 到 -17.5 LUFS）→ audio/raz-us/*.mp3 + tools/audio/raz-us-manifest.json
 for LV in aa A B C D E F G H I J; do /opt/homebrew/bin/python3 tools/audio/generate_raz_us_audio.py --level "$LV"; done   # 单本可改用 --book D05
-/opt/homebrew/bin/python3 tools/build_raz_data.py      # → js/games/raz-data.js（给每个 word、line、book 标题挂上 audio 路径）
+/opt/homebrew/bin/python3 tools/build_raz_data.py      # → js/games/raz-data/index.js + level-*.js（按级别拆分并挂上 audio 路径）
 
 node tools/test_raz_logic.js        # 数据与模块逻辑测试
 node tools/e2e_raz_reading.js       # 浏览器端 E2E（需本地静态服务 + Chrome 调试端口）
@@ -238,4 +240,4 @@ node tools/e2e_raz_us_audio.js      # 十一级美音 / 英音长按 E2E（同�
 node tools/e2e_raz_read_all.js      # 读全本连续朗读 E2E（同上）
 ```
 
-每本书包含 `titleAudio`（标题朗读路径）、`lines`（原文 + 译文 + 整行 `audio` 路径，**按原书页一行**：同页多句已合并，分组见 `tools/raz_page_groups.json`）、`words`（重点词 + 词性 + 中文 + 可选 note + audio 读音路径）、`phrases`（精选的重点短语/句型 + 中文 + 讲解；D–J 级每本 2–4 条、共 2210 条，aa / A / B / C 级为 `[]`）等字段；后续按同格式扩充其他绘本或级别即可。重点词汇共 10435 个条目、4141 个不重复词：805 个复用 `audio/words` 已有发音，3336 个新生成到 `audio/raz`（约 39MB），映射表为 `tools/audio/raz-manifest.json`。整行朗读：9096 行去重后 8911 条，全部新生成到 `audio/raz-lines`（约 392MB），映射表为 `tools/audio/raz-line-manifest.json`。标题朗读：953 本书去重后 943 条，生成到 `audio/raz-titles`，映射表为 `tools/audio/raz-title-manifest.json`。美音（十一级 953 本）：`tools/audio/raz-us-manifest.json` 形如 `{"books": ["D01", ..., "J76"], "audio": {文本: "audio/raz-us/xxx.mp3"}}`，`books` 里列出的书会挂上可选的 `titleAudioUs` / `lines[].audioUs` / `words[].audioUs` 字段——当前十一级 953 本全部挂上（953 个标题 + 9096 行 + 10435 个词 = 20484 个字段，去重后 13988 个音频文件）。
+每本书包含 `titleAudio`（标题朗读路径）、`lines`（原文 + 译文 + 整行 `audio` 路径，**按原书页一行**：同页多句已合并，分组见 `tools/raz_page_groups.json`）、`words`（重点词 + 词性 + 中文 + 可选 note + audio 读音路径）、`phrases`（精选的重点短语/句型 + 中文 + 讲解；D–J 级每本 2–4 条、共 2210 条，aa / A / B / C 级为 `[]`）等字段；后续按同格式扩充其他绘本或级别即可。重点词汇共 10435 个条目、4141 个不重复词：805 个复用 `audio/words` 已有发音，3336 个新生成到 `audio/raz`（实际约 31MB，磁盘占用约 39MB），映射表为 `tools/audio/raz-manifest.json`。整行朗读：9096 行去重后 8911 条，全部新生成到 `audio/raz-lines`（实际约 327MB，磁盘占用约 344MB），映射表为 `tools/audio/raz-line-manifest.json`。标题朗读：953 本书去重后 943 条，生成到 `audio/raz-titles`（实际约 11MB，磁盘占用约 13MB），映射表为 `tools/audio/raz-title-manifest.json`。美音（十一级 953 本）：`tools/audio/raz-us-manifest.json` 形如 `{"books": ["D01", ..., "J76"], "audio": {文本: "audio/raz-us/xxx.mp3"}}`，`books` 里列出的书会挂上可选的 `titleAudioUs` / `lines[].audioUs` / `words[].audioUs` 字段——当前十一级 953 本全部挂上（953 个标题 + 9096 行 + 10435 个词 = 20484 个字段，去重后 13988 个音频文件，约 1.1GB）。

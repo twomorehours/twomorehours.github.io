@@ -128,9 +128,9 @@ async function main() {
 
     // ---------- 1. open RAZ → C level (102 books) ----------
     await cdp.eval(`selectGame('raz-reading')`);
-    await sleep(300);
+    await waitFor(cdp, `document.querySelectorAll('#razApp [data-raz=level]').length === 11`, 15000, 'RAZ index load');
     await cdp.eval(`[...document.querySelectorAll('#razApp [data-raz=level]')].find(el => el.getAttribute('data-level') === 'C').click()`);
-    await sleep(300);
+    await waitFor(cdp, `document.querySelectorAll('#razApp .raz-book-card').length === 102`, 15000, 'C level lazy load');
     check(await cdp.eval(`document.querySelector('#razApp h1').textContent.includes('C 级书单')`), 'C 级书单 heading');
     check(await cdp.eval(`${VISIBLE}.length === 102`), '102 C books visible initially');
     check(await cdp.eval(`!!document.getElementById('razSearchInput')`), 'search input exists');

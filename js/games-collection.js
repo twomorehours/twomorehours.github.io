@@ -39,8 +39,8 @@ const GamesCollection = {
             'js/games/word-animations.js?v=21'
         ],
         'raz-reading': [
-            'js/games/raz-data.js?v=17',
-            'js/games/raz-reading.js?v=15'
+            'js/games/raz-data/index.js?v=1',
+            'js/games/raz-reading.js?v=16'
         ]
     },
 

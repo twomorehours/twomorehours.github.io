@@ -120,11 +120,13 @@ async function main() {
 
     // ---------- 1. level view: aa + A + B + C + D + E + F + G ----------
     await cdp.eval(`selectGame('raz-reading')`);
-    await sleep(300);
+    await waitFor(cdp, `typeof RAZ_LEVELS === 'object' && document.querySelectorAll('#razApp [data-raz=level]').length === 11`, 15000, 'RAZ level index');
     check(await cdp.eval(`document.getElementById('razScreen').style.display === 'flex'`), 'RAZ screen visible');
     check(await cdp.eval(`document.getElementById('gamesCollectionScreen').style.display === 'none'`), 'collection hidden');
     check(await cdp.eval(`document.getElementById('wordGameStartScreen').style.display === 'none'`), 'word game screen hidden');
-    check(await cdp.eval(`typeof RAZ_LEVELS === 'object' && RAZ_LEVELS.length === 11 && RAZ_LEVELS[0].books.length === 100 && RAZ_LEVELS[1].books.length === 99 && RAZ_LEVELS[2].books.length === 99 && RAZ_LEVELS[3].books.length === 102 && RAZ_LEVELS[4].books.length === 90 && RAZ_LEVELS[5].books.length === 82 && RAZ_LEVELS[6].books.length === 81 && RAZ_LEVELS[7].books.length === 82 && RAZ_LEVELS[8].books.length === 71 && RAZ_LEVELS[9].books.length === 71 && RAZ_LEVELS[10].books.length === 76`), 'RAZ data loaded in page (aa 100 + A 99 + B 99 + C 102 + D 90 + E 82 + F 81 + G 82 + H 71 + I 71 + J 76)');
+    check(await cdp.eval(`typeof RAZ_LEVELS === 'object' && RAZ_LEVELS.length === 11 && RAZ_LEVELS.every(lv => lv.loaded === false && lv.books.length === 0)`), 'RAZ initially loads metadata index only (levels lazy-loaded)');
+    const expectedBookCounts = [100, 99, 99, 102, 90, 82, 81, 82, 71, 71, 76];
+    check(await cdp.eval(`JSON.stringify(RAZ_LEVELS.map(lv => lv.bookCount)) === ${JSON.stringify(JSON.stringify(expectedBookCounts))}`), 'RAZ metadata index counts (aa 100 + A 99 + B 99 + C 102 + D 90 + E 82 + F 81 + G 82 + H 71 + I 71 + J 76)');
     check(await cdp.eval(`document.querySelectorAll('#razApp [data-raz=level]').length === 11`), 'eleven level cards');
     const levelCards = [['aa 级', '100 本 · 802 行', false], ['A 级', '99 本 · 797 行', false], ['B 级', '99 本 · 800 行', false], ['C 级', '102 本 · 817 行', false], ['D 级', '90 本 · 810 行', true], ['E 级', '82 本 · 789 行', true], ['F 级', '81 本 · 777 行', true], ['G 级', '82 本 · 802 行', true], ['H 级', '71 本 · 858 行', true], ['I 级', '71 本 · 878 行', true], ['J 级', '76 本 · 966 行', true]];
     for (let i = 0; i < levelCards.length; i++) {
@@ -141,7 +143,8 @@ async function main() {
 
     // ---------- 2. aa book list ----------
     await cdp.eval(`document.querySelectorAll('#razApp [data-raz=level]')[0].click()`);
-    await sleep(250);
+    await waitFor(cdp, `document.querySelectorAll('#razApp .raz-book-card').length === 100`, 15000, 'aa level lazy load');
+    check(await cdp.eval(`RAZ_LEVELS[0].loaded === true && RAZ_LEVELS.slice(1).every(lv => lv.loaded === false)`), 'clicking aa loads only aa level');
     check(await cdp.eval(`document.querySelectorAll('#razApp .raz-book-card').length === 100`), '100 aa book cards');
     check(await cdp.eval(`document.querySelector('#razApp h1').textContent.includes('aa 级书单')`), 'aa 级书单 heading');
     check(await cdp.eval(`document.querySelectorAll('#razApp .raz-book-card')[0].textContent.includes('Farm Animals')`), 'first aa book card title');
@@ -226,6 +229,7 @@ async function main() {
     // ---------- 3c. whole-line pronunciation buttons ----------
     check(await cdp.eval(`document.querySelectorAll('#razApp .raz-line-play').length === 8`), '8 line pronunciation buttons on aa01');
     check(await cdp.eval(`document.querySelector('#razApp .raz-line-play').getAttribute('aria-label').includes('The dog.')`), 'line play button has aria-label');
+    await cdp.eval(`Promise.all(RAZ_LEVELS.map(lv => RazReading.loadLevel(lv.id))).then(() => true)`);
     check(await cdp.eval(`RAZ_LEVELS.every(lv => lv.books.every(b => b.lines.every(l => typeof l.audio === 'string' && l.audio.startsWith('audio/raz-lines/'))))`), 'all levels and books carry line audio paths');
     await cdp.eval(`window.__played = []`);
     await cdp.eval(`document.querySelector('#razApp .raz-line-play').click()`);
